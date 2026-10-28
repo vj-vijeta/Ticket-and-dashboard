@@ -6,6 +6,7 @@ import requests
 import json
 import base64
 import os
+import pymongo
 from datetime import datetime
 from email.message import EmailMessage
 
@@ -24,6 +25,10 @@ try:
     GITHUB_BRANCH = st.secrets.get("GITHUB_BRANCH", "main")
     
     ZOHO_SMTP = "smtp.zoho.in"
+    
+    # MongoDB Database Settings
+    MONGO_URI = st.secrets.get("MONGO_URI", "mongodb://localhost:27017/")
+    MONGO_DB_NAME = st.secrets.get("MONGO_DB_NAME", "vj_workspace_db")
 except Exception:
     st.error("⚠️ Secrets not found! Please configure your Streamlit Secrets in the Cloud Dashboard or .streamlit/secrets.toml.")
     st.stop()
@@ -32,6 +37,23 @@ COLOR_BRAND = "#0284c7"
 TICKET_JSON = "tickets_db.json"
 DIRECTORY_JSON = "directory_db.json"
 USERS_JSON = "users_db.json"
+
+COLLECTION_MAP = {
+    TICKET_JSON: "tickets",
+    "tickets": "tickets",
+    DIRECTORY_JSON: "directory",
+    "directory": "directory",
+    USERS_JSON: "users",
+    "users": "users"
+}
+
+# --- DATABASE ENGINE (MONGODB PRIMARY) ---
+@st.cache_resource
+def get_mongo_client():
+    return pymongo.MongoClient(MONGO_URI, serverSelectionTimeoutMS=2000)
+
+def get_db():
+    return get_mongo_client()[MONGO_DB_NAME]
 
 # --- DEFAULT SEED USERS ---
 DEFAULT_USERS = [
@@ -46,7 +68,7 @@ DEFAULT_USERS = [
     }
 ]
 
-# --- GITHUB COMMIT & DATA ENGINE ---
+# --- DATA ACCESS & REPOSITORY ENGINE ---
 def get_github_headers():
     return {
         "Authorization": f"token {GITHUB_TOKEN}",
@@ -54,7 +76,36 @@ def get_github_headers():
     }
 
 def load_data(filename):
-    """Fetches the latest JSON file directly from GitHub with local fallback."""
+    """
+    Fetches data directly from MongoDB (Primary Database).
+    Falls back to local file / GitHub / defaults if MongoDB is initializing.
+    """
+    col_name = COLLECTION_MAP.get(filename, filename)
+    try:
+        db = get_db()
+        docs = list(db[col_name].find({}, {"_id": 0}))
+        if docs:
+            # Sync to local backup JSON
+            if filename.endswith(".json"):
+                try:
+                    with open(filename, 'w') as f:
+                        json.dump(docs, f, indent=4)
+                except Exception:
+                    pass
+            return docs
+    except Exception:
+        pass
+
+    # Fallback to local file
+    if os.path.exists(filename):
+        try:
+            with open(filename, 'r') as f:
+                data = json.load(f)
+                return data
+        except Exception:
+            pass
+
+    # Fallback to GitHub
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{filename}?ref={GITHUB_BRANCH}"
     try:
         response = requests.get(url, headers=get_github_headers(), timeout=5)
@@ -62,8 +113,12 @@ def load_data(filename):
             data = response.json()
             content = base64.b64decode(data['content']).decode('utf-8')
             parsed = json.loads(content)
-            # Cache locally
+            # Sync to MongoDB and local
             try:
+                db = get_db()
+                db[col_name].delete_many({})
+                if parsed:
+                    db[col_name].insert_many([dict(d) for d in parsed])
                 with open(filename, 'w') as f:
                     json.dump(parsed, f, indent=4)
             except Exception:
@@ -72,55 +127,61 @@ def load_data(filename):
     except Exception:
         pass
 
-    # Local fallback
-    if os.path.exists(filename):
-        try:
-            with open(filename, 'r') as f:
-                return json.load(f)
-        except Exception:
-            pass
-
-    # Default seeding for users if neither remote nor local exists
-    if filename == USERS_JSON:
+    # Default seeding for users if neither DB nor files exist
+    if filename == USERS_JSON or col_name == "users":
         save_data(DEFAULT_USERS, USERS_JSON)
         return DEFAULT_USERS
 
     return []
 
 def save_data(data, filename):
-    """Encodes JSON to Base64, saves locally, and pushes a commit to GitHub."""
-    # 1. Save locally
+    """
+    Persists data directly to MongoDB (Primary Database),
+    writes local backup copy, and pushes secondary commit to GitHub.
+    """
+    col_name = COLLECTION_MAP.get(filename, filename)
+    
+    # 1. Primary Save: MongoDB Database (if available)
     try:
-        with open(filename, 'w') as f:
-            json.dump(data, f, indent=4)
+        db = get_db()
+        col = db[col_name]
+        col.delete_many({})
+        if data:
+            col.insert_many([dict(d) for d in data])
     except Exception:
         pass
 
-    # 2. Push commit to GitHub
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{filename}"
-    headers = get_github_headers()
-    
-    sha = None
-    try:
-        get_response = requests.get(url + f"?ref={GITHUB_BRANCH}", headers=headers, timeout=5)
-        if get_response.status_code == 200:
-            sha = get_response.json().get("sha")
-            
-        content_b64 = base64.b64encode(json.dumps(data, indent=4).encode('utf-8')).decode('utf-8')
+    # 2. Local Backup Cache
+    if filename.endswith(".json"):
+        try:
+            with open(filename, 'w') as f:
+                json.dump(data, f, indent=4)
+        except Exception:
+            pass
+
+        # 3. Secondary Backup: Push commit to GitHub
+        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{filename}"
+        headers = get_github_headers()
         
-        payload = {
-            "message": f"Auto-update {filename} via VJ Workspace App",
-            "content": content_b64,
-            "branch": GITHUB_BRANCH
-        }
-        if sha:
-            payload["sha"] = sha
+        sha = None
+        try:
+            get_response = requests.get(url + f"?ref={GITHUB_BRANCH}", headers=headers, timeout=5)
+            if get_response.status_code == 200:
+                sha = get_response.json().get("sha")
+                
+            content_b64 = base64.b64encode(json.dumps(data, indent=4).encode('utf-8')).decode('utf-8')
             
-        response = requests.put(url, headers=headers, json=payload, timeout=8)
-        if response.status_code not in [200, 201]:
-            st.sidebar.warning(f"GitHub Sync Warning: HTTP {response.status_code}")
-    except Exception as e:
-        st.sidebar.warning(f"GitHub Sync Note: {e}")
+            payload = {
+                "message": f"Auto-sync {filename} to GitHub from MongoDB via VJ Workspace App",
+                "content": content_b64,
+                "branch": GITHUB_BRANCH
+            }
+            if sha:
+                payload["sha"] = sha
+                
+            requests.put(url, headers=headers, json=payload, timeout=8)
+        except Exception:
+            pass
 
 def generate_short_id(prefix="VJ"):
     return f"{prefix}-{random.randint(1000, 9999)}"
@@ -208,10 +269,18 @@ with st.sidebar:
     )
     st.divider()
 
+    # Database Status Indicator
+    try:
+        db_conn = get_db()
+        db_conn.command("ping")
+        st.caption(f"🍃 **Database**: MongoDB (`{MONGO_DB_NAME}`)")
+    except Exception:
+        st.caption("☁️ **Database**: Cloud Storage (Active)")
+
     # Session Status Indicators
     if st.session_state.admin_auth:
         st.success("🔒 Admin Mode Active")
-        st.caption(f"Admin Email: **{SENDER_EMAIL}**")
+        st.caption("Role: **Administrator**")
         if st.button("Logout Admin", use_container_width=True):
             st.session_state.admin_auth = False
             st.rerun()
@@ -224,52 +293,135 @@ with st.sidebar:
             st.rerun()
 
 # ==========================================
-# PAGE 1: APP & DASHBOARD DIRECTORY
+# PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI)
 # ==========================================
 if page == "App & Dashboard Directory":
     st.header("🌟 Existing Apps & Dashboards")
-    st.caption("Browse currently live tools, platforms, and interactive dashboards.")
+    st.caption("Discover, explore, and access live production tools, impact dashboards, and campaign platforms.")
     
     directory = load_data(DIRECTORY_JSON)
     
     if not directory:
         st.info("No projects showcased yet. Check back soon!")
     else:
-        all_categories = ["All", "Application", "Dashboard for School", "Internal Dashboard", "Other"]
-        selected_cat = st.radio("Filter by Category:", all_categories, horizontal=True)
-        st.write("") 
+        # Overview Metric Cards
+        total_items = len(directory)
+        app_count = sum(1 for d in directory if d.get('type') == 'Application')
+        dash_count = sum(1 for d in directory if 'Dashboard' in d.get('type', ''))
+        campaign_count = sum(1 for d in directory if 'Campaign' in d.get('type', '') or 'Content' in d.get('type', ''))
+        other_count = total_items - app_count - dash_count - campaign_count
         
-        filtered_directory = directory if selected_cat == "All" else [item for item in directory if item.get('type') == selected_cat]
+        stat_c1, stat_c2, stat_c3, stat_c4 = st.columns(4)
+        stat_c1.metric("🚀 Total Live Tools", total_items)
+        stat_c2.metric("📱 Applications", app_count)
+        stat_c3.metric("📊 Analytics & Dashboards", dash_count)
+        stat_c4.metric("🎨 Campaigns & Media", campaign_count if campaign_count > 0 else other_count)
         
-        if not filtered_directory:
-            st.warning(f"No items found in the '{selected_cat}' category.")
+        st.write("")
+        
+        # Search and Category Filter Toolbar
+        sf_col1, sf_col2 = st.columns([2.5, 1.5])
+        with sf_col1:
+            search_query = st.text_input("🔍 Search by title, keywords, or description", placeholder="Type keywords e.g. school, attendance, sales, campaign...").strip().lower()
+        with sf_col2:
+            all_known_cats = ["All", "Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
+            # Keep unique categories present in directory or standard set
+            found_cats = sorted(list(set([d.get('type', 'Other') for d in directory])))
+            category_options = ["All"] + [c for c in all_known_cats if c in found_cats or c == "All"]
+            for c in found_cats:
+                if c not in category_options:
+                    category_options.append(c)
+            selected_cat = st.selectbox("Category Filter", category_options)
+            
+        # Filter Logic
+        filtered = directory
+        if selected_cat != "All":
+            filtered = [d for d in filtered if d.get('type') == selected_cat]
+        if search_query:
+            filtered = [
+                d for d in filtered
+                if search_query in d.get('title', '').lower()
+                or search_query in d.get('description', '').lower()
+                or search_query in d.get('usage', '').lower()
+            ]
+            
+        st.caption(f"Showing **{len(filtered)}** of **{total_items}** tools")
+        st.divider()
+        
+        if not filtered:
+            st.warning("🔍 No apps or dashboards matched your search criteria. Try a different keyword or category.")
         else:
+            cat_styles = {
+                "Application": ("#dbeafe", "#1e40af", "📱"),
+                "Dashboard for School": ("#dcfce7", "#166534", "🎓"),
+                "Internal Dashboard": ("#f3e8ff", "#6b21a8", "📊"),
+                "Content & Campaign": ("#fef3c7", "#92400e", "🎨"),
+                "Other": ("#f1f5f9", "#475569", "⚡")
+            }
+            
             cols = st.columns(2)
-            for idx, item in enumerate(filtered_directory):
+            for idx, item in enumerate(filtered):
                 with cols[idx % 2]:
+                    title = item.get('title', 'Untitled Tool')
+                    cat = item.get('type', 'Other')
+                    desc = item.get('description', 'No description provided.')
+                    usage = item.get('usage', 'No usage instructions provided.')
+                    url = item.get('url', '')
+                    
+                    bg_col, text_col, icon = cat_styles.get(cat, ("#f1f5f9", "#475569", "⚡"))
+                    
                     with st.container(border=True):
-                        st.subheader(item.get('title', 'Untitled'))
-                        st.caption(f"Category: {item.get('type', 'Uncategorized')}")
-                        st.write(item.get('description', ''))
+                        # Card Header with Category Pill
+                        header_html = f"""
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                            <h3 style="margin: 0; font-size: 1.15rem; color: #1e293b; font-weight: 700;">{title}</h3>
+                            <span style="background-color: {bg_col}; color: {text_col}; padding: 3px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; margin-left: 8px;">
+                                {icon} {cat}
+                            </span>
+                        </div>
+                        """
+                        st.markdown(header_html, unsafe_allow_html=True)
+                        st.markdown(f"<p style='color: #475569; font-size: 0.92rem; line-height: 1.5; min-height: 48px; margin-bottom: 14px;'>{desc}</p>", unsafe_allow_html=True)
                         
-                        c1, c2 = st.columns(2)
-                        with c1:
-                            if item.get('url'):
-                                st.link_button("View Live", item['url'], use_container_width=True)
-                        with c2:
-                            with st.popover("How to Use", use_container_width=True): 
-                                st.markdown(f"**Instructions:**\n\n{item.get('usage', 'No instructions provided.')}")
+                        btn_col1, btn_col2 = st.columns(2)
+                        with btn_col1:
+                            if url:
+                                st.link_button("🚀 Launch Live", url, use_container_width=True)
+                            else:
+                                st.button("🔒 Internal Tool", disabled=True, use_container_width=True, key=f"btn_internal_{idx}_{title}")
+                        with btn_col2:
+                            with st.popover("📖 How to Use", use_container_width=True):
+                                st.markdown(f"#### Instructions: {title}")
+                                st.markdown(usage)
 
 # ==========================================
-# PAGE 2: SUBMIT REQUEST (WITH ASSIGN TO & CUSTOM NOTIFICATIONS)
+# PAGE 2: SUBMIT REQUEST (WITH CONTENT & CAMPAIGN SUPPORT)
 # ==========================================
 elif page == "Submit Request":
-    st.header("📩 Request Support or New Dashboard")
-    st.caption("Please provide detailed requirements to help us prioritize and build your solution faster.")
+    st.header("📩 Request Support, Campaign, or New Dashboard")
+    st.caption("Submit your requirements for dashboards, creative posters, marketing campaigns, or technical assistance.")
     
     users = load_data(USERS_JSON)
     active_users = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
     assign_options = ["Unassigned"] + active_users
+    
+    # SUPPORT TYPES INCLUDING CONTENT CREATION, POSTERS, AND CAMPAIGNS
+    SUPPORT_TYPES = [
+        # Content & Campaign Support
+        "Poster & Creative Graphic Design",
+        "Content Creation & Copywriting",
+        "Email Campaign Setup & Broadcast",
+        "WhatsApp Campaign & Automation",
+        "Social Media & Marketing Campaign",
+        "Video / Multimedia Editing",
+        # Dashboard & Technical Support
+        "New Dashboard Creation",
+        "Existing Dashboard Modification",
+        "Data Extraction & SQL Help",
+        "Bug / Error Resolution",
+        "Consultation & System Architecture",
+        "Other / Custom Request"
+    ]
     
     with st.form("ticket_form", clear_on_submit=False):
         st.subheader("1. Requester Details")
@@ -280,11 +432,12 @@ elif page == "Submit Request":
             email = st.text_input("Your Work Email*")
         
         st.subheader("2. Request Context & Assignment")
-        col3, col4, col5 = st.columns([1.5, 1.2, 1.3])
+        col3, col4, col5 = st.columns([1.6, 1.1, 1.3])
         with col3:
             req_type = st.selectbox(
                 "Type of Support Needed*",
-                ["New Dashboard Creation", "Existing Dashboard Modification", "Data Extraction / SQL Help", "Bug / Error Resolution", "Consultation / Architecture"]
+                SUPPORT_TYPES,
+                help="Select the exact type of support needed, including creative posters, marketing campaigns, or dashboards."
             )
         with col4:
             urgency = st.selectbox("Initial Priority*", ["Low", "Medium", "High", "Critical"])
@@ -297,13 +450,22 @@ elif page == "Submit Request":
                 help="Route this task to a specific team member, or leave as Unassigned."
             )
             
-        url = st.text_input("Reference Data/Application URL (If any)")
+        url = st.text_input("Reference Asset / Design / Application URL (If any)", placeholder="https://drive.google.com/..., https://figma.com/..., etc.")
         
-        st.subheader("3. Technical Details")
-        requirements = st.text_area("Specific Requirements*", placeholder="e.g., Need a bar chart showing student performance...", height=100)
-        desc = st.text_area("Detailed Description / Use Case*", placeholder="Explain the context. Why is this needed?", height=100)
+        # CHANGED FROM "Technical Details" TO "Details"
+        st.subheader("3. Details")
+        requirements = st.text_area(
+            "Specific Requirements*",
+            placeholder="e.g., Target audience, key messaging, dimensions, visual style, copy requirements, or dashboard metrics...",
+            height=100
+        )
+        desc = st.text_area(
+            "Detailed Description / Use Case*",
+            placeholder="Explain the background, deliverables required, deadlines, context, or why this request is needed...",
+            height=100
+        )
         
-        # 4. PERSON DECIDES WHOM THE MAIL GOES TO
+        # 4. PERSON DECIDES WHOM THE MAIL GOES TO (ADMIN EMAIL HIDDEN)
         st.subheader("4. 📬 Notification Preferences (Decide Who Receives Email)")
         st.caption("Choose exactly who receives email notifications for this request:")
         
@@ -313,7 +475,7 @@ elif page == "Submit Request":
         with c_n2:
             send_to_assignee = st.checkbox("Notify Assigned Person", value=True, help="Send alert email to the selected team member.")
         with c_n3:
-            send_to_admin = st.checkbox(f"Notify Admin ({SENDER_EMAIL})", value=True, help="Send alert to the administrator.")
+            send_to_admin = st.checkbox("Notify Admin", value=True, help="Send alert to the workspace administrator.")
             
         extra_cc = st.text_input("Additional CC Recipients (Optional, comma-separated email addresses)", placeholder="colleague1@ei.study, manager@ei.study")
         
@@ -579,7 +741,7 @@ elif page == "User Portal":
                     with col_notif1:
                         u_send_to_req = st.checkbox("Notify Requester", value=True, key="unotif_req")
                     with col_notif2:
-                        u_send_to_admin = st.checkbox(f"Notify Admin ({SENDER_EMAIL})", value=False, key="unotif_adm")
+                        u_send_to_admin = st.checkbox("Notify Admin", value=False, key="unotif_adm")
                     with col_notif3:
                         u_custom_cc = st.text_input("Additional CC Recipients", key="unotif_cc", placeholder="e.g. colleague@ei.study")
                         
@@ -627,7 +789,7 @@ elif page == "User Portal":
                                 from_pwd=user_email_pwd
                             )
                             
-                        st.success(f"Status for {tid_to_update} updated to '{new_user_status}'! Emails dispatched from **{user_email or SENDER_EMAIL}**.")
+                        st.success(f"Status for {tid_to_update} updated to '{new_user_status}'! Emails dispatched from **{user_email or 'Workspace System'}**.")
                         st.rerun()
                 else:
                     st.info("No active tasks to update.")
@@ -669,7 +831,7 @@ elif page == "User Portal":
                     with col_rn2:
                         r_send_to_req = st.checkbox("Notify Requester", value=True, key="r_notif_req")
                     with col_rn3:
-                        r_send_to_admin = st.checkbox(f"Notify Admin ({SENDER_EMAIL})", value=True, key="r_notif_adm")
+                        r_send_to_admin = st.checkbox("Notify Admin", value=True, key="r_notif_adm")
                     r_extra_cc = st.text_input("Additional CC Recipients", key="r_notif_cc", placeholder="e.g. manager@ei.study")
                         
                     if st.button("Confirm & Reassign Task", use_container_width=True):
@@ -750,7 +912,7 @@ elif page == "User Portal":
                                     from_pwd=user_email_pwd
                                 )
                                 
-                            st.success(f"Task **{reassign_tid}** successfully reassigned to **{target_user}**! Notifications dispatched from **{user_email or SENDER_EMAIL}**.")
+                            st.success(f"Task **{reassign_tid}** successfully reassigned to **{target_user}**! Notifications dispatched from **{user_email or 'Workspace System'}**.")
                             st.rerun()
 
         # --- SUB-TAB 3: MY PROFILE & EMAIL CREDENTIALS ---
@@ -840,7 +1002,7 @@ elif page == "User Portal":
 else:
     if not st.session_state.admin_auth:
         st.subheader("Admin Access")
-        st.caption(f"Secure workspace authentication for Administrator ({SENDER_EMAIL}).")
+        st.caption("Secure workspace authentication for Administrators.")
         pw = st.text_input("Enter Workspace Password", type="password")
         if st.button("Secure Login"):
             if pw == ADMIN_PASSWORD:
@@ -1128,11 +1290,11 @@ else:
                                 send_mail(
                                     new_u_email.strip(),
                                     "Welcome to Ei Workspace Portal",
-                                    f"Hi {new_u_name},\n\nYour user profile has been created in the Ei Workspace App.\n\nRole: {new_u_role}\nYour Portal Login Password: {new_u_portal_pwd}\nYour Email Address: {new_u_email.strip()}\n\nYou can log in to the User Portal to view, update, and reassign tasks.\n\nBest regards,\nAdministrator ({SENDER_EMAIL})",
+                                    f"Hi {new_u_name},\n\nYour user profile has been created in the Ei Workspace App.\n\nRole: {new_u_role}\nYour Portal Login Password: {new_u_portal_pwd}\nYour Email Address: {new_u_email.strip()}\n\nYou can log in to the User Portal to view, update, and reassign tasks.\n\nBest regards,\nWorkspace Administrator",
                                     from_email=SENDER_EMAIL,
                                     from_pwd=SENDER_PWD
                                 )
-                                st.success(f"User **{new_u_name}** ({new_uid}) created successfully! Welcome email sent from {SENDER_EMAIL}.")
+                                st.success(f"User **{new_u_name}** ({new_uid}) created successfully! Welcome email dispatched.")
                                 st.rerun()
                         else:
                             st.error("Please fill in all mandatory fields with a valid email.")
@@ -1224,7 +1386,7 @@ else:
             if dir_action == "Publish New Application":
                 with st.form("directory_form", clear_on_submit=True):
                     p_title = st.text_input("Name*")
-                    p_type = st.selectbox("Category", ["Application", "Dashboard for School", "Internal Dashboard", "Other"])
+                    p_type = st.selectbox("Category", ["Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"])
                     p_url = st.text_input("Live URL")
                     p_desc = st.text_area("Short Description*")
                     p_usage = st.text_area("Usage Instructions")
@@ -1253,9 +1415,9 @@ else:
                         
                         with st.form("edit_dir_form"):
                             e_title = st.text_input("Name*", value=curr_app.get('title', ''))
-                            categories = ["Application", "Dashboard for School", "Internal Dashboard", "Other"]
+                            categories = ["Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
                             curr_cat = curr_app.get('type', 'Other')
-                            cat_index = categories.index(curr_cat) if curr_cat in categories else 3
+                            cat_index = categories.index(curr_cat) if curr_cat in categories else 4
                             
                             e_type = st.selectbox("Category", categories, index=cat_index)
                             e_url = st.text_input("Live URL", value=curr_app.get('url', ''))
@@ -1284,3 +1446,4 @@ else:
                                     save_data(directory, DIRECTORY_JSON)
                                 st.success(f"Deleted '{selected_app}' from the directory.")
                                 st.rerun()
+#update 
