@@ -9,7 +9,18 @@
         "url": "",
         "requirements": "Test",
         "description": "Test",
-        "status": "Resolved",
-        "timestamp": "2026-05-04 16:11"
+        "status": "Done",
+        "timestamp": "2026-05-04 16:11",
+        "summary": "New Dashboard Creation",
+        "issue_type": "Story",
+        "story_points": 2,
+        "sprint": "Backlog",
+        "component": "General",
+        "labels": [],
+        "comments": [],
+        "subtasks": [],
+        "assigned_history": [],
+        "assigned_to": "Unassigned",
+        "due_date": ""
     }
 ]

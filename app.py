@@ -47,8 +47,8 @@ COLLECTION_MAP = {
     "users": "users"
 }
 
-# --- JIRA CONSTANTS & TAXONOMY ---
-JIRA_ISSUE_TYPES = {
+# --- AJWINE CONSTANTS & TAXONOMY ---
+AJWINE_ISSUE_TYPES = {
     "Story": {"icon": "🚀", "color": "#0284c7", "bg": "#e0f2fe", "desc": "User story, capability, or dashboard feature"},
     "Bug": {"icon": "🐛", "color": "#dc2626", "bg": "#fee2e2", "desc": "Problem, error, or data discrepancy"},
     "Task": {"icon": "📋", "color": "#0d9488", "bg": "#ccfbf1", "desc": "Operational work, data extraction, or SQL"},
@@ -57,7 +57,7 @@ JIRA_ISSUE_TYPES = {
     "Sub-task": {"icon": "⚡", "color": "#475569", "bg": "#f1f5f9", "desc": "Granular action item"}
 }
 
-JIRA_STATUSES = [
+AJWINE_STATUSES = [
     "Backlog",
     "To Do",
     "In Progress",
@@ -75,7 +75,7 @@ STATUS_META = {
     "Done": {"icon": "✅", "color": "#16a34a", "bg": "#f0fdf4", "border": "#bbf7d0"}
 }
 
-JIRA_PRIORITIES = {
+AJWINE_PRIORITIES = {
     "Critical": {"level": 1, "icon": "🔴", "color": "#dc2626"},
     "High": {"level": 2, "icon": "🟠", "color": "#ea580c"},
     "Medium": {"level": 3, "icon": "🟡", "color": "#ca8a04"},
@@ -118,6 +118,14 @@ DEFAULT_SPRINTS = [
     "Backlog"
 ]
 
+DEFAULT_EPICS = [
+    "ASSET Talent Search 2026 Scale",
+    "Skill Book Analytics & Revenue Hub",
+    "Marketing & Campaign Automation",
+    "Platform Infrastructure & Performance",
+    "General Operational Support"
+]
+
 RESOLUTION_OPTIONS = [
     "Done / Completed",
     "Fixed",
@@ -147,9 +155,9 @@ DEFAULT_USERS = [
     }
 ]
 
-# --- JIRA TICKET NORMALIZER ---
+# --- AJWINE TICKET NORMALIZER ---
 def normalize_ticket(t):
-    """Ensures every ticket has complete Jira-compatible fields."""
+    """Ensures every ticket has complete Ajwine-compatible fields."""
     # Convert old IDs like VJ-3615 to EI-3615
     t_id = t.get("id", "")
     if isinstance(t_id, str) and t_id.startswith("VJ-"):
@@ -163,7 +171,7 @@ def normalize_ticket(t):
         t["status"] = "Done"
     elif raw_status in ["De-prioritized", "Deprioritized"]:
         t["status"] = "Blocked"
-    elif raw_status not in JIRA_STATUSES:
+    elif raw_status not in AJWINE_STATUSES:
         t["status"] = "To Do"
 
     # Default summary
@@ -187,11 +195,25 @@ def normalize_ticket(t):
         p_val = t.get("priority", 3)
         t["story_points"] = 5 if p_val == 1 else (3 if p_val == 2 else 2)
 
-    # Sprint & Component
+    # Sprint, Epic, Component
     if not t.get("sprint"):
         t["sprint"] = "Sprint 1 - Q4 Launch" if t["status"] in ["To Do", "In Progress", "In Review"] else "Backlog"
     if not t.get("component"):
         t["component"] = "General"
+    if not t.get("epic"):
+        t["epic"] = DEFAULT_EPICS[0]
+
+    # Time tracking
+    if "estimated_hours" not in t:
+        t["estimated_hours"] = float(t.get("story_points", 2) * 2)
+    if "logged_hours" not in t:
+        t["logged_hours"] = 0.0
+    if not isinstance(t.get("work_logs"), list):
+        t["work_logs"] = []
+
+    # Blockers / Dependencies
+    if not t.get("blocked_by"):
+        t["blocked_by"] = ""
 
     # Lists
     if not isinstance(t.get("labels"), list):
@@ -386,13 +408,15 @@ st.markdown(f"""
         .main .block-container {{ padding-bottom: 90px !important; padding-top: 35px !important; }}
         div.stButton > button:first-child {{ border-radius: 6px; border: 1px solid {COLOR_BRAND}; color: {COLOR_BRAND}; transition: all 0.3s; }}
         div.stButton > button:first-child:hover {{ background-color: {COLOR_BRAND}; color: white; }}
-        .jira-card {{ background-color: #ffffff; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: all 0.2s; }}
-        .jira-card:hover {{ border-color: {COLOR_BRAND}; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }}
+        .ajwine-card {{ background-color: #ffffff; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: all 0.2s; }}
+        .ajwine-card:hover {{ border-color: {COLOR_BRAND}; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }}
         .badge-type {{ display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }}
         .badge-priority {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }}
         .badge-pts {{ background-color: #f1f5f9; color: #475569; padding: 2px 6px; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; }}
+        .badge-blocked {{ background-color: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; border: 1px solid #fecaca; }}
         .comment-bubble {{ background-color: #f8fafc; border-left: 3px solid {COLOR_BRAND}; padding: 8px 12px; border-radius: 4px; margin-bottom: 8px; font-size: 0.88rem; }}
         .kanban-col-header {{ padding: 10px 12px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }}
+        .swimlane-header {{ background-color: #f8fafc; border-left: 4px solid {COLOR_BRAND}; padding: 8px 14px; border-radius: 4px; font-weight: 700; margin: 16px 0 10px 0; font-size: 1.05rem; color: #1e293b; }}
     </style>
     <div class="ei-header-banner"></div>
     <div class="ei-footer-banner">
@@ -406,7 +430,7 @@ if 'admin_auth' not in st.session_state:
 if 'user_auth' not in st.session_state:
     st.session_state.user_auth = None
 
-# --- SIDEBAR NAVIGATION (EXPANDED WITH JIRA BOARD & WORKFLOWS) ---
+# --- SIDEBAR NAVIGATION (AJWINE BOARD & WORKFLOWS) ---
 with st.sidebar:
     st.image("https://img.icons8.com/fluency-systems-regular/96/0284c7/dashboard-layout.png", width=50)
     st.title("Workspace Nav")
@@ -415,7 +439,7 @@ with st.sidebar:
         [
             "App & Dashboard Directory",
             "Create Issue / Request",
-            "Jira Board & Workflows",
+            "Ajwine Board & Workflows",
             "User Portal",
             "Admin Portal"
         ]
@@ -546,17 +570,17 @@ if page == "App & Dashboard Directory":
                                 st.markdown(usage)
 
 # ==========================================
-# PAGE 2: CREATE ISSUE / REQUEST (JIRA-STYLE)
+# PAGE 2: CREATE ISSUE / REQUEST (AJWINE ENGINE)
 # ==========================================
 elif page == "Create Issue / Request":
-    st.header("🎯 Create Jira Issue or Support Request")
+    st.header("🎯 Create Ajwine Issue or Support Request")
     st.caption("Submit user stories, bug reports, marketing campaigns, posters, or analytics dashboard requests.")
     
     users = load_data(USERS_JSON)
     active_users = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
     assign_options = ["Unassigned"] + active_users
     
-    with st.form("jira_issue_form", clear_on_submit=False):
+    with st.form("ajwine_issue_form", clear_on_submit=False):
         st.subheader("1. Reporter Details")
         col_rep1, col_rep2 = st.columns(2)
         with col_rep1:
@@ -569,9 +593,9 @@ elif page == "Create Issue / Request":
         with col_ji1:
             issue_type = st.selectbox(
                 "Issue Type*",
-                list(JIRA_ISSUE_TYPES.keys()),
+                list(AJWINE_ISSUE_TYPES.keys()),
                 index=0,
-                format_func=lambda x: f"{JIRA_ISSUE_TYPES[x]['icon']} {x}"
+                format_func=lambda x: f"{AJWINE_ISSUE_TYPES[x]['icon']} {x}"
             )
         with col_ji2:
             summary = st.text_input(
@@ -579,7 +603,7 @@ elif page == "Create Issue / Request":
                 placeholder="e.g., Build ASSET Student Performance Visualizer or Launch Admissions WhatsApp Campaign"
             )
         with col_ji3:
-            urgency = st.selectbox("Priority*", list(JIRA_PRIORITIES.keys()), index=2, format_func=lambda x: f"{JIRA_PRIORITIES[x]['icon']} {x}")
+            urgency = st.selectbox("Priority*", list(AJWINE_PRIORITIES.keys()), index=2, format_func=lambda x: f"{AJWINE_PRIORITIES[x]['icon']} {x}")
             
         col_ctx1, col_ctx2, col_ctx3 = st.columns(3)
         with col_ctx1:
@@ -589,14 +613,22 @@ elif page == "Create Issue / Request":
         with col_ctx3:
             component = st.selectbox("Component / Module", COMPONENTS_LIST, index=0)
 
-        st.subheader("3. Planning & Estimation (Jira Fields)")
-        col_est1, col_est2, col_est3 = st.columns(3)
+        st.subheader("3. Planning, Estimates & Roadmap")
+        col_est1, col_est2, col_est3, col_est4 = st.columns(4)
         with col_est1:
             story_points = st.selectbox("Story Points (Effort)", [1, 2, 3, 5, 8, 13], index=1, help="Fibonacci estimation of complexity")
         with col_est2:
-            sprint = st.selectbox("Target Sprint / Milestone", DEFAULT_SPRINTS, index=0)
+            estimated_hours = st.number_input("Estimated Hours", min_value=0.5, max_value=200.0, value=float(story_points * 2), step=0.5)
         with col_est3:
+            sprint = st.selectbox("Target Sprint / Milestone", DEFAULT_SPRINTS, index=0)
+        with col_est4:
+            epic_val = st.selectbox("Linked Epic / Roadmap Goal", DEFAULT_EPICS, index=0)
+
+        col_pl1, col_pl2 = st.columns(2)
+        with col_pl1:
             due_date = st.date_input("Target Due Date (Optional)", value=None)
+        with col_pl2:
+            blocked_by_input = st.text_input("Blocked by / Dependency Issue Key (Optional)", placeholder="e.g., EI-3615")
 
         labels_str = st.text_input("Labels / Tags (Comma-separated)", placeholder="e.g., campaign, q4, urgent, frontend, sql")
         url = st.text_input("Reference Asset / Design / Application URL", placeholder="https://drive.google.com/..., https://figma.com/..., etc.")
@@ -623,14 +655,13 @@ elif page == "Create Issue / Request":
             send_to_admin = st.checkbox("Notify Admin", value=True)
         extra_cc = st.text_input("Additional CC Recipients (Comma-separated)", placeholder="colleague@ei.study")
         
-        submit_issue_btn = st.form_submit_button("🚀 Create Issue in Jira Engine", use_container_width=True)
+        submit_issue_btn = st.form_submit_button("🚀 Create Issue in Ajwine Engine", use_container_width=True)
         
         if submit_issue_btn:
             if name and "@" in email and summary and requirements and desc:
                 t_id = generate_short_id(prefix="EI")
                 now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
                 
-                # Parse labels
                 parsed_labels = [l.strip() for l in labels_str.split(",") if l.strip()]
                 due_date_str = due_date.strftime("%Y-%m-%d") if due_date else ""
                 
@@ -643,14 +674,19 @@ elif page == "Create Issue / Request":
                     "name": name.strip(),
                     "email": email.strip(),
                     "type": req_type,
-                    "priority": JIRA_PRIORITIES[urgency]["level"],
+                    "priority": AJWINE_PRIORITIES[urgency]["level"],
                     "priority_str": urgency,
                     "url": url.strip(),
                     "requirements": requirements.strip(),
                     "description": desc.strip(),
                     "assigned_to": assigned_to,
                     "story_points": story_points,
+                    "estimated_hours": float(estimated_hours),
+                    "logged_hours": 0.0,
+                    "work_logs": [],
+                    "blocked_by": blocked_by_input.strip(),
                     "sprint": sprint,
+                    "epic": epic_val,
                     "component": component,
                     "labels": parsed_labels,
                     "due_date": due_date_str,
@@ -661,7 +697,7 @@ elif page == "Create Issue / Request":
                         {
                             "author": name,
                             "timestamp": now_str,
-                            "text": f"Issue created and categorized as {issue_type} under {component}."
+                            "text": f"Issue created and categorized as {issue_type} under {component} (Epic: {epic_val})."
                         }
                     ],
                     "assigned_history": [
@@ -678,39 +714,35 @@ elif page == "Create Issue / Request":
                 }
                 
                 tickets.append(new_ticket)
-                with st.spinner("Persisting issue to Jira database..."):
+                with st.spinner("Persisting issue to Ajwine database..."):
                     save_data(tickets, TICKET_JSON)
                     
-                # Sender determination
                 assigned_user_obj = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
                 conf_from_email = assigned_user_obj.get('email') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_EMAIL
                 conf_from_pwd = assigned_user_obj.get('email_password', '') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_PWD
                 
-                # Email to reporter
                 if send_to_requester:
                     reporter_body = (
                         f"Hi {name},\n\n"
-                        f"Your issue [{t_id}] \"{summary}\" has been successfully created in Ei Workspace Jira Engine.\n\n"
+                        f"Your issue [{t_id}] \"{summary}\" has been successfully created in Ei Workspace Ajwine Engine.\n\n"
                         f"Issue Type: {issue_type}\nPriority: {urgency}\nAssigned To: {assigned_to}\nSprint: {sprint}\n\n"
                         f"Requirements:\n{requirements}\n\n"
-                        f"Track this issue on the Jira Kanban Board anytime.\n\nBest regards,\nEi Workspace Team"
+                        f"Track this issue on the Ajwine Kanban Board anytime.\n\nBest regards,\nEi Workspace Team"
                     )
                     send_mail(email, f"Issue Created: [{t_id}] {summary}", reporter_body, cc_emails=extra_cc, from_email=conf_from_email, from_pwd=conf_from_pwd)
                     
-                # Email to assignee
                 if send_to_assignee and assigned_user_obj and assigned_user_obj.get('email'):
                     assignee_body = (
                         f"Hi {assigned_to},\n\n"
                         f"A new {issue_type} [{t_id}] \"{summary}\" has been assigned to you by {name}.\n\n"
                         f"Priority: {urgency} | Story Points: {story_points} | Sprint: {sprint}\n\n"
                         f"Description & Requirements:\n{requirements}\n\n"
-                        f"Please visit your Jira Board or User Portal to begin work."
+                        f"Please visit your Ajwine Board or User Portal to begin work."
                     )
                     send_mail(assigned_user_obj.get('email'), f"New Assignment: [{t_id}] {summary}", assignee_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
                     
-                # Email to admin
                 if send_to_admin:
-                    admin_body = f"New Jira Issue Logged: [{t_id}] {summary}\nType: {issue_type} | Priority: {urgency} | Reporter: {name} | Assignee: {assigned_to}\nSprint: {sprint}"
+                    admin_body = f"New Ajwine Issue Logged: [{t_id}] {summary}\nType: {issue_type} | Priority: {urgency} | Reporter: {name} | Assignee: {assigned_to}\nSprint: {sprint}"
                     send_mail(SENDER_EMAIL, f"Issue Alert: [{t_id}] {summary}", admin_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
                     
                 st.success(f"Issue **[{t_id}] {summary}** successfully created and routed to **{assigned_to}**!")
@@ -719,36 +751,94 @@ elif page == "Create Issue / Request":
                 st.error("Please fill in Reporter Name, Email, Summary, Requirements, and Description.")
 
 # ==========================================
-# PAGE 3: JIRA BOARD & WORKFLOWS (AGILE ENGINE)
+# PAGE 3: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
 # ==========================================
-elif page == "Jira Board & Workflows":
-    st.header("⚡ Jira Agile Board & Workflows")
-    st.caption("Interactive Kanban workflow, sprint velocity, backlog planning, and issue management for Ei teams.")
+elif page == "Ajwine Board & Workflows":
+    st.header("⚡ Ajwine Agile Board & Workflows")
+    st.caption("Interactive Kanban workflow, sprint velocity, roadmap milestones, time logs, and standup reporting.")
     
     tickets = load_data(TICKET_JSON)
     users = load_data(USERS_JSON)
     user_names = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
     
-    tab_board, tab_backlog, tab_metrics, tab_workflows = st.tabs([
+    # TOP ACTION BAR: QUICK ADD ISSUE DIALOG
+    tb_c1, tb_c2 = st.columns([3.5, 1])
+    with tb_c2:
+        with st.popover("➕ Quick Add Card", use_container_width=True):
+            st.markdown("#### ⚡ Quick Create Card")
+            with st.form("quick_add_form", clear_on_submit=True):
+                q_summary = st.text_input("Summary*", placeholder="e.g. Implement campaign attribution SQL")
+                q_col1, q_col2 = st.columns(2)
+                with q_col1:
+                    q_type = st.selectbox("Type", list(AJWINE_ISSUE_TYPES.keys()), index=0)
+                    q_pri = st.selectbox("Priority", list(AJWINE_PRIORITIES.keys()), index=2)
+                with q_col2:
+                    q_ass = st.selectbox("Assignee", ["Unassigned"] + user_names)
+                    q_pts = st.selectbox("Points", [1, 2, 3, 5, 8], index=1)
+                q_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=0)
+                if st.form_submit_button("Create Card", use_container_width=True):
+                    if q_summary.strip():
+                        q_id = generate_short_id(prefix="EI")
+                        q_now = datetime.now().strftime("%Y-%m-%d %H:%M")
+                        new_q_ticket = {
+                            "id": q_id,
+                            "summary": q_summary.strip(),
+                            "issue_type": q_type,
+                            "name": st.session_state.user_auth.get('name', 'Admin') if st.session_state.user_auth else "Administrator",
+                            "email": st.session_state.user_auth.get('email', SENDER_EMAIL) if st.session_state.user_auth else SENDER_EMAIL,
+                            "type": "General Task",
+                            "priority": AJWINE_PRIORITIES[q_pri]["level"],
+                            "priority_str": q_pri,
+                            "url": "",
+                            "requirements": q_summary.strip(),
+                            "description": "Created via Quick Add on Ajwine Board",
+                            "assigned_to": q_ass,
+                            "story_points": q_pts,
+                            "estimated_hours": float(q_pts * 2),
+                            "logged_hours": 0.0,
+                            "work_logs": [],
+                            "blocked_by": "",
+                            "sprint": q_sprint,
+                            "epic": DEFAULT_EPICS[0],
+                            "component": "General",
+                            "labels": [],
+                            "due_date": "",
+                            "status": "To Do" if q_sprint != "Backlog" else "Backlog",
+                            "resolution": "",
+                            "subtasks": [],
+                            "comments": [],
+                            "assigned_history": [{"from_status": "Created", "to_status": "To Do", "assigned_to": q_ass, "by": "User", "timestamp": q_now, "note": "Quick Add"}],
+                            "timestamp": q_now
+                        }
+                        tickets.append(new_q_ticket)
+                        save_data(tickets, TICKET_JSON)
+                        st.success(f"Card [{q_id}] created!")
+                        st.rerun()
+
+    tab_board, tab_backlog, tab_roadmap, tab_metrics, tab_standup, tab_workflows = st.tabs([
         "📌 Interactive Kanban Board",
         "📑 Backlog & Planning",
-        "📊 Agile Velocity & Metrics",
-        "⚙️ Jira Workflow Engine"
+        "🗺️ Epics & Roadmap",
+        "📊 Agile Velocity & Workload",
+        "📄 Standup & Release Notes",
+        "⚙️ Ajwine Workflow Engine"
     ])
     
     # --- SUB-TAB 1: INTERACTIVE KANBAN BOARD ---
     with tab_board:
         # Agile Header & Filters Bar
-        f_col1, f_col2, f_col3, f_col4, f_col5 = st.columns([1.5, 1.2, 1.2, 1.2, 1.0])
+        f_col1, f_col2, f_col3, f_col4, f_col5, f_col6 = st.columns([1.5, 1.1, 1.1, 1.1, 1.1, 1.0])
         with f_col1:
-            board_search = st.text_input("🔍 Search Board", placeholder="Search summary, key (EI-...), or label...", key="k_search").strip().lower()
+            board_search = st.text_input("🔍 Search Board", placeholder="Summary, key (EI-...), or tag...", key="k_search").strip().lower()
         with f_col2:
             sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint")
         with f_col3:
-            type_filter = st.selectbox("Type", ["All Types"] + list(JIRA_ISSUE_TYPES.keys()), index=0, key="k_type")
+            type_filter = st.selectbox("Type", ["All Types"] + list(AJWINE_ISSUE_TYPES.keys()), index=0, key="k_type")
         with f_col4:
             assignee_filter = st.selectbox("Assignee", ["All Assignees", "Unassigned"] + user_names, index=0, key="k_assignee")
         with f_col5:
+            view_swimlane = st.selectbox("Group By (Swimlanes)", ["None (Columns)", "By Assignee", "By Priority", "By Component"], index=0, key="k_swim")
+        with f_col6:
             my_issues_only = st.checkbox("My Issues Only", value=False, key="k_my_only")
             
         # Apply Filters
@@ -778,189 +868,266 @@ elif page == "Jira Board & Workflows":
         in_prog_count = sum(1 for t in filtered_tickets if t.get('status') == 'In Progress')
         done_count = sum(1 for t in filtered_tickets if t.get('status') == 'Done')
         pct_done = int((done_board_pts / total_board_pts * 100)) if total_board_pts > 0 else 0
+        total_logged_hrs = sum(float(t.get('logged_hours', 0.0)) for t in filtered_tickets)
+        total_est_hrs = sum(float(t.get('estimated_hours', 4.0)) for t in filtered_tickets)
         
-        vm1, vm2, vm3, vm4 = st.columns(4)
+        vm1, vm2, vm3, vm4, vm5 = st.columns(5)
         vm1.metric("📦 Active Board Issues", len(filtered_tickets))
         vm2.metric("⚡ Total Story Points", f"{total_board_pts} pts")
         vm3.metric("⚙️ In Progress", in_prog_count)
         vm4.metric("✅ Completed", f"{done_count} ({pct_done}%)")
+        vm5.metric("⏱️ Logged Hours", f"{total_logged_hrs:.1f} / {total_est_hrs:.1f}h")
         
         st.progress(pct_done / 100.0, text=f"Sprint Completion Progress: {pct_done}% ({done_board_pts}/{total_board_pts} story points delivered)")
         st.write("")
         
         # 5 Kanban Columns
         BOARD_COLUMNS = ["Backlog", "To Do", "In Progress", "In Review", "Done"]
-        col_widgets = st.columns(len(BOARD_COLUMNS))
         
-        for idx, col_status in enumerate(BOARD_COLUMNS):
-            col_meta = STATUS_META[col_status]
-            col_items = [t for t in filtered_tickets if t.get('status') == col_status]
-            col_pts = sum(int(t.get('story_points', 2)) for t in col_items)
-            
-            with col_widgets[idx]:
-                # Column Header with count pill
-                header_html = f"""
-                <div class="kanban-col-header" style="background-color: {col_meta['bg']}; color: {col_meta['color']}; border: 1px solid {col_meta['border']};">
-                    <span>{col_meta['icon']} {col_status}</span>
-                    <span style="background-color: #ffffff; padding: 2px 8px; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; border: 1px solid {col_meta['border']};">
-                        {len(col_items)} ({col_pts}p)
-                    </span>
-                </div>
-                """
-                st.markdown(header_html, unsafe_allow_html=True)
+        # Helper function to render a set of cards across columns
+        def render_board_columns(subset_tickets, prefix_key=""):
+            col_widgets = st.columns(len(BOARD_COLUMNS))
+            for idx, col_status in enumerate(BOARD_COLUMNS):
+                col_meta = STATUS_META[col_status]
+                col_items = [t for t in subset_tickets if t.get('status') == col_status]
+                col_pts = sum(int(t.get('story_points', 2)) for t in col_items)
                 
-                if not col_items:
-                    st.caption("No issues in this column")
-                else:
-                    for t in col_items:
-                        tid = t['id']
-                        itype = t.get('issue_type', 'Task')
-                        itype_meta = JIRA_ISSUE_TYPES.get(itype, JIRA_ISSUE_TYPES["Task"])
-                        pri_str = t.get('priority_str', 'Medium')
-                        pri_meta = JIRA_PRIORITIES.get(pri_str, JIRA_PRIORITIES["Medium"])
-                        pts = t.get('story_points', 2)
-                        assignee = t.get('assigned_to', 'Unassigned')
-                        summary_txt = t.get('summary', t.get('type', 'Untitled Task'))
-                        
-                        with st.container(border=True):
-                            # Card Header: Type Badge + Key + Priority
-                            st.markdown(f"""
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                <span class="badge-type" style="background-color: {itype_meta['bg']}; color: {itype_meta['color']};">
-                                    {itype_meta['icon']} {tid}
-                                </span>
-                                <span class="badge-priority" style="color: {pri_meta['color']}; font-weight: 700;">
-                                    {pri_meta['icon']} {pri_str}
-                                </span>
-                            </div>
-                            <div style="font-weight: 700; font-size: 0.93rem; color: #1e293b; margin-bottom: 8px; line-height: 1.35;">
-                                {summary_txt}
-                            </div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.78rem; color: #64748b;">
-                                <span>👤 <b>{assignee}</b></span>
-                                <span class="badge-pts">⚡ {pts} pts</span>
-                            </div>
-                            """, unsafe_allow_html=True)
+                with col_widgets[idx]:
+                    header_html = f"""
+                    <div class="kanban-col-header" style="background-color: {col_meta['bg']}; color: {col_meta['color']}; border: 1px solid {col_meta['border']};">
+                        <span>{col_meta['icon']} {col_status}</span>
+                        <span style="background-color: #ffffff; padding: 2px 8px; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; border: 1px solid {col_meta['border']};">
+                            {len(col_items)} ({col_pts}p)
+                        </span>
+                    </div>
+                    """
+                    st.markdown(header_html, unsafe_allow_html=True)
+                    
+                    if not col_items:
+                        st.caption("No issues")
+                    else:
+                        for t in col_items:
+                            tid = t['id']
+                            itype = t.get('issue_type', 'Task')
+                            itype_meta = AJWINE_ISSUE_TYPES.get(itype, AJWINE_ISSUE_TYPES["Task"])
+                            pri_str = t.get('priority_str', 'Medium')
+                            pri_meta = AJWINE_PRIORITIES.get(pri_str, AJWINE_PRIORITIES["Medium"])
+                            pts = t.get('story_points', 2)
+                            assignee = t.get('assigned_to', 'Unassigned')
+                            summary_txt = t.get('summary', t.get('type', 'Untitled Task'))
+                            blocked_by_ref = t.get('blocked_by', '')
                             
-                            # Subtask counter if any
-                            subtasks = t.get('subtasks', [])
-                            if subtasks:
-                                done_sub = sum(1 for s in subtasks if s.get('done'))
-                                st.caption(f"☑️ Checklist: {done_sub}/{len(subtasks)} complete")
+                            with st.container(border=True):
+                                # Top row: Type badge + Key + Priority
+                                st.markdown(f"""
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <span class="badge-type" style="background-color: {itype_meta['bg']}; color: {itype_meta['color']};">
+                                        {itype_meta['icon']} {tid}
+                                    </span>
+                                    <span class="badge-priority" style="color: {pri_meta['color']}; font-weight: 700;">
+                                        {pri_meta['icon']} {pri_str}
+                                    </span>
+                                </div>
+                                <div style="font-weight: 700; font-size: 0.93rem; color: #1e293b; margin-bottom: 6px; line-height: 1.35;">
+                                    {summary_txt}
+                                </div>
+                                """, unsafe_allow_html=True)
                                 
-                            # 1-Click Quick Transition Actions
-                            act_c1, act_c2 = st.columns(2)
-                            with act_c1:
-                                # Quick Next Status Button
-                                if col_status == "Backlog":
-                                    if st.button("To Do ➡️", key=f"btn_next_{tid}", use_container_width=True):
-                                        t['status'] = "To Do"
-                                        t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Moved on Kanban Board"})
+                                # Blocked badge if any
+                                if blocked_by_ref:
+                                    st.markdown(f"<span class='badge-blocked'>⚠️ Blocked by: {blocked_by_ref}</span>", unsafe_allow_html=True)
+                                
+                                st.markdown(f"""
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin: 8px 0 10px 0; font-size: 0.78rem; color: #64748b;">
+                                    <span>👤 <b>{assignee}</b></span>
+                                    <div>
+                                        <span class="badge-pts">⚡ {pts}p</span>
+                                        <span class="badge-pts">⏱️ {t.get('logged_hours', 0.0):.1f}h</span>
+                                    </div>
+                                </div>
+                                """, unsafe_allow_html=True)
+                                
+                                # Subtask progress
+                                subtasks = t.get('subtasks', [])
+                                if subtasks:
+                                    done_sub = sum(1 for s in subtasks if s.get('done'))
+                                    st.caption(f"☑️ Checklist: {done_sub}/{len(subtasks)} complete")
+                                    
+                                # 1-Click Transition Actions
+                                act_c1, act_c2 = st.columns(2)
+                                with act_c1:
+                                    if col_status == "Backlog":
+                                        if st.button("To Do ➡️", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                            t['status'] = "To Do"
+                                            t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Moved on Ajwine Board"})
+                                            save_data(tickets, TICKET_JSON)
+                                            st.rerun()
+                                    elif col_status == "To Do":
+                                        if st.button("Start ⚙️", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                            t['status'] = "In Progress"
+                                            t['assigned_history'].append({"from_status": col_status, "to_status": "In Progress", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Started work"})
+                                            save_data(tickets, TICKET_JSON)
+                                            st.rerun()
+                                    elif col_status == "In Progress":
+                                        if st.button("Review 🔍", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                            t['status'] = "In Review"
+                                            t['assigned_history'].append({"from_status": col_status, "to_status": "In Review", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Sent for review"})
+                                            save_data(tickets, TICKET_JSON)
+                                            st.rerun()
+                                    elif col_status == "In Review":
+                                        if st.button("Done ✅", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                            t['status'] = "Done"
+                                            t['resolution'] = "Done / Completed"
+                                            t['assigned_history'].append({"from_status": col_status, "to_status": "Done", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Completed & verified"})
+                                            save_data(tickets, TICKET_JSON)
+                                            st.rerun()
+                                    elif col_status == "Done":
+                                        if st.button("Reopen 🔄", key=f"btn_reopen_{prefix_key}_{tid}", use_container_width=True):
+                                            t['status'] = "To Do"
+                                            t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Reopened"})
+                                            save_data(tickets, TICKET_JSON)
+                                            st.rerun()
+                                with act_c2:
+                                    with st.popover("⚙️ Move", use_container_width=True):
+                                        st.write(f"**Move [{tid}] to:**")
+                                        target_st = st.selectbox("Status", AJWINE_STATUSES, index=AJWINE_STATUSES.index(col_status), key=f"sel_mv_{prefix_key}_{tid}")
+                                        trans_note = st.text_input("Transition Note", key=f"note_mv_{prefix_key}_{tid}", placeholder="Optional note...")
+                                        if st.button("Apply Transition", key=f"btn_apply_{prefix_key}_{tid}"):
+                                            if target_st != col_status:
+                                                t['status'] = target_st
+                                                if target_st == "Done":
+                                                    t['resolution'] = "Done / Completed"
+                                                t['assigned_history'].append({"from_status": col_status, "to_status": target_st, "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": trans_note or "Manual move"})
+                                                save_data(tickets, TICKET_JSON)
+                                                st.rerun()
+                                                
+                                # View Details & Inspector
+                                with st.expander(f"🔍 Inspector [{tid}]"):
+                                    st.markdown(f"**Epic:** `{t.get('epic', 'General')}` | **Component:** `{t.get('component', 'General')}`")
+                                    st.markdown(f"**Reporter:** {t.get('name')} ({t.get('email')}) | **Sprint:** `{t.get('sprint')}`")
+                                    if t.get('due_date'):
+                                        st.markdown(f"**Due Date:** 📅 {t['due_date']}")
+                                    st.markdown(f"**Requirements:**\n{t.get('requirements', 'N/A')}")
+                                    st.markdown(f"**Description:**\n{t.get('description', 'N/A')}")
+                                    if t.get('url'):
+                                        st.markdown(f"**Reference Link:** [{t['url']}]({t['url']})")
+                                        
+                                    # TIME TRACKING SECTION
+                                    st.divider()
+                                    st.markdown("##### ⏱️ Time Tracking & Work Logs")
+                                    curr_logged = float(t.get('logged_hours', 0.0))
+                                    est_hrs = float(t.get('estimated_hours', 4.0))
+                                    pct_hrs = min(1.0, curr_logged / est_hrs) if est_hrs > 0 else 0.0
+                                    st.progress(pct_hrs, text=f"Logged: {curr_logged:.1f}h / Estimated: {est_hrs:.1f}h")
+                                    
+                                    col_lh1, col_lh2 = st.columns([1, 2])
+                                    with col_lh1:
+                                        add_hrs = st.number_input("Log hours", min_value=0.25, max_value=24.0, value=1.0, step=0.25, key=f"lh_add_{prefix_key}_{tid}")
+                                    with col_lh2:
+                                        add_desc = st.text_input("Work description", placeholder="e.g. built responsive layout", key=f"lh_desc_{prefix_key}_{tid}")
+                                    if st.button("➕ Log Work", key=f"btn_lh_{prefix_key}_{tid}"):
+                                        t['logged_hours'] = curr_logged + add_hrs
+                                        if 'work_logs' not in t:
+                                            t['work_logs'] = []
+                                        actor = st.session_state.user_auth.get('name', 'User') if st.session_state.user_auth else "User"
+                                        t['work_logs'].append({
+                                            "author": actor,
+                                            "hours": add_hrs,
+                                            "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                            "description": add_desc
+                                        })
                                         save_data(tickets, TICKET_JSON)
+                                        st.success(f"Logged {add_hrs} hours!")
                                         st.rerun()
-                                elif col_status == "To Do":
-                                    if st.button("Start ⚙️", key=f"btn_next_{tid}", use_container_width=True):
-                                        t['status'] = "In Progress"
-                                        t['assigned_history'].append({"from_status": col_status, "to_status": "In Progress", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Started work"})
-                                        save_data(tickets, TICKET_JSON)
-                                        st.rerun()
-                                elif col_status == "In Progress":
-                                    if st.button("Review 🔍", key=f"btn_next_{tid}", use_container_width=True):
-                                        t['status'] = "In Review"
-                                        t['assigned_history'].append({"from_status": col_status, "to_status": "In Review", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Sent for review"})
-                                        save_data(tickets, TICKET_JSON)
-                                        st.rerun()
-                                elif col_status == "In Review":
-                                    if st.button("Done ✅", key=f"btn_next_{tid}", use_container_width=True):
-                                        t['status'] = "Done"
-                                        t['resolution'] = "Done / Completed"
-                                        t['assigned_history'].append({"from_status": col_status, "to_status": "Done", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Completed & verified"})
-                                        save_data(tickets, TICKET_JSON)
-                                        st.rerun()
-                                elif col_status == "Done":
-                                    if st.button("Reopen 🔄", key=f"btn_reopen_{tid}", use_container_width=True):
-                                        t['status'] = "To Do"
-                                        t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Reopened"})
-                                        save_data(tickets, TICKET_JSON)
-                                        st.rerun()
-                            with act_c2:
-                                # Quick Move Popover
-                                with st.popover("⚙️ Move", use_container_width=True):
-                                    st.write(f"**Move [{tid}] to:**")
-                                    target_st = st.selectbox("Status", JIRA_STATUSES, index=JIRA_STATUSES.index(col_status), key=f"sel_mv_{tid}")
-                                    trans_note = st.text_input("Transition Note", key=f"note_mv_{tid}", placeholder="Optional note...")
-                                    if st.button("Apply Transition", key=f"btn_apply_{tid}"):
-                                        if target_st != col_status:
-                                            t['status'] = target_st
-                                            if target_st == "Done":
-                                                t['resolution'] = "Done / Completed"
-                                            t['assigned_history'].append({"from_status": col_status, "to_status": target_st, "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": trans_note or "Manual move"})
+                                        
+                                    # DEPENDENCY & BLOCKER
+                                    st.divider()
+                                    st.markdown("##### 🔗 Dependencies & Blocker Linking")
+                                    col_bl1, col_bl2 = st.columns([2, 1])
+                                    with col_bl1:
+                                        new_blocker_ref = st.text_input("Blocked By Issue Key", value=t.get('blocked_by', ''), key=f"bref_{prefix_key}_{tid}", placeholder="e.g., EI-3615")
+                                    with col_bl2:
+                                        st.write("")
+                                        st.write("")
+                                        if st.button("Update Dependency", key=f"btn_bl_{prefix_key}_{tid}"):
+                                            t['blocked_by'] = new_blocker_ref.strip()
+                                            save_data(tickets, TICKET_JSON)
+                                            st.success("Dependency updated!")
+                                            st.rerun()
+
+                                    # Subtasks Checklist
+                                    st.divider()
+                                    st.markdown("##### ☑️ Subtasks & Acceptance Checklist")
+                                    for s_idx, stask in enumerate(t.get('subtasks', [])):
+                                        chk = st.checkbox(stask['title'], value=stask.get('done', False), key=f"chk_{prefix_key}_{tid}_{s_idx}")
+                                        if chk != stask.get('done', False):
+                                            stask['done'] = chk
+                                            save_data(tickets, TICKET_JSON)
+                                            st.rerun()
+                                    new_sub_item = st.text_input("Add checklist item", key=f"new_sub_{prefix_key}_{tid}", placeholder="e.g. Verify mobile responsiveness...")
+                                    if st.button("➕ Add Item", key=f"add_sub_btn_{prefix_key}_{tid}"):
+                                        if new_sub_item.strip():
+                                            if 'subtasks' not in t:
+                                                t['subtasks'] = []
+                                            t['subtasks'].append({"title": new_sub_item.strip(), "done": False})
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                             
-                            # View Details & Discussion Expander
-                            with st.expander(f"🔍 Inspector [{tid}]"):
-                                st.markdown(f"**Reporter:** {t.get('name')} ({t.get('email')})")
-                                st.markdown(f"**Component:** `{t.get('component', 'General')}` | **Sprint:** `{t.get('sprint')}`")
-                                if t.get('due_date'):
-                                    st.markdown(f"**Due Date:** 📅 {t['due_date']}")
-                                st.markdown(f"**Requirements:**\n{t.get('requirements', 'N/A')}")
-                                st.markdown(f"**Description:**\n{t.get('description', 'N/A')}")
-                                if t.get('url'):
-                                    st.markdown(f"**Reference Link:** [{t['url']}]({t['url']})")
-                                    
-                                # Subtasks / Checklist
-                                st.divider()
-                                st.markdown("##### ☑️ Subtasks & Acceptance Checklist")
-                                for s_idx, stask in enumerate(t.get('subtasks', [])):
-                                    chk = st.checkbox(stask['title'], value=stask.get('done', False), key=f"chk_{tid}_{s_idx}")
-                                    if chk != stask.get('done', False):
-                                        stask['done'] = chk
-                                        save_data(tickets, TICKET_JSON)
-                                        st.rerun()
-                                new_sub_item = st.text_input("Add checklist item", key=f"new_sub_{tid}", placeholder="e.g. Verify mobile responsiveness...")
-                                if st.button("➕ Add Item", key=f"add_sub_btn_{tid}"):
-                                    if new_sub_item.strip():
-                                        if 'subtasks' not in t:
-                                            t['subtasks'] = []
-                                        t['subtasks'].append({"title": new_sub_item.strip(), "done": False})
-                                        save_data(tickets, TICKET_JSON)
-                                        st.rerun()
-                                        
-                                # Discussion Comments Thread
-                                st.divider()
-                                st.markdown("##### 💬 Comments & Activity Feed")
-                                comments = t.get('comments', [])
-                                if not comments:
-                                    st.caption("No comments posted yet.")
-                                else:
-                                    for cm in comments[-5:]:
-                                        st.markdown(f"""
-                                        <div class="comment-bubble">
-                                            <strong>{cm.get('author', 'Member')}</strong> <span style="color: #64748b; font-size: 0.78rem;">({cm.get('timestamp')})</span><br/>
-                                            {cm.get('text')}
-                                        </div>
-                                        """, unsafe_allow_html=True)
-                                        
-                                new_comment_txt = st.text_input("Write a comment / discussion note...", key=f"comm_inp_{tid}")
-                                if st.button("Post Comment", key=f"comm_btn_{tid}"):
-                                    if new_comment_txt.strip():
-                                        curr_actor = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Administrator" if st.session_state.admin_auth else "Ei Team")
-                                        if 'comments' not in t:
-                                            t['comments'] = []
-                                        t['comments'].append({
-                                            "author": curr_actor,
-                                            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                            "text": new_comment_txt.strip()
-                                        })
-                                        save_data(tickets, TICKET_JSON)
-                                        st.success("Comment posted!")
-                                        st.rerun()
+                                    # Comments Feed
+                                    st.divider()
+                                    st.markdown("##### 💬 Comments & Activity Feed")
+                                    comments = t.get('comments', [])
+                                    if not comments:
+                                        st.caption("No comments posted yet.")
+                                    else:
+                                        for cm in comments[-5:]:
+                                            st.markdown(f"""
+                                            <div class="comment-bubble">
+                                                <strong>{cm.get('author', 'Member')}</strong> <span style="color: #64748b; font-size: 0.78rem;">({cm.get('timestamp')})</span><br/>
+                                                {cm.get('text')}
+                                            </div>
+                                            """, unsafe_allow_html=True)
+                                            
+                                    new_comment_txt = st.text_input("Write a comment / discussion note...", key=f"comm_inp_{prefix_key}_{tid}")
+                                    if st.button("Post Comment", key=f"comm_btn_{prefix_key}_{tid}"):
+                                        if new_comment_txt.strip():
+                                            curr_actor = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Administrator" if st.session_state.admin_auth else "Ei Team")
+                                            if 'comments' not in t:
+                                                t['comments'] = []
+                                            t['comments'].append({
+                                                "author": curr_actor,
+                                                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                                "text": new_comment_txt.strip()
+                                            })
+                                            save_data(tickets, TICKET_JSON)
+                                            st.success("Comment posted!")
+                                            st.rerun()
+
+        # Render based on Swimlane Selection
+        if view_swimlane == "None (Columns)":
+            render_board_columns(filtered_tickets, prefix_key="std")
+        elif view_swimlane == "By Assignee":
+            distinct_assignees = sorted(list(set(t.get('assigned_to', 'Unassigned') for t in filtered_tickets)))
+            for ass in distinct_assignees:
+                st.markdown(f"<div class='swimlane-header'>👤 Assignee: {ass}</div>", unsafe_allow_html=True)
+                group_items = [t for t in filtered_tickets if t.get('assigned_to') == ass]
+                render_board_columns(group_items, prefix_key=f"ass_{ass}")
+        elif view_swimlane == "By Priority":
+            for pri in ["Critical", "High", "Medium", "Low"]:
+                st.markdown(f"<div class='swimlane-header'>{AJWINE_PRIORITIES[pri]['icon']} Priority: {pri}</div>", unsafe_allow_html=True)
+                group_items = [t for t in filtered_tickets if t.get('priority_str') == pri]
+                render_board_columns(group_items, prefix_key=f"pri_{pri}")
+        elif view_swimlane == "By Component":
+            distinct_comps = sorted(list(set(t.get('component', 'General') for t in filtered_tickets)))
+            for cmp in distinct_comps:
+                st.markdown(f"<div class='swimlane-header'>🎯 Component: {cmp}</div>", unsafe_allow_html=True)
+                group_items = [t for t in filtered_tickets if t.get('component') == cmp]
+                render_board_columns(group_items, prefix_key=f"cmp_{cmp}")
 
     # --- SUB-TAB 2: BACKLOG & PLANNING ---
     with tab_backlog:
-        st.subheader("📑 Jira Product Backlog & Sprint Planning")
-        st.caption("Prioritize incoming stories, assign story points, and plan upcoming sprints.")
+        st.subheader("📑 Ajwine Product Backlog & Sprint Planning")
+        st.caption("Prioritize incoming stories, assign story points, estimate hours, and plan upcoming sprints.")
         
         backlog_items = [t for t in tickets if t.get('status') in ['Backlog', 'To Do']]
         
@@ -970,13 +1137,14 @@ elif page == "Jira Board & Workflows":
             df_bl = pd.DataFrame([
                 {
                     "Key": t['id'],
-                    "Type": f"{JIRA_ISSUE_TYPES.get(t.get('issue_type', 'Task'), JIRA_ISSUE_TYPES['Task'])['icon']} {t.get('issue_type', 'Task')}",
+                    "Type": f"{AJWINE_ISSUE_TYPES.get(t.get('issue_type', 'Task'), AJWINE_ISSUE_TYPES['Task'])['icon']} {t.get('issue_type', 'Task')}",
                     "Summary": t.get('summary', t.get('type')),
-                    "Priority": f"{JIRA_PRIORITIES.get(t.get('priority_str', 'Medium'), JIRA_PRIORITIES['Medium'])['icon']} {t.get('priority_str', 'Medium')}",
+                    "Priority": f"{AJWINE_PRIORITIES.get(t.get('priority_str', 'Medium'), AJWINE_PRIORITIES['Medium'])['icon']} {t.get('priority_str', 'Medium')}",
                     "Assignee": t.get('assigned_to', 'Unassigned'),
                     "Sprint": t.get('sprint', 'Backlog'),
-                    "Story Points": t.get('story_points', 2),
-                    "Component": t.get('component', 'General'),
+                    "Epic": t.get('epic', 'General'),
+                    "Points": t.get('story_points', 2),
+                    "Est Hours": t.get('estimated_hours', 4.0),
                     "Status": t.get('status', 'Backlog')
                 } for t in backlog_items
             ])
@@ -987,19 +1155,22 @@ elif page == "Jira Board & Workflows":
             b_sel_id = st.selectbox("Select Issue to Plan / Estimate", [t['id'] for t in backlog_items], key="plan_sel")
             target_t = next(t for t in tickets if t['id'] == b_sel_id)
             
-            col_pl1, col_pl2, col_pl3, col_pl4 = st.columns(4)
+            col_pl1, col_pl2, col_pl3, col_pl4, col_pl5 = st.columns(5)
             with col_pl1:
-                new_sp = st.selectbox("Assign to Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(target_t.get('sprint', 'Backlog')) if target_t.get('sprint') in DEFAULT_SPRINTS else 0)
+                new_sp = st.selectbox("Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(target_t.get('sprint', 'Backlog')) if target_t.get('sprint') in DEFAULT_SPRINTS else 0)
             with col_pl2:
-                new_pts = st.selectbox("Estimate Story Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(target_t.get('story_points', 2)))
+                new_pts = st.selectbox("Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(target_t.get('story_points', 2)))
             with col_pl3:
-                new_ass = st.selectbox("Assign To", ["Unassigned"] + user_names, index=(["Unassigned"] + user_names).index(target_t.get('assigned_to')) if target_t.get('assigned_to') in (["Unassigned"] + user_names) else 0)
+                new_eh = st.number_input("Est. Hours", min_value=0.5, max_value=200.0, value=float(target_t.get('estimated_hours', 4.0)), step=0.5)
             with col_pl4:
-                new_st = st.selectbox("Workflow State", ["Backlog", "To Do", "In Progress"], index=["Backlog", "To Do", "In Progress"].index(target_t.get('status', 'Backlog')) if target_t.get('status') in ["Backlog", "To Do", "In Progress"] else 0)
+                new_ass = st.selectbox("Assignee", ["Unassigned"] + user_names, index=(["Unassigned"] + user_names).index(target_t.get('assigned_to')) if target_t.get('assigned_to') in (["Unassigned"] + user_names) else 0)
+            with col_pl5:
+                new_st = st.selectbox("Status", ["Backlog", "To Do", "In Progress"], index=["Backlog", "To Do", "In Progress"].index(target_t.get('status', 'Backlog')) if target_t.get('status') in ["Backlog", "To Do", "In Progress"] else 0)
                 
             if st.button("💾 Save Sprint Plan Changes", use_container_width=True):
                 target_t['sprint'] = new_sp
                 target_t['story_points'] = new_pts
+                target_t['estimated_hours'] = float(new_eh)
                 target_t['assigned_to'] = new_ass
                 target_t['status'] = new_st
                 target_t['assigned_history'].append({
@@ -1007,13 +1178,40 @@ elif page == "Jira Board & Workflows":
                     "to_status": new_st,
                     "by": "Sprint Planner",
                     "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                    "note": f"Sprint planned into {new_sp} with {new_pts} pts"
+                    "note": f"Sprint planned into {new_sp} ({new_pts} pts, {new_eh}h)"
                 })
                 save_data(tickets, TICKET_JSON)
                 st.success(f"Issue **[{b_sel_id}]** updated successfully!")
                 st.rerun()
 
-    # --- SUB-TAB 3: AGILE VELOCITY & METRICS ---
+    # --- SUB-TAB 3: ROADMAP & EPICS ---
+    with tab_roadmap:
+        st.subheader("🗺️ Ajwine Epics & Milestone Roadmap")
+        st.caption("Strategic milestone tracking, deliverable health, and epic completion rates across projects.")
+        
+        for epic_name in DEFAULT_EPICS:
+            epic_tickets = [t for t in tickets if t.get('epic') == epic_name]
+            total_e_pts = sum(int(t.get('story_points', 2)) for t in epic_tickets)
+            done_e_pts = sum(int(t.get('story_points', 2)) for t in epic_tickets if t.get('status') == 'Done')
+            pct_epic = int((done_e_pts / total_e_pts * 100)) if total_e_pts > 0 else 0
+            
+            with st.container(border=True):
+                ep_c1, ep_c2 = st.columns([3, 1])
+                with ep_c1:
+                    st.markdown(f"#### 🎯 {epic_name}")
+                    st.caption(f"Linked Issues: **{len(epic_tickets)}** | Story Points: **{done_e_pts}/{total_e_pts} pts**")
+                with ep_c2:
+                    health = "🟢 Completed" if (pct_epic == 100 and total_e_pts > 0) else ("🟡 In Flight" if pct_epic > 0 else "⚪ Backlog")
+                    st.markdown(f"<div style='text-align: right; font-weight: 700; font-size: 1.1rem;'>{health}</div>", unsafe_allow_html=True)
+                    
+                st.progress(pct_epic / 100.0, text=f"Epic Progress: {pct_epic}% complete")
+                
+                if epic_tickets:
+                    with st.expander(f"View {len(epic_tickets)} issues under {epic_name}"):
+                        for et in epic_tickets:
+                            st.markdown(f"- **[{et['id']}]** `{et.get('status')}` — {et.get('summary')} *(👤 {et.get('assigned_to')} | ⚡ {et.get('story_points')} pts)*")
+
+    # --- SUB-TAB 4: AGILE VELOCITY & METRICS ---
     with tab_metrics:
         st.subheader("📊 Agile Insights, Velocity & Workload")
         st.caption("Sprint burndown, issue distribution, story point allocation, and team velocity.")
@@ -1026,6 +1224,7 @@ elif page == "Jira Board & Workflows":
                     "Status": t.get('status', 'To Do'),
                     "Priority": t.get('priority_str', 'Medium'),
                     "Story_Points": int(t.get('story_points', 2)),
+                    "Logged_Hours": float(t.get('logged_hours', 0.0)),
                     "Assignee": t.get('assigned_to', 'Unassigned'),
                     "Component": t.get('component', 'General'),
                     "Sprint": t.get('sprint', 'Sprint 1')
@@ -1052,16 +1251,72 @@ elif page == "Jira Board & Workflows":
                 type_dist.columns = ['Issue Type', 'Count']
                 st.dataframe(type_dist, use_container_width=True, hide_index=True)
             with mc4:
-                st.markdown("##### 🎯 Component / Module Allocation")
-                comp_dist = df_all['Component'].value_counts().reset_index()
-                comp_dist.columns = ['Component', 'Count']
-                st.dataframe(comp_dist, use_container_width=True, hide_index=True)
+                st.markdown("##### ⏱️ Hours Logged by Team Member")
+                hrs_dist = df_all.groupby('Assignee')['Logged_Hours'].sum().reset_index().sort_values(by='Logged_Hours', ascending=False)
+                st.dataframe(hrs_dist, use_container_width=True, hide_index=True)
         else:
             st.info("No tickets to analyze yet.")
 
-    # --- SUB-TAB 4: JIRA WORKFLOW ENGINE ---
+    # --- SUB-TAB 5: STANDUP & RELEASE NOTES GENERATOR ---
+    with tab_standup:
+        st.subheader("📄 Standup & Release Notes Generator")
+        st.caption("Instantly generate ready-to-share standup updates and sprint release summaries for Slack, Cliq, or Email.")
+        
+        sel_rep_sprint = st.selectbox("Select Sprint to Summarize", ["All Sprints"] + DEFAULT_SPRINTS, index=1)
+        rep_tickets = tickets if sel_rep_sprint == "All Sprints" else [t for t in tickets if t.get('sprint') == sel_rep_sprint]
+        
+        done_rep = [t for t in rep_tickets if t.get('status') == 'Done']
+        in_prog_rep = [t for t in rep_tickets if t.get('status') == 'In Progress']
+        blocked_rep = [t for t in rep_tickets if t.get('status') == 'Blocked' or t.get('blocked_by')]
+        todo_rep = [t for t in rep_tickets if t.get('status') == 'To Do']
+        
+        summary_md = f"""### 🚀 Ei Workspace Standup & Release Summary — {sel_rep_sprint}
+**Generated on:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
+**Sprint Velocity:** {sum(int(t.get('story_points', 2)) for t in done_rep)} pts completed | {len(done_rep)} issues resolved
+
+#### ✅ Delivered / Done:
+"""
+        if not done_rep:
+            summary_md += "- *No issues marked Done yet in this sprint.*\n"
+        else:
+            for t in done_rep:
+                summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')} | ⚡ {t.get('story_points')} pts)*\n"
+                
+        summary_md += "\n#### ⚙️ In Progress (Active Flight):\n"
+        if not in_prog_rep:
+            summary_md += "- *No issues currently In Progress.*\n"
+        else:
+            for t in in_prog_rep:
+                summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')} | ⏱️ {t.get('logged_hours', 0):.1f}h logged)*\n"
+                
+        summary_md += "\n#### ⚠️ Blockers & Items Needing Help:\n"
+        if not blocked_rep:
+            summary_md += "- *No active blockers reported! All systems green.*\n"
+        else:
+            for t in blocked_rep:
+                summary_md += f"- **[{t['id']}]** {t.get('summary')} — Blocked by: `{t.get('blocked_by') or 'External dependency'}`\n"
+                
+        summary_md += "\n#### 📋 Next in Queue (To Do):\n"
+        for t in todo_rep[:5]:
+            summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')})*\n"
+
+        st.code(summary_md, language="markdown")
+        
+        # CSV Export Button
+        if rep_tickets:
+            df_export = pd.DataFrame(rep_tickets)
+            csv_data = df_export.to_csv(index=False).encode('utf-8')
+            st.download_button(
+                "📥 Export Issues to CSV",
+                data=csv_data,
+                file_name=f"ajwine_issues_{sel_rep_sprint.replace(' ', '_')}.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+
+    # --- SUB-TAB 6: AJWINE WORKFLOW ENGINE ---
     with tab_workflows:
-        st.subheader("⚙️ Jira Workflow Lifecycle & Rules")
+        st.subheader("⚙️ Ajwine Workflow Lifecycle & Rules")
         st.caption("Standardized workflow state-machine governing tickets from submission to resolution.")
         
         st.markdown("""
@@ -1091,12 +1346,11 @@ elif page == "Jira Board & Workflows":
         st.dataframe(wf_rules, use_container_width=True, hide_index=True)
 
 # ==========================================
-# PAGE 4: USER PORTAL
+# PAGE 4: USER PORTAL (AJWINE INTEGRATED)
 # ==========================================
 elif page == "User Portal":
     users = load_data(USERS_JSON)
     
-    # Check if user is logged in
     if not st.session_state.user_auth:
         st.header("👤 User Portal Access")
         st.caption("Log in with your team credentials to view assigned tasks, update progress, and reassign tasks.")
@@ -1125,13 +1379,12 @@ elif page == "User Portal":
         with col_l2:
             st.info("""
             **💡 User Portal Features:**
-            - **Personal Jira Board:** Track assigned stories, bugs, and campaign tasks with 1-click status transitions.
-            - **Discussion Threads & Subtasks:** Add checklists and collaborate on comments.
+            - **Personal Ajwine Board:** Track assigned stories, bugs, and campaign tasks with 1-click status transitions.
+            - **Time Logs & Checklists:** Log hours worked and complete acceptance subtasks.
             - **Personal Email Identity:** Send task confirmations directly from your own email account.
             - **Reassign Tasks:** Seamlessly transfer tasks to colleagues with handover notes.
             """)
     else:
-        # User is logged in
         current_user = st.session_state.user_auth
         matched = next((u for u in users if u.get('id') == current_user.get('id') or u.get('name') == current_user.get('name')), current_user)
         current_user = matched
@@ -1153,29 +1406,29 @@ elif page == "User Portal":
 
         tickets = load_data(TICKET_JSON)
         
-        # Filter tickets assigned to this user
         my_tickets = [t for t in tickets if t.get('assigned_to') == user_name]
-        my_active = [t for t in my_tickets if t.get('status') not in ['Done']]
+        my_active = [t for t in my_tickets if t.get('status') != 'Done']
         my_done = [t for t in my_tickets if t.get('status') == 'Done']
         my_pts = sum(int(t.get('story_points', 2)) for t in my_active)
+        my_hrs = sum(float(t.get('logged_hours', 0.0)) for t in my_tickets)
         
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("📌 My Active Issues", len(my_active))
         m2.metric("⚡ Active Story Points", f"{my_pts} pts")
         m3.metric("✅ Completed Issues", len(my_done))
-        m4.metric("📁 Total Assigned", len(my_tickets))
+        m4.metric("⏱️ Logged Hours", f"{my_hrs:.1f}h")
         
         st.divider()
         
         tab_my_board, tab_my_update, tab_reassign, tab_profile, tab_all_team = st.tabs([
-            "📌 My Jira Board",
+            "📌 My Ajwine Board",
             "✍️ Update & Discuss",
             "🔄 Reassign Tasks",
             "⚙️ My Profile & Email Credentials",
             "🌐 Team Workload Overview"
         ])
         
-        # --- SUB-TAB 1: MY JIRA BOARD ---
+        # --- SUB-TAB 1: MY AJWINE BOARD ---
         with tab_my_board:
             st.subheader(f"📌 {user_name}'s Personal Kanban Board")
             
@@ -1200,17 +1453,16 @@ elif page == "User Portal":
                         for mt in stage_items:
                             mt_id = mt['id']
                             mt_type = mt.get('issue_type', 'Task')
-                            mt_meta = JIRA_ISSUE_TYPES.get(mt_type, JIRA_ISSUE_TYPES["Task"])
+                            mt_meta = AJWINE_ISSUE_TYPES.get(mt_type, AJWINE_ISSUE_TYPES["Task"])
                             with st.container(border=True):
                                 st.markdown(f"""
                                 <span class="badge-type" style="background-color: {mt_meta['bg']}; color: {mt_meta['color']};">
                                     {mt_meta['icon']} {mt_id}
                                 </span>
                                 <div style="font-weight: 700; font-size: 0.92rem; margin: 6px 0;">{mt.get('summary', mt.get('type'))}</div>
-                                <div style="font-size: 0.78rem; color: #64748b;">⚡ {mt.get('story_points', 2)} pts | 📅 {mt.get('sprint', 'Sprint 1')}</div>
+                                <div style="font-size: 0.78rem; color: #64748b;">⚡ {mt.get('story_points', 2)} pts | ⏱️ {mt.get('logged_hours', 0.0):.1f}h</div>
                                 """, unsafe_allow_html=True)
                                 
-                                # Move button
                                 if stage == "To Do":
                                     if st.button("Start ⚙️", key=f"my_start_{mt_id}", use_container_width=True):
                                         mt['status'] = "In Progress"
@@ -1235,7 +1487,7 @@ elif page == "User Portal":
 
         # --- SUB-TAB 2: UPDATE & DISCUSS ---
         with tab_my_update:
-            st.subheader("✍️ Update Status, Checklist & Post Comments")
+            st.subheader("✍️ Update Status, Log Hours & Post Comments")
             
             if my_active:
                 tid_to_update = st.selectbox("Select Issue to Update", [t['id'] for t in my_active], key="user_update_tid")
@@ -1252,8 +1504,8 @@ elif page == "User Portal":
                 col_u1, col_u2 = st.columns(2)
                 with col_u1:
                     curr_status = current_t.get('status', 'To Do')
-                    s_idx = JIRA_STATUSES.index(curr_status) if curr_status in JIRA_STATUSES else 1
-                    new_user_status = st.selectbox("Update Status Stage", JIRA_STATUSES, index=s_idx)
+                    s_idx = AJWINE_STATUSES.index(curr_status) if curr_status in AJWINE_STATUSES else 1
+                    new_user_status = st.selectbox("Update Status Stage", AJWINE_STATUSES, index=s_idx)
                 with col_u2:
                     user_note = st.text_input("Progress / Status Note for Reporter")
                     
@@ -1370,7 +1622,7 @@ elif page == "User Portal":
                                     f"Handover Notes:\n{reassign_reason}\n\n"
                                     f"Reporter: {selected_ticket.get('name')} ({selected_ticket.get('email')})\n"
                                     f"Requirements:\n{selected_ticket.get('requirements')}\n\n"
-                                    f"Please check your Jira Board or User Portal to manage."
+                                    f"Please check your Ajwine Board or User Portal to manage."
                                 )
                                 send_mail(target_email, f"Task Reassigned: [{reassign_tid}]", new_assignee_content, cc_emails=r_extra_cc, from_email=user_email, from_pwd=user_email_pwd)
                                 
@@ -1482,7 +1734,7 @@ else:
                 st.error("Access Denied. Incorrect Password.")
     else:
         tab_tickets, tab_leader, tab_users, tab_port = st.tabs([
-            "🎫 Manage Issues & Jira Triage", "📊 Leaderboard & Workload", "👥 User Management", "🌟 Manage Directory"
+            "🎫 Manage Issues & Ajwine Triage", "📊 Leaderboard & Workload", "👥 User Management", "🌟 Manage Directory"
         ])
         
         tickets = load_data(TICKET_JSON)
@@ -1527,7 +1779,7 @@ else:
                         st.info("No completed tickets match the current filter.")
 
                 st.divider()
-                st.subheader("🛠️ Jira Issue Triage & Full Editor")
+                st.subheader("🛠️ Ajwine Issue Triage & Full Editor")
                 active_tickets = [t for t in tickets if t.get('status') != 'Done']
                 
                 if active_tickets:
@@ -1536,6 +1788,7 @@ else:
                     
                     with st.expander(f"Review Details for [{tid}] {current_t.get('summary', 'Untitled')}", expanded=True):
                         st.write(f"**Reporter:** {current_t.get('name', 'Unknown')} ({current_t.get('email', '')})")
+                        st.write(f"**Epic:** {current_t.get('epic', 'General')} | **Component:** {current_t.get('component', 'General')}")
                         st.write(f"**Requirements:** {current_t.get('requirements', 'N/A')}")
                         st.write(f"**Description:** {current_t.get('description', 'N/A')}")
                         if current_t.get('url'):
@@ -1551,8 +1804,8 @@ else:
                         new_p = st.number_input("Priority Level (1=Critical, 4=Low)", 1, 4, value=int(current_t.get('priority', 3)))
                     with col_u2:
                         curr_status = current_t.get('status', 'To Do')
-                        safe_index = JIRA_STATUSES.index(curr_status) if curr_status in JIRA_STATUSES else 1
-                        new_s = st.selectbox("Workflow Status", JIRA_STATUSES, index=safe_index)
+                        safe_index = AJWINE_STATUSES.index(curr_status) if curr_status in AJWINE_STATUSES else 1
+                        new_s = st.selectbox("Workflow Status", AJWINE_STATUSES, index=safe_index)
                     with col_u3:
                         current_assigned = current_t.get('assigned_to', 'Unassigned')
                         user_list = ["Unassigned"] + user_names
@@ -1562,11 +1815,14 @@ else:
                         curr_sp = current_t.get('story_points', 2)
                         new_sp_val = st.selectbox("Story Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(curr_sp) if curr_sp in [1, 2, 3, 5, 8, 13] else 1)
                         
-                    col_r1, col_r2 = st.columns(2)
+                    col_r1, col_r2, col_r3 = st.columns(3)
                     with col_r1:
                         curr_sprint = current_t.get('sprint', 'Sprint 1 - Q4 Launch')
                         new_sprint_val = st.selectbox("Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(curr_sprint) if curr_sprint in DEFAULT_SPRINTS else 0)
                     with col_r2:
+                        curr_epic = current_t.get('epic', DEFAULT_EPICS[0])
+                        new_epic_val = st.selectbox("Epic", DEFAULT_EPICS, index=DEFAULT_EPICS.index(curr_epic) if curr_epic in DEFAULT_EPICS else 0)
+                    with col_r3:
                         resolution_val = st.selectbox("Resolution (if closing)", ["None"] + RESOLUTION_OPTIONS, index=1 if new_s == "Done" else 0)
                     
                     st.write("**Communication Options & Notification Routing:**")
@@ -1617,13 +1873,13 @@ else:
                             current_t['assigned_to'] = new_assigned
                             current_t['story_points'] = new_sp_val
                             current_t['sprint'] = new_sprint_val
+                            current_t['epic'] = new_epic_val
                             if new_s == "Done":
                                 current_t['resolution'] = resolution_val if resolution_val != "None" else "Done / Completed"
                                 
                             with st.spinner("Committing changes to MongoDB & GitHub..."):
                                 save_data(tickets, TICKET_JSON)
                             
-                            # Notifications to Requester
                             if adm_notify_req and user_email:
                                 if old_s != "In Progress" and new_s == "In Progress":
                                     send_mail(user_email, f"Work Started: [{tid}]", f"Hi {requester_name},\n\nWork has officially started on issue [{tid}] (Assigned: {new_assigned}). Expect updates soon!{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
@@ -1634,7 +1890,6 @@ else:
                                 elif admin_comments:
                                     send_mail(user_email, f"Issue Update: [{tid}]", f"Hi {requester_name},\n\nAn update has been added to your issue [{tid}]:{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
 
-                            # Notification to newly assigned user
                             if adm_notify_assignee and new_assigned != old_assigned and new_assigned != "Unassigned":
                                 target_user_obj = get_user_by_name(new_assigned, users)
                                 target_email = target_user_obj.get('email') if target_user_obj else ''
@@ -1642,7 +1897,7 @@ else:
                                     send_mail(
                                         target_email,
                                         f"Task Assigned by Admin: [{tid}]",
-                                        f"Hi {new_assigned},\n\nAdministrator has assigned task [{tid}] to you.\n\nPriority: {new_p}\nRequester: {requester_name}{comment_block}\n\nPlease check your Jira Board to manage.",
+                                        f"Hi {new_assigned},\n\nAdministrator has assigned task [{tid}] to you.\n\nPriority: {new_p}\nRequester: {requester_name}{comment_block}\n\nPlease check your Ajwine Board to manage.",
                                         cc_recipients,
                                         from_email=SENDER_EMAIL,
                                         from_pwd=SENDER_PWD
