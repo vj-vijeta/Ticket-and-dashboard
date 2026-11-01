@@ -1024,7 +1024,7 @@ st.markdown(f"""
         }}
         
                 /* Segmented Navigation Control Bar (Linear / Jira style in Ei Maroon) */
-        div[data-testid="stRadio"] div[role="radiogroup"] {
+        div[data-testid="stRadio"] div[role="radiogroup"] {{
             display: flex !important;
             flex-wrap: wrap !important;
             gap: 6px !important;
@@ -1032,8 +1032,8 @@ st.markdown(f"""
             padding: 4px !important;
             border-radius: 8px !important;
             border: 1px solid var(--border-col, #e2e8f0) !important;
-        }
-        div[data-testid="stRadio"] div[role="radiogroup"] label {
+        }}
+        div[data-testid="stRadio"] div[role="radiogroup"] label {{
             padding: 6px 14px !important;
             border-radius: 6px !important;
             border: 1px solid transparent !important;
@@ -1042,18 +1042,18 @@ st.markdown(f"""
             font-weight: 600 !important;
             transition: all 0.15s ease !important;
             margin: 0 !important;
-        }
-        div[data-testid="stRadio"] div[role="radiogroup"] label:hover {
+        }}
+        div[data-testid="stRadio"] div[role="radiogroup"] label:hover {{
             background-color: var(--bg-subtle, #f1f5f9) !important;
-        }
-        div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+        }}
+        div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {{
             background-color: #7B113A !important; /* Ei Maroon */
             color: #ffffff !important;
-        }
+        }}
         div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p,
-        div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) span {
+        div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) span {{
             color: #ffffff !important;
-        }
+        }}
         
         /* Mobile Optimization Media Queries */
         @media (max-width: 768px) {{
