@@ -11,7 +11,7 @@ from datetime import datetime, date
 from email.message import EmailMessage
 
 # --- PAGE SETUP ---
-st.set_page_config(page_title="Ei | Workspace", page_icon="🌊", layout="wide")
+st.set_page_config(page_title="Ei Workspace", layout="wide")
 
 # --- SECURE CREDENTIALS ---
 try:
@@ -30,7 +30,7 @@ try:
     MONGO_URI = st.secrets.get("MONGO_URI", "mongodb://localhost:27017/")
     MONGO_DB_NAME = st.secrets.get("MONGO_DB_NAME", "ei_workspace_db")
 except Exception:
-    st.error("⚠️ Secrets not found! Please configure your Streamlit Secrets in the Cloud Dashboard or .streamlit/secrets.toml.")
+    st.error("Secrets not found! Please configure your Streamlit Secrets in the Cloud Dashboard or .streamlit/secrets.toml.")
     st.stop()
 
 COLOR_BRAND = "#0284c7"
@@ -49,12 +49,12 @@ COLLECTION_MAP = {
 
 # --- AJWINE CONSTANTS & TAXONOMY ---
 AJWINE_ISSUE_TYPES = {
-    "Story": {"icon": "🚀", "color": "#0284c7", "bg": "#e0f2fe", "desc": "User story, capability, or dashboard feature"},
-    "Bug": {"icon": "🐛", "color": "#dc2626", "bg": "#fee2e2", "desc": "Problem, error, or data discrepancy"},
-    "Task": {"icon": "📋", "color": "#0d9488", "bg": "#ccfbf1", "desc": "Operational work, data extraction, or SQL"},
-    "Campaign": {"icon": "🎨", "color": "#7c3aed", "bg": "#ede9fe", "desc": "Poster, content, email/WhatsApp campaign"},
-    "Epic": {"icon": "🎯", "color": "#d97706", "bg": "#fef3c7", "desc": "High-level initiative or major milestone"},
-    "Sub-task": {"icon": "⚡", "color": "#475569", "bg": "#f1f5f9", "desc": "Granular action item"}
+    "Story": {"icon": "", "color": "#0284c7", "bg": "#e0f2fe", "desc": "User story, capability, or dashboard feature"},
+    "Bug": {"icon": "", "color": "#dc2626", "bg": "#fee2e2", "desc": "Problem, error, or data discrepancy"},
+    "Task": {"icon": "", "color": "#0d9488", "bg": "#ccfbf1", "desc": "Operational work, data extraction, or SQL"},
+    "Campaign": {"icon": "", "color": "#7c3aed", "bg": "#ede9fe", "desc": "Poster, content, email/WhatsApp campaign"},
+    "Epic": {"icon": "", "color": "#d97706", "bg": "#fef3c7", "desc": "High-level initiative or major milestone"},
+    "Sub-task": {"icon": "", "color": "#475569", "bg": "#f1f5f9", "desc": "Granular action item"}
 }
 
 AJWINE_STATUSES = [
@@ -67,19 +67,19 @@ AJWINE_STATUSES = [
 ]
 
 STATUS_META = {
-    "Backlog": {"icon": "📥", "color": "#64748b", "bg": "#f1f5f9", "border": "#cbd5e1"},
-    "To Do": {"icon": "📋", "color": "#2563eb", "bg": "#eff6ff", "border": "#bfdbfe"},
-    "In Progress": {"icon": "⚙️", "color": "#d97706", "bg": "#fffbeb", "border": "#fde68a"},
-    "In Review": {"icon": "🔍", "color": "#7c3aed", "bg": "#f5f3ff", "border": "#ddd6fe"},
-    "Blocked": {"icon": "🚫", "color": "#dc2626", "bg": "#fef2f2", "border": "#fecaca"},
-    "Done": {"icon": "✅", "color": "#16a34a", "bg": "#f0fdf4", "border": "#bbf7d0"}
+    "Backlog": {"icon": "", "color": "#64748b", "bg": "#f1f5f9", "border": "#cbd5e1"},
+    "To Do": {"icon": "", "color": "#2563eb", "bg": "#eff6ff", "border": "#bfdbfe"},
+    "In Progress": {"icon": "", "color": "#d97706", "bg": "#fffbeb", "border": "#fde68a"},
+    "In Review": {"icon": "", "color": "#7c3aed", "bg": "#f5f3ff", "border": "#ddd6fe"},
+    "Blocked": {"icon": "", "color": "#dc2626", "bg": "#fef2f2", "border": "#fecaca"},
+    "Done": {"icon": "", "color": "#16a34a", "bg": "#f0fdf4", "border": "#bbf7d0"}
 }
 
 AJWINE_PRIORITIES = {
-    "Critical": {"level": 1, "icon": "🔴", "color": "#dc2626"},
-    "High": {"level": 2, "icon": "🟠", "color": "#ea580c"},
-    "Medium": {"level": 3, "icon": "🟡", "color": "#ca8a04"},
-    "Low": {"level": 4, "icon": "🟢", "color": "#16a34a"}
+    "Critical": {"level": 1, "icon": "", "color": "#dc2626"},
+    "High": {"level": 2, "icon": "", "color": "#ea580c"},
+    "Medium": {"level": 3, "icon": "", "color": "#ca8a04"},
+    "Low": {"level": 4, "icon": "", "color": "#16a34a"}
 }
 
 SUPPORT_TYPES = [
@@ -638,8 +638,8 @@ def send_mail(to_email, subject, body, cc_emails="", from_email=None, from_pwd=N
                     fb_server.send_message(msg)
                 return True, f"Sent via system fallback (user auth notice: {e})."
             except Exception as fe:
-                return False, f"⚠️ Mail Error: {str(e)} (Fallback: {str(fe)})"
-        return False, f"⚠️ Mail Error: {str(e)}"
+                return False, f"Mail Error: {str(e)} (Fallback: {str(fe)})"
+        return False, f"Mail Error: {str(e)}"
 
 # User lookup helpers
 def get_user_by_name(user_name, users_list):
@@ -652,27 +652,269 @@ def get_user_email_by_name(user_name, users_list):
     u = get_user_by_name(user_name, users_list)
     return u.get('email', '') if u else ''
 
-# --- UI SETUP & CSS ---
+# --- THEME & UI ENGINE (LIGHT & DARK MODES) ---
+if 'theme_mode' not in st.session_state:
+    st.session_state.theme_mode = 'Light'
+
+# Sidebar Navigation & Theme Control
+with st.sidebar:
+    st.markdown("<div style='font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px;'>Ei Workspace</div>", unsafe_allow_html=True)
+    st.caption("Enterprise Workflow & Analytics")
+    
+    # Theme Mode Selector
+    theme_choice = st.radio(
+        "Appearance",
+        ["Light", "Dark"],
+        horizontal=True,
+        index=0 if st.session_state.theme_mode == "Light" else 1,
+        key="app_theme_toggle_radio"
+    )
+    if theme_choice != st.session_state.theme_mode:
+        st.session_state.theme_mode = theme_choice
+        st.rerun()
+
+is_dark = (st.session_state.theme_mode == "Dark")
+
+# Theme Palette Variables
+if is_dark:
+    bg_app = "#090d16"
+    bg_card = "#111827"
+    bg_sidebar = "#0d131f"
+    bg_subtle = "#1f293d"
+    text_main = "#f1f5f9"
+    text_muted = "#94a3b8"
+    border_col = "#1e293b"
+    brand_col = "#38bdf8"
+    accent_hover = "#0284c7"
+    badge_bg = "#1e293b"
+    card_shadow = "0 1px 3px rgba(0,0,0,0.4)"
+else:
+    bg_app = "#f8fafc"
+    bg_card = "#ffffff"
+    bg_sidebar = "#ffffff"
+    bg_subtle = "#f1f5f9"
+    text_main = "#0f172a"
+    text_muted = "#64748b"
+    border_col = "#e2e8f0"
+    brand_col = "#0284c7"
+    accent_hover = "#0369a1"
+    badge_bg = "#f1f5f9"
+    card_shadow = "0 1px 3px rgba(0,0,0,0.05)"
+
+# Inject Responsive Professional CSS (Light & Dark)
 st.markdown(f"""
     <style>
-        .ei-header-banner {{ position: fixed; top: 0; left: 0; width: 100%; height: 8px; background-color: {COLOR_BRAND}; z-index: 999999; }}
-        .ei-footer-banner {{ position: fixed; bottom: 0; left: 0; width: 100%; background-color: {COLOR_BRAND}; color: #FFFFFF; text-align: center; padding: 12px 0; z-index: 999999; font-family: sans-serif; font-size: 14px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); letter-spacing: 0.5px; }}
-        .main .block-container {{ padding-bottom: 90px !important; padding-top: 35px !important; }}
-        div.stButton > button:first-child {{ border-radius: 6px; border: 1px solid {COLOR_BRAND}; color: {COLOR_BRAND}; transition: all 0.3s; }}
-        div.stButton > button:first-child:hover {{ background-color: {COLOR_BRAND}; color: white; }}
-        .ajwine-card {{ background-color: #ffffff; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: all 0.2s; }}
-        .ajwine-card:hover {{ border-color: {COLOR_BRAND}; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }}
-        .badge-type {{ display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }}
-        .badge-priority {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }}
-        .badge-pts {{ background-color: #f1f5f9; color: #475569; padding: 2px 6px; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; }}
-        .badge-blocked {{ background-color: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; border: 1px solid #fecaca; }}
-        .comment-bubble {{ background-color: #f8fafc; border-left: 3px solid {COLOR_BRAND}; padding: 8px 12px; border-radius: 4px; margin-bottom: 8px; font-size: 0.88rem; }}
-        .kanban-col-header {{ padding: 10px 12px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }}
-        .swimlane-header {{ background-color: #f8fafc; border-left: 4px solid {COLOR_BRAND}; padding: 8px 14px; border-radius: 4px; font-weight: 700; margin: 16px 0 10px 0; font-size: 1.05rem; color: #1e293b; }}
+        .stApp {{
+            background-color: {bg_app} !important;
+            color: {text_main} !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }}
+        .ei-header-banner {{
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: {brand_col};
+            z-index: 999999;
+        }}
+        .ei-footer-banner {{
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: {bg_card};
+            color: {text_muted};
+            text-align: center;
+            padding: 8px 0;
+            z-index: 999999;
+            font-size: 13px;
+            border-top: 1px solid {border_col};
+        }}
+        .main .block-container {{
+            padding-top: 24px !important;
+            padding-bottom: 80px !important;
+            max-width: 1400px;
+        }}
+        section[data-testid="stSidebar"] {{
+            background-color: {bg_sidebar} !important;
+            border-right: 1px solid {border_col} !important;
+        }}
+        section[data-testid="stSidebar"] p,
+        section[data-testid="stSidebar"] span,
+        section[data-testid="stSidebar"] label {{
+            color: {text_main} !important;
+        }}
+        div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background-color: {bg_card} !important;
+            border: 1px solid {border_col} !important;
+            border-radius: 8px !important;
+            box-shadow: {card_shadow} !important;
+        }}
+        h1, h2, h3, h4, h5, h6 {{
+            color: {text_main} !important;
+            letter-spacing: -0.015em;
+            font-weight: 700;
+        }}
+        p, span, label {{
+            color: {text_main};
+        }}
+        .stCaption, small {{
+            color: {text_muted} !important;
+        }}
+        div[data-testid="stMetricValue"] {{
+            color: {text_main} !important;
+            font-weight: 700 !important;
+        }}
+        div[data-testid="stMetricLabel"] {{
+            color: {text_muted} !important;
+            font-size: 0.82rem !important;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }}
+        div[data-baseweb="input"] input,
+        div[data-baseweb="textarea"] textarea {{
+            background-color: {bg_card} !important;
+            color: {text_main} !important;
+            border-color: {border_col} !important;
+            border-radius: 6px !important;
+        }}
+        div[data-baseweb="select"] > div {{
+            background-color: {bg_card} !important;
+            color: {text_main} !important;
+            border-color: {border_col} !important;
+            border-radius: 6px !important;
+        }}
+        div[data-baseweb="popover"], ul[role="listbox"] {{
+            background-color: {bg_card} !important;
+            color: {text_main} !important;
+            border: 1px solid {border_col} !important;
+        }}
+        div.stButton > button {{
+            border-radius: 6px !important;
+            border: 1px solid {border_col} !important;
+            background-color: {bg_card} !important;
+            color: {text_main} !important;
+            font-weight: 600 !important;
+            font-size: 0.88rem !important;
+            transition: all 0.15s ease-in-out !important;
+        }}
+        div.stButton > button:hover {{
+            border-color: {brand_col} !important;
+            color: {brand_col} !important;
+        }}
+        div.stButton > button[kind="primary"] {{
+            background-color: {brand_col} !important;
+            color: #ffffff !important;
+            border-color: {brand_col} !important;
+        }}
+        div.stButton > button[kind="primary"]:hover {{
+            background-color: {accent_hover} !important;
+            border-color: {accent_hover} !important;
+        }}
+        .ajwine-card {{
+            background-color: {bg_card};
+            border-radius: 8px;
+            padding: 14px;
+            border: 1px solid {border_col};
+            margin-bottom: 12px;
+            box-shadow: {card_shadow};
+            transition: border-color 0.15s ease;
+        }}
+        .ajwine-card:hover {{
+            border-color: {brand_col};
+        }}
+        .badge-type {{
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }}
+        .badge-priority {{
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }}
+        .badge-pts {{
+            background-color: {bg_subtle};
+            color: {text_muted};
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            border: 1px solid {border_col};
+        }}
+        .badge-blocked {{
+            background-color: rgba(220, 38, 38, 0.12);
+            color: #ef4444;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            border: 1px solid rgba(220, 38, 38, 0.3);
+        }}
+        .kanban-col-header {{
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid {border_col};
+            background-color: {bg_subtle};
+            color: {text_main};
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }}
+        .kanban-col-count {{
+            background-color: {bg_card};
+            color: {text_main};
+            border: 1px solid {border_col};
+            padding: 1px 8px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }}
+        .comment-bubble {{
+            background-color: {bg_subtle};
+            border-left: 3px solid {brand_col};
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-size: 0.88rem;
+            color: {text_main};
+        }}
+        .swimlane-header {{
+            background-color: {bg_subtle};
+            border-left: 4px solid {brand_col};
+            padding: 8px 14px;
+            border-radius: 4px;
+            font-weight: 700;
+            margin: 16px 0 10px 0;
+            font-size: 0.98rem;
+            color: {text_main};
+            border: 1px solid {border_col};
+            border-left: 4px solid {brand_col};
+        }}
+        button[data-baseweb="tab"] {{
+            color: {text_muted} !important;
+            font-weight: 600 !important;
+        }}
+        button[data-baseweb="tab"][aria-selected="true"] {{
+            color: {brand_col} !important;
+            border-bottom-color: {brand_col} !important;
+        }}
     </style>
     <div class="ei-header-banner"></div>
     <div class="ei-footer-banner">
-        <strong>Ei</strong> | Applications & Impact Dashboards &copy; {datetime.now().year}
+        <strong>Ei</strong> | Enterprise Applications & Workspace &copy; {datetime.now().year}
     </div>
 """, unsafe_allow_html=True)
 
@@ -684,7 +926,7 @@ if 'user_auth' not in st.session_state:
 
 MAIN_NAV_OPTIONS = [
     "App & Dashboard Directory",
-    "📖 How to Use",
+    "How to Use",
     "Create Issue / Request",
     "Ajwine Agile Board & Workflows",
     "User Portal",
@@ -697,13 +939,12 @@ if "nav_page" not in st.session_state:
 if st.session_state.nav_page not in MAIN_NAV_OPTIONS:
     st.session_state.nav_page = "App & Dashboard Directory"
 
-# --- SIDEBAR NAVIGATION (AJWINE BOARD & WORKFLOWS) ---
+# --- SIDEBAR NAVIGATION (CLEAN & MINIMALIST) ---
 with st.sidebar:
-    st.image("https://img.icons8.com/fluency-systems-regular/96/0284c7/dashboard-layout.png", width=50)
-    st.title("Workspace Nav")
+    st.markdown("---")
     current_nav_idx = MAIN_NAV_OPTIONS.index(st.session_state.nav_page)
     page = st.radio(
-        "Go to:",
+        "Workspace Navigation",
         MAIN_NAV_OPTIONS,
         index=current_nav_idx,
         key="main_workspace_nav"
@@ -712,19 +953,19 @@ with st.sidebar:
 
     # AJWINE AGILE SUB-NAVIGATION
     AJWINE_SUB_VIEWS = [
-        "📋 Interactive Kanban Board",
-        "📑 Backlog & Planning",
-        "🗺️ Epics & Milestone Roadmap",
-        "📊 Agile Velocity & Workload",
-        "📄 Standup & Release Notes",
-        "⚙️ Ajwine Workflow Engine"
+        "Interactive Kanban Board",
+        "Backlog & Planning",
+        "Epics & Milestone Roadmap",
+        "Agile Velocity & Workload",
+        "Standup & Release Notes",
+        "Workflow Engine"
     ]
     if "ajwine_sub_page" not in st.session_state:
         st.session_state.ajwine_sub_page = AJWINE_SUB_VIEWS[0]
 
     if page == "Ajwine Agile Board & Workflows":
         st.markdown("---")
-        st.caption("⚡ **Ajwine Sub-Navigation**")
+        st.caption("Ajwine Sub-Navigation")
         curr_sub_idx = AJWINE_SUB_VIEWS.index(st.session_state.ajwine_sub_page) if st.session_state.ajwine_sub_page in AJWINE_SUB_VIEWS else 0
         ajwine_sub_page = st.radio(
             "Ajwine Views:",
@@ -740,21 +981,21 @@ with st.sidebar:
     try:
         db_conn = get_db()
         db_conn.command("ping")
-        st.caption(f"🍃 **Database**: MongoDB (`{MONGO_DB_NAME}`)")
+        st.caption(f"Database: MongoDB ({MONGO_DB_NAME})")
     except Exception:
-        st.caption("☁️ **Database**: Cloud Storage (Active)")
+        st.caption("Database: Cloud Storage (Active)")
 
     # Session Status Indicators
     if st.session_state.admin_auth:
-        st.success("🔒 Admin Mode Active")
-        st.caption("Role: **Administrator**")
+        st.success("Admin Mode Active")
+        st.caption("Role: Administrator")
         if st.button("Logout Admin", use_container_width=True):
             st.session_state.admin_auth = False
             st.rerun()
 
     if st.session_state.user_auth:
         u_info = st.session_state.user_auth
-        st.info(f"👤 User: **{u_info.get('name', 'User')}**\n\nEmail: `{u_info.get('email', '')}`")
+        st.info(f"User: **{u_info.get('name', 'User')}**\n\nEmail: `{u_info.get('email', '')}`")
         if st.button("Logout User", use_container_width=True):
             st.session_state.user_auth = None
             st.rerun()
@@ -763,7 +1004,7 @@ with st.sidebar:
 # PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI & SEARCH)
 # ==========================================
 if page == "App & Dashboard Directory":
-    st.header("🌟 Existing Apps & Dashboards")
+    st.header("Existing Apps & Dashboards")
     st.caption("Discover, explore, and access live production tools, impact dashboards, and campaign platforms.")
 
     directory = load_data(DIRECTORY_JSON)
@@ -779,10 +1020,10 @@ if page == "App & Dashboard Directory":
         other_count = total_items - app_count - dash_count - campaign_count
 
         stat_c1, stat_c2, stat_c3, stat_c4 = st.columns(4)
-        stat_c1.metric("🚀 Total Live Tools", total_items)
-        stat_c2.metric("📱 Applications", app_count)
-        stat_c3.metric("📊 Analytics & Dashboards", dash_count)
-        stat_c4.metric("🎨 Campaigns & Media", campaign_count if campaign_count > 0 else other_count)
+        stat_c1.metric("Total Live Tools", total_items)
+        stat_c2.metric("Applications", app_count)
+        stat_c3.metric("Analytics & Dashboards", dash_count)
+        stat_c4.metric("Campaigns & Media", campaign_count if campaign_count > 0 else other_count)
 
         st.write("")
 
@@ -792,7 +1033,7 @@ if page == "App & Dashboard Directory":
             if "dir_search_val" not in st.session_state:
                 st.session_state.dir_search_val = ""
             search_query = st.text_input(
-                "🔍 Search tools, apps, dashboards, URLs, or topics",
+                "Search tools, apps, dashboards, URLs, or topics",
                 value=st.session_state.dir_search_val,
                 placeholder="Type keywords e.g. ATS, sales, school, badges, calendar, revenue, academy...",
                 key="dir_search_box"
@@ -809,16 +1050,16 @@ if page == "App & Dashboard Directory":
             selected_cat = st.selectbox("Category Filter", category_options, key="dir_cat_box")
 
         # Quick Filter Pills
-        st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 4px 0 2px 0;'>⚡ Quick Topics:</p>", unsafe_allow_html=True)
+        st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 4px 0 2px 0;'>Quick Topics:</p>", unsafe_allow_html=True)
         qf_cols = st.columns(7)
         chips = [
             ("All Tools", ""),
-            ("🎓 Talent Search (ATS)", "ATS"),
-            ("📈 Skill Book", "Skill Book"),
-            ("📊 School Directory", "School"),
-            ("📧 Badges & Mail", "Badge"),
-            ("👥 Leads & CRM", "Lead"),
-            ("📅 Webinar Hub", "Webinar")
+            ("Talent Search (ATS)", "ATS"),
+            ("Skill Book", "Skill Book"),
+            ("School Directory", "School"),
+            ("Badges & Mail", "Badge"),
+            ("Leads & CRM", "Lead"),
+            ("Webinar Hub", "Webinar")
         ]
         for c_idx, (c_label, c_query) in enumerate(chips):
             with qf_cols[c_idx]:
@@ -837,22 +1078,22 @@ if page == "App & Dashboard Directory":
                 st.caption(f"Showing **{len(scored_results)}** of **{total_items}** tools")
         with res_col2:
             if search_query:
-                if st.button("✖ Clear Search", use_container_width=True):
+                if st.button("Clear Search", use_container_width=True):
                     st.session_state.dir_search_val = ""
                     st.rerun()
 
         st.divider()
 
         if not scored_results:
-            st.warning(f"🔍 No apps or dashboards matched your search criteria for **\"{search_query}\"**.")
-            st.info("💡 **Search Tips:**\n- Try searching by acronym (e.g., `ATS`, `CRM`, `LMS`).\n- Try broader terms (e.g., `School`, `Sales`, `Dashboard`, `Calendar`).\n- Clear category filter to search across all tool types.")
+            st.warning(f"No apps or dashboards matched your search criteria for **\"{search_query}\"**.")
+            st.info("**Search Tips:**\n- Try searching by acronym (e.g., `ATS`, `CRM`, `LMS`).\n- Try broader terms (e.g., `School`, `Sales`, `Dashboard`, `Calendar`).\n- Clear category filter to search across all tool types.")
         else:
             cat_styles = {
-                "Application": ("#dbeafe", "#1e40af", "📱"),
-                "Dashboard for School": ("#dcfce7", "#166534", "🎓"),
-                "Internal Dashboard": ("#f3e8ff", "#6b21a8", "📊"),
-                "Content & Campaign": ("#fef3c7", "#92400e", "🎨"),
-                "Other": ("#f1f5f9", "#475569", "⚡")
+                "Application": ("rgba(59, 130, 246, 0.12)" if is_dark else "#dbeafe", "#60a5fa" if is_dark else "#1e40af", ""),
+                "Dashboard for School": ("rgba(34, 197, 94, 0.12)" if is_dark else "#dcfce7", "#4ade80" if is_dark else "#166534", ""),
+                "Internal Dashboard": ("rgba(168, 85, 247, 0.12)" if is_dark else "#f3e8ff", "#c084fc" if is_dark else "#6b21a8", ""),
+                "Content & Campaign": ("rgba(234, 179, 8, 0.12)" if is_dark else "#fef3c7", "#facc15" if is_dark else "#92400e", ""),
+                "Other": ("rgba(148, 163, 184, 0.12)" if is_dark else "#f1f5f9", "#94a3b8" if is_dark else "#475569", "")
             }
 
             cols = st.columns(2)
@@ -866,14 +1107,14 @@ if page == "App & Dashboard Directory":
                     usage = item.get('usage', 'No usage instructions provided.')
                     url = item.get('url', '')
 
-                    bg_col, text_col, icon = cat_styles.get(cat, ("#f1f5f9", "#475569", "⚡"))
+                    bg_col, text_col, icon = cat_styles.get(cat, ("#f1f5f9", "#475569", ""))
 
                     with st.container(border=True):
                         header_html = f"""
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                             <h3 style="margin: 0; font-size: 1.15rem; color: #1e293b; font-weight: 700;">{title}</h3>
                             <span style="background-color: {bg_col}; color: {text_col}; padding: 3px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; margin-left: 8px;">
-                                {icon} {cat}
+                                {cat}
                             </span>
                         </div>
                         """
@@ -882,27 +1123,27 @@ if page == "App & Dashboard Directory":
                         # Highlight matched fields
                         if search_query and matched_fields:
                             matched_badges = " · ".join(matched_fields)
-                            st.markdown(f"<div style='margin-bottom: 6px;'><span style='background-color: #ecfdf5; color: #047857; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 9999px;'>🎯 Matched in: {matched_badges}</span></div>", unsafe_allow_html=True)
+                            st.markdown(f"<div style='margin-bottom: 6px;'><span style='background-color: #ecfdf5; color: #047857; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 9999px;'>Matched in: {matched_badges}</span></div>", unsafe_allow_html=True)
 
                         st.markdown(f"<p style='color: #475569; font-size: 0.92rem; line-height: 1.5; min-height: 48px; margin-bottom: 14px;'>{desc}</p>", unsafe_allow_html=True)
 
                         btn_col1, btn_col2 = st.columns(2)
                         with btn_col1:
                             if url:
-                                st.link_button("🚀 Launch Live", url, use_container_width=True)
+                                st.link_button("Launch Live", url, use_container_width=True)
                             else:
-                                st.button("🔒 Internal Tool", disabled=True, use_container_width=True, key=f"btn_internal_{idx}_{title}")
+                                st.button("Internal Tool", disabled=True, use_container_width=True, key=f"btn_internal_{idx}_{title}")
                         with btn_col2:
-                            if st.button("📖 How to Use", key=f"nav_to_guide_{idx}_{title}", use_container_width=True):
+                            if st.button("How to Use", key=f"nav_to_guide_{idx}_{title}", use_container_width=True):
                                 st.session_state.selected_guide_title = title
-                                st.session_state.nav_page = "📖 How to Use"
+                                st.session_state.nav_page = "How to Use"
                                 st.rerun()
 
 # ==========================================
 # PAGE 2: HOW TO USE & DOCUMENTATION (DEDICATED PAGE)
 # ==========================================
-elif page == "📖 How to Use":
-    st.header("📖 How to Use & Operating Manuals")
+elif page == "How to Use":
+    st.header("How to Use & Operating Manuals")
     st.caption("Official operating procedures, data controls, navigation panels, and workflows for all 11 Ei platforms.")
 
     directory = load_data(DIRECTORY_JSON)
@@ -913,9 +1154,9 @@ elif page == "📖 How to Use":
         # Search & Selector Toolbar
         g_col1, g_col2 = st.columns([2.5, 1.5])
         with g_col1:
-            guide_search = st.text_input("🔍 Search operating manuals and instructions", placeholder="Type keywords e.g. filters, pan, export, badge, credentials, revenue...", key="guide_search_box").strip()
+            guide_search = st.text_input("Search operating manuals and instructions", placeholder="Type keywords e.g. filters, pan, export, badge, credentials, revenue...", key="guide_search_box").strip()
         with g_col2:
-            if st.button("⬅️ Back to Directory", use_container_width=True, key="back_to_dir_btn"):
+            if st.button("Back to Directory", use_container_width=True, key="back_to_dir_btn"):
                 st.session_state.nav_page = "App & Dashboard Directory"
                 st.rerun()
 
@@ -958,27 +1199,27 @@ elif page == "📖 How to Use":
             hero_col1, hero_col2 = st.columns([3, 1])
             with hero_col1:
                 st.markdown(f"## {t_title}")
-                st.markdown(f"**Category:** `{t_cat}` | **Status:** 🟢 Live Production")
+                st.markdown(f"**Category:** `{t_cat}` | **Status:** Live Production")
             with hero_col2:
                 if t_url:
-                    st.link_button("🚀 Open Live Application", t_url, use_container_width=True)
+                    st.link_button("Open Live Application", t_url, use_container_width=True)
                 st.caption(f"Direct URL: {t_url if t_url else 'Internal Private'}")
 
             st.write("")
 
             # Section 1: Overview
             with st.container(border=True):
-                st.markdown("### 📌 Tool Overview & Purpose")
+                st.markdown("### Tool Overview & Purpose")
                 st.markdown(t_desc)
 
             # Section 2: Step-by-Step Instructions
             with st.container(border=True):
-                st.markdown("### 📋 Step-by-Step Instructions & Workflow")
+                st.markdown("### Step-by-Step Instructions & Workflow")
                 st.markdown(t_usage)
 
             # Section 3: Key Data Controls Reference
             with st.container(border=True):
-                st.markdown("### 🎛️ Standard Operating Controls & Tips")
+                st.markdown("### Standard Operating Controls & Tips")
                 st.info(f"""
                 **Best Practices for {t_title}:**
                 - **Access:** Ensure you are connected to the Ei study network or authenticated credentials.
@@ -990,7 +1231,7 @@ elif page == "📖 How to Use":
 # PAGE 2: CREATE ISSUE / REQUEST (AJWINE ENGINE)
 # ==========================================
 elif page == "Create Issue / Request":
-    st.header("🎯 Create Ajwine Issue or Support Request")
+    st.header("Create Ajwine Issue or Support Request")
     st.caption("Submit user stories, bug reports, marketing campaigns, posters, or analytics dashboard requests.")
     
     users = load_data(USERS_JSON)
@@ -1062,7 +1303,7 @@ elif page == "Create Issue / Request":
             height=100
         )
         
-        st.subheader("5. 📬 Notification Preferences")
+        st.subheader("5. Notification Preferences")
         c_n1, c_n2, c_n3 = st.columns(3)
         with c_n1:
             send_to_requester = st.checkbox("Notify Reporter (You)", value=True)
@@ -1072,7 +1313,7 @@ elif page == "Create Issue / Request":
             send_to_admin = st.checkbox("Notify Admin", value=True)
         extra_cc = st.text_input("Additional CC Recipients (Comma-separated)", placeholder="colleague@ei.study")
         
-        submit_issue_btn = st.form_submit_button("🚀 Create Issue in Ajwine Engine", use_container_width=True)
+        submit_issue_btn = st.form_submit_button("Create Issue in Ajwine Engine", use_container_width=True)
         
         if submit_issue_btn:
             if name and "@" in email and summary and requirements and desc:
@@ -1163,7 +1404,7 @@ elif page == "Create Issue / Request":
                     send_mail(SENDER_EMAIL, f"Issue Alert: [{t_id}] {summary}", admin_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
                     
                 st.success(f"Issue **[{t_id}] {summary}** successfully created and routed to **{assigned_to}**!")
-                st.balloons()
+                # st.balloons() removed for clean UI
             else:
                 st.error("Please fill in Reporter Name, Email, Summary, Requirements, and Description.")
 
@@ -1171,7 +1412,7 @@ elif page == "Create Issue / Request":
 # PAGE 4: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
 # ==========================================
 elif page == "Ajwine Agile Board & Workflows":
-    st.header("⚡ Ajwine Agile Board & Workflows")
+    st.header("Ajwine Agile Board & Workflows")
     st.caption("Interactive Kanban workflow, sprint velocity, roadmap milestones, time logs, and standup reporting.")
     
     tickets = load_data(TICKET_JSON)
@@ -1181,8 +1422,8 @@ elif page == "Ajwine Agile Board & Workflows":
     # TOP ACTION BAR: QUICK ADD ISSUE DIALOG
     tb_c1, tb_c2 = st.columns([3.5, 1])
     with tb_c2:
-        with st.popover("➕ Quick Add Card", use_container_width=True):
-            st.markdown("#### ⚡ Quick Create Card")
+        with st.popover("Quick Add Card", use_container_width=True):
+            st.markdown("#### Quick Create Card")
             with st.form("quick_add_form", clear_on_submit=True):
                 q_summary = st.text_input("Summary*", placeholder="e.g. Implement campaign attribution SQL")
                 q_col1, q_col2 = st.columns(2)
@@ -1233,12 +1474,12 @@ elif page == "Ajwine Agile Board & Workflows":
                         st.rerun()
 
     AJWINE_SUB_VIEWS = [
-        "📋 Interactive Kanban Board",
-        "📑 Backlog & Planning",
-        "🗺️ Epics & Milestone Roadmap",
-        "📊 Agile Velocity & Workload",
-        "📄 Standup & Release Notes",
-        "⚙️ Ajwine Workflow Engine"
+        "Interactive Kanban Board",
+        "Backlog & Planning",
+        "Epics & Milestone Roadmap",
+        "Agile Velocity & Workload",
+        "Standup & Release Notes",
+        "Workflow Engine"
     ]
     if "ajwine_sub_page" not in st.session_state or st.session_state.ajwine_sub_page not in AJWINE_SUB_VIEWS:
         st.session_state.ajwine_sub_page = AJWINE_SUB_VIEWS[0]
@@ -1246,7 +1487,7 @@ elif page == "Ajwine Agile Board & Workflows":
     active_sub = st.session_state.ajwine_sub_page
 
     # Sub-Navigation Bar at top of Agile Workspace
-    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; margin-bottom: 4px; text-transform: uppercase;'>⚡ Ajwine Agile Views:</p>", unsafe_allow_html=True)
+    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; margin-bottom: 4px; text-transform: uppercase;'>Ajwine Agile Views:</p>", unsafe_allow_html=True)
     sub_nav_cols = st.columns(6)
     for s_idx, s_name in enumerate(AJWINE_SUB_VIEWS):
         with sub_nav_cols[s_idx]:
@@ -1259,11 +1500,11 @@ elif page == "Ajwine Agile Board & Workflows":
     st.write("")
 
     # --- SUB-VIEW 1: INTERACTIVE KANBAN BOARD ---
-    if active_sub == "📋 Interactive Kanban Board":
+    if active_sub == "Interactive Kanban Board":
         # Agile Header & Filters Bar
         f_col1, f_col2, f_col3, f_col4, f_col5, f_col6 = st.columns([1.6, 1.1, 1.1, 1.1, 1.1, 1.0])
         with f_col1:
-            board_search = st.text_input("🔍 Search Board (Key, Summary, Assignee, Priority, Epic, Tag...)", placeholder="Type e.g. EI-3615, Nikhil, Critical, Bug, SQL...", key="k_search").strip()
+            board_search = st.text_input("Search Board (Key, Summary, Assignee, Priority, Epic, Tag...)", placeholder="Type e.g. EI-3615, Nikhil, Critical, Bug, SQL...", key="k_search").strip()
         with f_col2:
             sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint")
         with f_col3:
@@ -1276,15 +1517,15 @@ elif page == "Ajwine Agile Board & Workflows":
             my_issues_only = st.checkbox("My Issues Only", value=False, key="k_my_only")
 
         # Quick Filter Chips for Board
-        st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 2px 0 4px 0;'>⚡ Quick Card Filters:</p>", unsafe_allow_html=True)
+        st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 2px 0 4px 0;'>Quick Card Filters:</p>", unsafe_allow_html=True)
         q_chip_cols = st.columns(6)
         chips_board = [
             ("All Cards", "All"),
-            ("🔥 Critical / High", "Critical"),
-            ("🐛 Bugs Only", "Bug"),
-            ("⚙️ In Progress", "In Progress"),
-            ("⚠️ Blocked", "Blocked"),
-            ("👤 My Issues", "My")
+            ("Critical / High", "Critical"),
+            ("Bugs Only", "Bug"),
+            ("In Progress", "In Progress"),
+            ("Blocked", "Blocked"),
+            ("My Issues", "My")
         ]
         if "board_chip_filter" not in st.session_state:
             st.session_state.board_chip_filter = "All"
@@ -1335,11 +1576,11 @@ elif page == "Ajwine Agile Board & Workflows":
         total_est_hrs = sum(float(t.get('estimated_hours', 4.0)) for t in filtered_tickets)
         
         vm1, vm2, vm3, vm4, vm5 = st.columns(5)
-        vm1.metric("📦 Active Board Issues", len(filtered_tickets))
-        vm2.metric("⚡ Total Story Points", f"{total_board_pts} pts")
-        vm3.metric("⚙️ In Progress", in_prog_count)
-        vm4.metric("✅ Completed", f"{done_count} ({pct_done}%)")
-        vm5.metric("⏱️ Logged Hours", f"{total_logged_hrs:.1f} / {total_est_hrs:.1f}h")
+        vm1.metric("Active Board Issues", len(filtered_tickets))
+        vm2.metric("Total Story Points", f"{total_board_pts} pts")
+        vm3.metric("In Progress", in_prog_count)
+        vm4.metric("Completed", f"{done_count} ({pct_done}%)")
+        vm5.metric("Log Timeged Hours", f"{total_logged_hrs:.1f} / {total_est_hrs:.1f}h")
         
         st.progress(pct_done / 100.0, text=f"Sprint Completion Progress: {pct_done}% ({done_board_pts}/{total_board_pts} story points delivered)")
         st.write("")
@@ -1385,10 +1626,10 @@ elif page == "Ajwine Agile Board & Workflows":
                                 st.markdown(f"""
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                                     <span class="badge-type" style="background-color: {itype_meta['bg']}; color: {itype_meta['color']};">
-                                        {itype_meta['icon']} {tid}
+                                        {tid}
                                     </span>
                                     <span class="badge-priority" style="color: {pri_meta['color']}; font-weight: 700;">
-                                        {pri_meta['icon']} {pri_str}
+                                        {pri_str}
                                     </span>
                                 </div>
                                 <div style="font-weight: 700; font-size: 0.93rem; color: #1e293b; margin-bottom: 6px; line-height: 1.35;">
@@ -1398,13 +1639,13 @@ elif page == "Ajwine Agile Board & Workflows":
                                 
                                 # Blocked badge if any
                                 if blocked_by_ref:
-                                    st.markdown(f"<span class='badge-blocked'>⚠️ Blocked by: {blocked_by_ref}</span>", unsafe_allow_html=True)
+                                    st.markdown(f"<span class='badge-blocked'>Blocked by: {blocked_by_ref}</span>", unsafe_allow_html=True)
                                 
                                 st.markdown(f"""
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin: 8px 0 10px 0; font-size: 0.78rem; color: #64748b;">
-                                    <span>👤 <b>{assignee}</b></span>
+                                    <span><b>{assignee}</b></span>
                                     <div>
-                                        <span class="badge-pts">⚡ {pts}p</span>
+                                        <span class="badge-pts">{pts} pts</span>
                                         <span class="badge-pts">⏱️ {t.get('logged_hours', 0.0):.1f}h</span>
                                     </div>
                                 </div>
@@ -1414,44 +1655,44 @@ elif page == "Ajwine Agile Board & Workflows":
                                 subtasks = t.get('subtasks', [])
                                 if subtasks:
                                     done_sub = sum(1 for s in subtasks if s.get('done'))
-                                    st.caption(f"☑️ Checklist: {done_sub}/{len(subtasks)} complete")
+                                    st.caption(f"Checklist: {done_sub}/{len(subtasks)} complete")
                                     
                                 # 1-Click Transition Actions
                                 act_c1, act_c2 = st.columns(2)
                                 with act_c1:
                                     if col_status == "Backlog":
-                                        if st.button("To Do ➡️", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                        if st.button("To Do", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
                                             t['status'] = "To Do"
                                             t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Moved on Ajwine Board"})
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                     elif col_status == "To Do":
-                                        if st.button("Start ⚙️", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                        if st.button("Start", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
                                             t['status'] = "In Progress"
                                             t['assigned_history'].append({"from_status": col_status, "to_status": "In Progress", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Started work"})
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                     elif col_status == "In Progress":
-                                        if st.button("Review 🔍", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                        if st.button("Review", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
                                             t['status'] = "In Review"
                                             t['assigned_history'].append({"from_status": col_status, "to_status": "In Review", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Sent for review"})
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                     elif col_status == "In Review":
-                                        if st.button("Done ✅", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
+                                        if st.button("Done", key=f"btn_next_{prefix_key}_{tid}", use_container_width=True):
                                             t['status'] = "Done"
                                             t['resolution'] = "Done / Completed"
                                             t['assigned_history'].append({"from_status": col_status, "to_status": "Done", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Completed & verified"})
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                     elif col_status == "Done":
-                                        if st.button("Reopen 🔄", key=f"btn_reopen_{prefix_key}_{tid}", use_container_width=True):
+                                        if st.button("Reopen", key=f"btn_reopen_{prefix_key}_{tid}", use_container_width=True):
                                             t['status'] = "To Do"
                                             t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Reopened"})
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                 with act_c2:
-                                    with st.popover("⚙️ Move", use_container_width=True):
+                                    with st.popover("Move", use_container_width=True):
                                         st.write(f"**Move [{tid}] to:**")
                                         target_st = st.selectbox("Status", AJWINE_STATUSES, index=AJWINE_STATUSES.index(col_status), key=f"sel_mv_{prefix_key}_{tid}")
                                         trans_note = st.text_input("Transition Note", key=f"note_mv_{prefix_key}_{tid}", placeholder="Optional note...")
@@ -1465,11 +1706,11 @@ elif page == "Ajwine Agile Board & Workflows":
                                                 st.rerun()
                                                 
                                 # View Details & Inspector
-                                with st.expander(f"🔍 Inspector [{tid}]"):
+                                with st.expander(f"Inspector [{tid}]"):
                                     st.markdown(f"**Epic:** `{t.get('epic', 'General')}` | **Component:** `{t.get('component', 'General')}`")
                                     st.markdown(f"**Reporter:** {t.get('name')} ({t.get('email')}) | **Sprint:** `{t.get('sprint')}`")
                                     if t.get('due_date'):
-                                        st.markdown(f"**Due Date:** 📅 {t['due_date']}")
+                                        st.markdown(f"**Due Date:** {t['due_date']}")
                                     st.markdown(f"**Requirements:**\n{t.get('requirements', 'N/A')}")
                                     st.markdown(f"**Description:**\n{t.get('description', 'N/A')}")
                                     if t.get('url'):
@@ -1488,7 +1729,7 @@ elif page == "Ajwine Agile Board & Workflows":
                                         add_hrs = st.number_input("Log hours", min_value=0.25, max_value=24.0, value=1.0, step=0.25, key=f"lh_add_{prefix_key}_{tid}")
                                     with col_lh2:
                                         add_desc = st.text_input("Work description", placeholder="e.g. built responsive layout", key=f"lh_desc_{prefix_key}_{tid}")
-                                    if st.button("➕ Log Work", key=f"btn_lh_{prefix_key}_{tid}"):
+                                    if st.button("Log Work", key=f"btn_lh_{prefix_key}_{tid}"):
                                         t['logged_hours'] = curr_logged + add_hrs
                                         if 'work_logs' not in t:
                                             t['work_logs'] = []
@@ -1505,7 +1746,7 @@ elif page == "Ajwine Agile Board & Workflows":
                                         
                                     # DEPENDENCY & BLOCKER
                                     st.divider()
-                                    st.markdown("##### 🔗 Dependencies & Blocker Linking")
+                                    st.markdown("##### Dependencies & Blocker Linking")
                                     col_bl1, col_bl2 = st.columns([2, 1])
                                     with col_bl1:
                                         new_blocker_ref = st.text_input("Blocked By Issue Key", value=t.get('blocked_by', ''), key=f"bref_{prefix_key}_{tid}", placeholder="e.g., EI-3615")
@@ -1520,7 +1761,7 @@ elif page == "Ajwine Agile Board & Workflows":
 
                                     # Subtasks Checklist
                                     st.divider()
-                                    st.markdown("##### ☑️ Subtasks & Acceptance Checklist")
+                                    st.markdown("##### Subtasks & Acceptance Checklist")
                                     for s_idx, stask in enumerate(t.get('subtasks', [])):
                                         chk = st.checkbox(stask['title'], value=stask.get('done', False), key=f"chk_{prefix_key}_{tid}_{s_idx}")
                                         if chk != stask.get('done', False):
@@ -1528,7 +1769,7 @@ elif page == "Ajwine Agile Board & Workflows":
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                     new_sub_item = st.text_input("Add checklist item", key=f"new_sub_{prefix_key}_{tid}", placeholder="e.g. Verify mobile responsiveness...")
-                                    if st.button("➕ Add Item", key=f"add_sub_btn_{prefix_key}_{tid}"):
+                                    if st.button("Add Item", key=f"add_sub_btn_{prefix_key}_{tid}"):
                                         if new_sub_item.strip():
                                             if 'subtasks' not in t:
                                                 t['subtasks'] = []
@@ -1538,7 +1779,7 @@ elif page == "Ajwine Agile Board & Workflows":
                                             
                                     # Comments Feed
                                     st.divider()
-                                    st.markdown("##### 💬 Comments & Activity Feed")
+                                    st.markdown("##### Comments & Activity Feed")
                                     comments = t.get('comments', [])
                                     if not comments:
                                         st.caption("No comments posted yet.")
@@ -1572,24 +1813,24 @@ elif page == "Ajwine Agile Board & Workflows":
         elif view_swimlane == "By Assignee":
             distinct_assignees = sorted(list(set(t.get('assigned_to', 'Unassigned') for t in filtered_tickets)))
             for ass in distinct_assignees:
-                st.markdown(f"<div class='swimlane-header'>👤 Assignee: {ass}</div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='swimlane-header'>Assignee: {ass}</div>", unsafe_allow_html=True)
                 group_items = [t for t in filtered_tickets if t.get('assigned_to') == ass]
                 render_board_columns(group_items, prefix_key=f"ass_{ass}")
         elif view_swimlane == "By Priority":
             for pri in ["Critical", "High", "Medium", "Low"]:
-                st.markdown(f"<div class='swimlane-header'>{AJWINE_PRIORITIES[pri]['icon']} Priority: {pri}</div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='swimlane-header'>Priority: {pri}</div>", unsafe_allow_html=True)
                 group_items = [t for t in filtered_tickets if t.get('priority_str') == pri]
                 render_board_columns(group_items, prefix_key=f"pri_{pri}")
         elif view_swimlane == "By Component":
             distinct_comps = sorted(list(set(t.get('component', 'General') for t in filtered_tickets)))
             for cmp in distinct_comps:
-                st.markdown(f"<div class='swimlane-header'>🎯 Component: {cmp}</div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='swimlane-header'>Component: {cmp}</div>", unsafe_allow_html=True)
                 group_items = [t for t in filtered_tickets if t.get('component') == cmp]
                 render_board_columns(group_items, prefix_key=f"cmp_{cmp}")
 
     # --- SUB-VIEW 2: BACKLOG & PLANNING ---
-    elif active_sub == "📑 Backlog & Planning":
-        st.subheader("📑 Ajwine Product Backlog & Sprint Planning")
+    elif active_sub == "Backlog & Planning":
+        st.subheader("Ajwine Product Backlog & Sprint Planning")
         st.caption("Prioritize incoming stories, assign story points, estimate hours, and plan upcoming sprints.")
         
         backlog_items = [t for t in tickets if t.get('status') in ['Backlog', 'To Do']]
@@ -1614,7 +1855,7 @@ elif page == "Ajwine Agile Board & Workflows":
             st.dataframe(df_bl, use_container_width=True, hide_index=True)
             
             st.divider()
-            st.markdown("#### ⚡ Quick Sprint Planner & Issue Estimator")
+            st.markdown("#### Quick Sprint Planner & Issue Estimator")
             b_sel_id = st.selectbox("Select Issue to Plan / Estimate", [t['id'] for t in backlog_items], key="plan_sel")
             target_t = next(t for t in tickets if t['id'] == b_sel_id)
             
@@ -1630,7 +1871,7 @@ elif page == "Ajwine Agile Board & Workflows":
             with col_pl5:
                 new_st = st.selectbox("Status", ["Backlog", "To Do", "In Progress"], index=["Backlog", "To Do", "In Progress"].index(target_t.get('status', 'Backlog')) if target_t.get('status') in ["Backlog", "To Do", "In Progress"] else 0)
                 
-            if st.button("💾 Save Sprint Plan Changes", use_container_width=True):
+            if st.button("Save Sprint Plan Changes", use_container_width=True):
                 target_t['sprint'] = new_sp
                 target_t['story_points'] = new_pts
                 target_t['estimated_hours'] = float(new_eh)
@@ -1648,8 +1889,8 @@ elif page == "Ajwine Agile Board & Workflows":
                 st.rerun()
 
     # --- SUB-VIEW 3: ROADMAP & EPICS ---
-    elif active_sub == "🗺️ Epics & Milestone Roadmap":
-        st.subheader("🗺️ Ajwine Epics & Milestone Roadmap")
+    elif active_sub == "Epics & Milestone Roadmap":
+        st.subheader("Ajwine Epics & Milestone Roadmap")
         st.caption("Strategic milestone tracking, deliverable health, and epic completion rates across projects.")
         
         for epic_name in DEFAULT_EPICS:
@@ -1661,10 +1902,10 @@ elif page == "Ajwine Agile Board & Workflows":
             with st.container(border=True):
                 ep_c1, ep_c2 = st.columns([3, 1])
                 with ep_c1:
-                    st.markdown(f"#### 🎯 {epic_name}")
+                    st.markdown(f"#### {epic_name}")
                     st.caption(f"Linked Issues: **{len(epic_tickets)}** | Story Points: **{done_e_pts}/{total_e_pts} pts**")
                 with ep_c2:
-                    health = "🟢 Completed" if (pct_epic == 100 and total_e_pts > 0) else ("🟡 In Flight" if pct_epic > 0 else "⚪ Backlog")
+                    health = "Completed" if (pct_epic == 100 and total_e_pts > 0) else ("In Flight" if pct_epic > 0 else "Backlog")
                     st.markdown(f"<div style='text-align: right; font-weight: 700; font-size: 1.1rem;'>{health}</div>", unsafe_allow_html=True)
                     
                 st.progress(pct_epic / 100.0, text=f"Epic Progress: {pct_epic}% complete")
@@ -1672,11 +1913,11 @@ elif page == "Ajwine Agile Board & Workflows":
                 if epic_tickets:
                     with st.expander(f"View {len(epic_tickets)} issues under {epic_name}"):
                         for et in epic_tickets:
-                            st.markdown(f"- **[{et['id']}]** `{et.get('status')}` — {et.get('summary')} *(👤 {et.get('assigned_to')} | ⚡ {et.get('story_points')} pts)*")
+                            st.markdown(f"- **[{et['id']}]** `{et.get('status')}` — {et.get('summary')} *(Assignee: {et.get('assigned_to')} | {et.get('story_points')} pts)*")
 
     # --- SUB-VIEW 4: AGILE VELOCITY & METRICS ---
-    elif active_sub == "📊 Agile Velocity & Workload":
-        st.subheader("📊 Agile Insights, Velocity & Workload")
+    elif active_sub == "Agile Velocity & Workload":
+        st.subheader("Agile Insights, Velocity & Workload")
         st.caption("Sprint burndown, issue distribution, story point allocation, and team velocity.")
         
         if tickets:
@@ -1696,12 +1937,12 @@ elif page == "Ajwine Agile Board & Workflows":
             
             mc1, mc2 = st.columns(2)
             with mc1:
-                st.markdown("##### 📌 Story Points by Workflow Status")
+                st.markdown("##### Story Points by Workflow Status")
                 status_chart = df_all.groupby('Status')['Story_Points'].sum().reset_index()
                 st.bar_chart(status_chart, x='Status', y='Story_Points', color='#0284c7')
                 
             with mc2:
-                st.markdown("##### 👥 Team Workload (Assigned Story Points)")
+                st.markdown("##### Team Workload (Assigned Story Points)")
                 workload_chart = df_all.groupby('Assignee')['Story_Points'].sum().reset_index().sort_values(by='Story_Points', ascending=False)
                 st.bar_chart(workload_chart, x='Assignee', y='Story_Points', color='#7c3aed')
                 
@@ -1709,7 +1950,7 @@ elif page == "Ajwine Agile Board & Workflows":
             
             mc3, mc4 = st.columns(2)
             with mc3:
-                st.markdown("##### 🚀 Issue Type Breakdown")
+                st.markdown("##### Issue Type Breakdown")
                 type_dist = df_all['Issue_Type'].value_counts().reset_index()
                 type_dist.columns = ['Issue Type', 'Count']
                 st.dataframe(type_dist, use_container_width=True, hide_index=True)
@@ -1721,8 +1962,8 @@ elif page == "Ajwine Agile Board & Workflows":
             st.info("No tickets to analyze yet.")
 
     # --- SUB-VIEW 5: STANDUP & RELEASE NOTES GENERATOR ---
-    elif active_sub == "📄 Standup & Release Notes":
-        st.subheader("📄 Standup & Release Notes Generator")
+    elif active_sub == "Standup & Release Notes":
+        st.subheader("Standup & Release Notes Generator")
         st.caption("Instantly generate ready-to-share standup updates and sprint release summaries for Slack, Cliq, or Email.")
         
         sel_rep_sprint = st.selectbox("Select Sprint to Summarize", ["All Sprints"] + DEFAULT_SPRINTS, index=1)
@@ -1733,33 +1974,33 @@ elif page == "Ajwine Agile Board & Workflows":
         blocked_rep = [t for t in rep_tickets if t.get('status') == 'Blocked' or t.get('blocked_by')]
         todo_rep = [t for t in rep_tickets if t.get('status') == 'To Do']
         
-        summary_md = f"""### 🚀 Ei Workspace Standup & Release Summary — {sel_rep_sprint}
+        summary_md = f"""### Ei Workspace Standup & Release Summary — {sel_rep_sprint}
 **Generated on:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
 **Sprint Velocity:** {sum(int(t.get('story_points', 2)) for t in done_rep)} pts completed | {len(done_rep)} issues resolved
 
-#### ✅ Delivered / Done:
+#### Delivered / Done:
 """
         if not done_rep:
             summary_md += "- *No issues marked Done yet in this sprint.*\n"
         else:
             for t in done_rep:
-                summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')} | ⚡ {t.get('story_points')} pts)*\n"
+                summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')} | {t.get('story_points')} pts)*\n"
                 
-        summary_md += "\n#### ⚙️ In Progress (Active Flight):\n"
+        summary_md += "\n#### In Progress (Active Flight):\n"
         if not in_prog_rep:
             summary_md += "- *No issues currently In Progress.*\n"
         else:
             for t in in_prog_rep:
                 summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')} | ⏱️ {t.get('logged_hours', 0):.1f}h logged)*\n"
                 
-        summary_md += "\n#### ⚠️ Blockers & Items Needing Help:\n"
+        summary_md += "\n#### Blockerers & Items Needing Help:\n"
         if not blocked_rep:
             summary_md += "- *No active blockers reported! All systems green.*\n"
         else:
             for t in blocked_rep:
                 summary_md += f"- **[{t['id']}]** {t.get('summary')} — Blocked by: `{t.get('blocked_by') or 'External dependency'}`\n"
                 
-        summary_md += "\n#### 📋 Next in Queue (To Do):\n"
+        summary_md += "\n#### Next in Queue (To Do):\n"
         for t in todo_rep[:5]:
             summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')})*\n"
 
@@ -1770,7 +2011,7 @@ elif page == "Ajwine Agile Board & Workflows":
             df_export = pd.DataFrame(rep_tickets)
             csv_data = df_export.to_csv(index=False).encode('utf-8')
             st.download_button(
-                "📥 Export Issues to CSV",
+                "Export Issues to CSV",
                 data=csv_data,
                 file_name=f"ajwine_issues_{sel_rep_sprint.replace(' ', '_')}.csv",
                 mime="text/csv",
@@ -1778,33 +2019,33 @@ elif page == "Ajwine Agile Board & Workflows":
             )
 
     # --- SUB-VIEW 6: AJWINE WORKFLOW ENGINE ---
-    elif active_sub == "⚙️ Ajwine Workflow Engine":
-        st.subheader("⚙️ Ajwine Workflow Lifecycle & Rules")
+    elif active_sub == "Workflow Engine":
+        st.subheader("Ajwine Workflow Lifecycle & Rules")
         st.caption("Standardized workflow state-machine governing tickets from submission to resolution.")
         
         st.markdown("""
         ```mermaid
         graph LR
-            Backlog["📥 Backlog"] -->|"Triage / Prioritize"| ToDo["📋 To Do"]
-            ToDo -->|"Start Work"| InProgress["⚙️ In Progress"]
-            InProgress -->|"Code / Create Complete"| InReview["🔍 In Review / QA"]
-            InReview -->|"Approve & Verify"| Done["✅ Done"]
+            Backlog["Backlog"] -->|"Triage / Prioritize"| ToDo["To Do"]
+            ToDo -->|"Start Work"| InProgress["In Progress"]
+            InProgress -->|"Code / Create Complete"| InReview["In Review / QA"]
+            InReview -->|"Approve & Verify"| Done["Done"]
             InReview -->|"Needs Changes"| InProgress
-            InProgress -->|"Block / Await Dependency"| Blocked["🚫 Blocked"]
+            InProgress -->|"Block / Await Dependency"| Blocked["Blocked"]
             Blocked -->|"Unblock"| InProgress
             Done -->|"Reopen"| ToDo
         ```
         """)
         
         st.divider()
-        st.markdown("#### 📜 Workflow Transition Matrix")
+        st.markdown("#### Workflow Transition Matrix")
         wf_rules = pd.DataFrame([
-            {"Stage": "📥 Backlog", "Allowed Next States": "To Do, Blocked", "Required Actions": "Assign to Sprint & estimate story points"},
-            {"Stage": "📋 To Do", "Allowed Next States": "In Progress, Blocked", "Required Actions": "Assignee claims issue and begins work"},
-            {"Stage": "⚙️ In Progress", "Allowed Next States": "In Review, Blocked, Done", "Required Actions": "Work being performed; checklist updated"},
-            {"Stage": "🔍 In Review / QA", "Allowed Next States": "Done, In Progress", "Required Actions": "QA verification, stakeholder review, or testing"},
-            {"Stage": "🚫 Blocked", "Allowed Next States": "In Progress, To Do", "Required Actions": "Must specify blocking reason / deprioritization note"},
-            {"Stage": "✅ Done", "Allowed Next States": "To Do (Reopen)", "Required Actions": "Resolution recorded (Fixed, Done, Won't Do)"}
+            {"Stage": "Backlog", "Allowed Next States": "To Do, Blocked", "Required Actions": "Assign to Sprint & estimate story points"},
+            {"Stage": "To Do", "Allowed Next States": "In Progress, Blocked", "Required Actions": "Assignee claims issue and begins work"},
+            {"Stage": "In Progress", "Allowed Next States": "In Review, Blocked, Done", "Required Actions": "Work being performed; checklist updated"},
+            {"Stage": "In Review / QA", "Allowed Next States": "Done, In Progress", "Required Actions": "QA verification, stakeholder review, or testing"},
+            {"Stage": "Blocked", "Allowed Next States": "In Progress, To Do", "Required Actions": "Must specify blocking reason / deprioritization note"},
+            {"Stage": "Done", "Allowed Next States": "To Do (Reopen)", "Required Actions": "Resolution recorded (Fixed, Done, Won't Do)"}
         ])
         st.dataframe(wf_rules, use_container_width=True, hide_index=True)
 
@@ -1815,7 +2056,7 @@ elif page == "User Portal":
     users = load_data(USERS_JSON)
     
     if not st.session_state.user_auth:
-        st.header("👤 User Portal Access")
+        st.header("User Portal Access")
         st.caption("Log in with your team credentials to view assigned tasks, update progress, and reassign tasks.")
         
         col_l1, col_l2 = st.columns([1.2, 1])
@@ -1841,7 +2082,7 @@ elif page == "User Portal":
                             st.error("Incorrect password. Please verify your credentials or contact the Administrator.")
         with col_l2:
             st.info("""
-            **💡 User Portal Features:**
+            **User Portal Features:**
             - **Personal Ajwine Board:** Track assigned stories, bugs, and campaign tasks with 1-click status transitions.
             - **Time Logs & Checklists:** Log hours worked and complete acceptance subtasks.
             - **Personal Email Identity:** Send task confirmations directly from your own email account.
@@ -1859,11 +2100,11 @@ elif page == "User Portal":
         
         c_head1, c_head2 = st.columns([4, 1])
         with c_head1:
-            st.header(f"👤 Welcome, {user_name}")
-            auth_badge = "✅ Email Sender Configured" if user_email_pwd else "⚠️ Using System Sender (Add Email Pwd in Profile)"
+            st.header(f"Welcome, {user_name}")
+            auth_badge = "Email Sender Configured" if user_email_pwd else "Using System Sender (Add Email Pwd in Profile)"
             st.caption(f"Role: **{current_user.get('role', 'Team Member')}** | Email: `{user_email}` | {auth_badge}")
         with c_head2:
-            if st.button("🚪 Logout User", use_container_width=True):
+            if st.button("Logout User", use_container_width=True):
                 st.session_state.user_auth = None
                 st.rerun()
 
@@ -1876,25 +2117,25 @@ elif page == "User Portal":
         my_hrs = sum(float(t.get('logged_hours', 0.0)) for t in my_tickets)
         
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("📌 My Active Issues", len(my_active))
-        m2.metric("⚡ Active Story Points", f"{my_pts} pts")
-        m3.metric("✅ Completed Issues", len(my_done))
-        m4.metric("⏱️ Logged Hours", f"{my_hrs:.1f}h")
+        m1.metric("My Active Issues", len(my_active))
+        m2.metric("Active Story Points", f"{my_pts} pts")
+        m3.metric("Completed Issues", len(my_done))
+        m4.metric("Log Timeged Hours", f"{my_hrs:.1f}h")
         
         st.divider()
         
         tab_my_board, tab_my_update, tab_reassign, tab_profile, tab_all_team = st.tabs([
-            "📌 My Ajwine Board",
-            "✍️ Update & Discuss",
-            "🔄 Reassign Tasks",
-            "⚙️ My Profile & Email Credentials",
-            "🌐 Team Workload Overview"
+            "My Ajwine Board",
+            "Update & Discuss",
+            "Reassign Tasks",
+            "My Profile & Email Credentials",
+            "Team Workload Overview"
         ])
         
         # --- SUB-TAB 1: MY AJWINE BOARD ---
         with tab_my_board:
-            st.subheader(f"📌 {user_name}'s Personal Kanban Board")
-            u_search = st.text_input("🔍 Search My Tasks (Key, Summary, Priority, Status, Epic, Tags...)", placeholder="Type keyword to filter your tasks...", key="user_task_search").strip()
+            st.subheader(f"{user_name}'s Personal Kanban Board")
+            u_search = st.text_input("Search My Tasks (Key, Summary, Priority, Status, Epic, Tags...)", placeholder="Type keyword to filter your tasks...", key="user_task_search").strip()
             if u_search:
                 my_tickets = search_tickets_engine(my_tickets, query=u_search)
             
@@ -1911,7 +2152,7 @@ elif page == "User Portal":
                     with m_cols[idx]:
                         st.markdown(f"""
                         <div class="kanban-col-header" style="background-color: {sm['bg']}; color: {sm['color']}; border: 1px solid {sm['border']};">
-                            <span>{sm['icon']} {stage}</span>
+                            <span>{stage}</span>
                             <span style="background-color: #fff; padding: 2px 8px; border-radius: 9999px; font-size: 0.78rem;">{len(stage_items)}</span>
                         </div>
                         """, unsafe_allow_html=True)
@@ -1923,43 +2164,43 @@ elif page == "User Portal":
                             with st.container(border=True):
                                 st.markdown(f"""
                                 <span class="badge-type" style="background-color: {mt_meta['bg']}; color: {mt_meta['color']};">
-                                    {mt_meta['icon']} {mt_id}
+                                    {mt_id}
                                 </span>
                                 <div style="font-weight: 700; font-size: 0.92rem; margin: 6px 0;">{mt.get('summary', mt.get('type'))}</div>
-                                <div style="font-size: 0.78rem; color: #64748b;">⚡ {mt.get('story_points', 2)} pts | ⏱️ {mt.get('logged_hours', 0.0):.1f}h</div>
+                                <div style="font-size: 0.78rem; color: #64748b;">Points: {mt.get('story_points', 2)} | Logged: {mt.get('logged_hours', 0.0):.1f}h</div>
                                 """, unsafe_allow_html=True)
                                 
                                 if stage == "To Do":
-                                    if st.button("Start ⚙️", key=f"my_start_{mt_id}", use_container_width=True):
+                                    if st.button("Start", key=f"my_start_{mt_id}", use_container_width=True):
                                         mt['status'] = "In Progress"
                                         save_data(tickets, TICKET_JSON)
                                         st.rerun()
                                 elif stage == "In Progress":
-                                    if st.button("Submit Review 🔍", key=f"my_rev_{mt_id}", use_container_width=True):
+                                    if st.button("Submit Review", key=f"my_rev_{mt_id}", use_container_width=True):
                                         mt['status'] = "In Review"
                                         save_data(tickets, TICKET_JSON)
                                         st.rerun()
                                 elif stage == "In Review":
-                                    if st.button("Complete ✅", key=f"my_done_{mt_id}", use_container_width=True):
+                                    if st.button("Complete", key=f"my_done_{mt_id}", use_container_width=True):
                                         mt['status'] = "Done"
                                         mt['resolution'] = "Done / Completed"
                                         save_data(tickets, TICKET_JSON)
                                         st.rerun()
                                 elif stage == "Done":
-                                    if st.button("Reopen 🔄", key=f"my_reopen_{mt_id}", use_container_width=True):
+                                    if st.button("Reopen", key=f"my_reopen_{mt_id}", use_container_width=True):
                                         mt['status'] = "To Do"
                                         save_data(tickets, TICKET_JSON)
                                         st.rerun()
 
         # --- SUB-TAB 2: UPDATE & DISCUSS ---
         with tab_my_update:
-            st.subheader("✍️ Update Status, Log Hours & Post Comments")
+            st.subheader("Update Status, Log Hours & Post Comments")
             
             if my_active:
                 tid_to_update = st.selectbox("Select Issue to Update", [t['id'] for t in my_active], key="user_update_tid")
                 current_t = next(t for t in tickets if t['id'] == tid_to_update)
                 
-                with st.expander(f"🔍 Issue Details for [{tid_to_update}] {current_t.get('summary')}", expanded=True):
+                with st.expander(f"Issue Details for [{tid_to_update}] {current_t.get('summary')}", expanded=True):
                     st.markdown(f"**Issue Type:** {current_t.get('issue_type')} | **Component:** {current_t.get('component')} | **Priority:** {current_t.get('priority_str')}")
                     st.markdown(f"**Reporter:** {current_t.get('name')} ({current_t.get('email')})")
                     st.markdown(f"**Requirements:** {current_t.get('requirements', 'N/A')}")
@@ -1975,7 +2216,7 @@ elif page == "User Portal":
                 with col_u2:
                     user_note = st.text_input("Progress / Status Note for Reporter")
                     
-                st.markdown("##### 📬 Notification Routing (Decide Who Receives Email)")
+                st.markdown("##### Notification Routing (Decide Who Receives Email)")
                 col_notif1, col_notif2, col_notif3 = st.columns([1.2, 1.2, 1.6])
                 with col_notif1:
                     u_send_to_req = st.checkbox("Notify Reporter", value=True, key="unotif_req")
@@ -2025,7 +2266,7 @@ elif page == "User Portal":
 
         # --- SUB-TAB 3: REASSIGN TASKS ---
         with tab_reassign:
-            st.subheader("🔄 Reassign Task to Another Team Member")
+            st.subheader("Reassign Task to Another Team Member")
             st.caption("Hand off or reassign a task that is currently assigned to you.")
             
             if not my_active:
@@ -2050,7 +2291,7 @@ elif page == "User Portal":
                         target_user = st.selectbox("Reassign To Colleague*", colleague_options)
                         reassign_reason = st.text_area("Reason for Reassignment / Handover Notes*", placeholder="e.g., Transferring for data extraction and dashboard refinement...")
                         
-                    st.markdown("##### 📬 Notification Routing (Decide Who Receives Email)")
+                    st.markdown("##### Notification Routing (Decide Who Receives Email)")
                     col_rn1, col_rn2, col_rn3 = st.columns(3)
                     with col_rn1:
                         r_send_to_new = st.checkbox("Notify New Assignee", value=True, key="r_notif_new")
@@ -2106,7 +2347,7 @@ elif page == "User Portal":
 
         # --- SUB-TAB 4: MY PROFILE & EMAIL CREDENTIALS ---
         with tab_profile:
-            st.subheader("⚙️ My Profile & Email Credentials")
+            st.subheader("My Profile & Email Credentials")
             st.caption("Configure your personal work email and Zoho App Password so that all task confirmations and reassignments are sent directly from your own email account.")
             
             with st.form("my_profile_form"):
@@ -2126,9 +2367,9 @@ elif page == "User Portal":
                 
                 col_save, col_test = st.columns([1, 1])
                 with col_save:
-                    save_profile_btn = st.form_submit_button("💾 Save Profile & Credentials", use_container_width=True)
+                    save_profile_btn = st.form_submit_button("Save Profile & Credentials", use_container_width=True)
                 with col_test:
-                    test_email_btn = st.form_submit_button("🧪 Test Email Connection", use_container_width=True)
+                    test_email_btn = st.form_submit_button("Test Email Connection", use_container_width=True)
                     
                 if save_profile_btn:
                     if my_email_val.strip() and "@" in my_email_val and my_portal_pwd.strip():
@@ -2166,7 +2407,7 @@ elif page == "User Portal":
 
         # --- SUB-TAB 5: TEAM TASKS OVERVIEW ---
         with tab_all_team:
-            st.subheader("🌐 Team Workload & Requests")
+            st.subheader("Team Workload & Requests")
             st.caption("High-level overview of team allocations across all active tickets.")
             
             if tickets:
@@ -2200,7 +2441,7 @@ else:
                 st.error("Access Denied. Incorrect Password.")
     else:
         tab_tickets, tab_leader, tab_users, tab_port = st.tabs([
-            "🎫 Manage Issues & Ajwine Triage", "📊 Leaderboard & Workload", "👥 User Management", "🌟 Manage Directory"
+            "Manage Issues & Triage", "Leaderboard & Workload", "User Management", "Manage Directory"
         ])
         
         tickets = load_data(TICKET_JSON)
@@ -2211,7 +2452,7 @@ else:
         with tab_tickets:
             if tickets:
                 df = pd.DataFrame(tickets)
-                color_map = {1: "🔴 1-Critical", 2: "🟠 2-High", 3: "🟡 3-Medium", 4: "🟢 4-Low", "1": "🔴 1-Critical", "2": "🟠 2-High", "3": "🟡 3-Medium", "4": "🟢 4-Low"}
+                color_map = {1: "1 - Critical", 2: "2 - High", 3: "3 - Medium", 4: "4 - Low", "1": "1 - Critical", "2": "2 - High", "3": "3 - Medium", "4": "4 - Low"}
                 
                 df['priority'] = df['priority'].astype(str)
                 df['Priority Level'] = df['priority'].map(color_map)
@@ -2221,12 +2462,12 @@ else:
                 
                 adm_col1, adm_col2 = st.columns([2.2, 1.8])
                 with adm_col1:
-                    admin_search = st.text_input("🔍 Search issues (Key, Reporter, Summary, Assignee, Status, Epic...)", placeholder="Type e.g. EI-3615, Vijeta, Critical, SQL...", key="admin_t_search").strip()
+                    admin_search = st.text_input("Search issues (Key, Reporter, Summary, Assignee, Status, Epic...)", placeholder="Type e.g. EI-3615, Vijeta, Critical, SQL...", key="admin_t_search").strip()
                 with adm_col2:
                     selected_priorities = st.multiselect(
                         "Filter by Priority:",
-                        options=["🔴 1-Critical", "🟠 2-High", "🟡 3-Medium", "🟢 4-Low"],
-                        default=["🔴 1-Critical", "🟠 2-High", "🟡 3-Medium", "🟢 4-Low"]
+                        options=["1 - Critical", "2 - High", "3 - Medium", "4 - Low"],
+                        default=["1 - Critical", "2 - High", "3 - Medium", "4 - Low"]
                     )
 
                 if admin_search:
@@ -2238,7 +2479,7 @@ else:
                 view_cols = ["id", "issue_type", "summary", "Priority Level", "status", "assigned_to", "story_points", "sprint", "timestamp"]
                 view_cols = [c for c in view_cols if c in df_filtered.columns]
 
-                active_tab, closed_tab = st.tabs(["🟢 Active Sprint / Backlog Queue", "🔘 Closed / Done Archive"])
+                active_tab, closed_tab = st.tabs(["Active Sprint / Backlog Queue", "Closed / Done Archive"])
 
                 with active_tab:
                     df_active = df_filtered[df_filtered['status'] != 'Done']
@@ -2255,13 +2496,13 @@ else:
                         st.info("No completed tickets match the current filter.")
 
                 st.divider()
-                st.subheader("🛠️ Ajwine Issue Triage & Full Editor")
+                st.subheader("Ajwine Issue Triage & Full Editor")
                 active_tickets = [t for t in tickets if t.get('status') != 'Done']
                 if admin_search:
                     active_tickets = [t for t in active_tickets if t['id'] in matched_ids]
 
                 if active_tickets:
-                    triage_labels = [f"[{t['id']}] {t.get('summary', t.get('type'))[:45]} — 👤 {t.get('assigned_to', 'Unassigned')} ({t.get('status', 'To Do')})" for t in active_tickets]
+                    triage_labels = [f"[{t['id']}] {t.get('summary', t.get('type'))[:45]} — {t.get('assigned_to', 'Unassigned')} ({t.get('status', 'To Do')})" for t in active_tickets]
                     sel_label = st.selectbox("Select Issue to Triage / Update", triage_labels)
                     tid = sel_label.split("]")[0].replace("[", "").strip()
                     current_t = next(t for t in tickets if t['id'] == tid)
@@ -2277,7 +2518,7 @@ else:
                         if curr_hist:
                             st.write("**Activity & Assignment History:**")
                             for h in curr_hist:
-                                st.write(f"- {h.get('timestamp')}: **{h.get('from_status', '')} ➔ {h.get('to_status', '')}** (By {h.get('by', 'System')} - {h.get('note', '')})")
+                                st.write(f"- {h.get('timestamp')}: **{h.get('from_status', '')} -> {h.get('to_status', '')}** (By {h.get('by', 'System')} - {h.get('note', '')})")
                     
                     col_u1, col_u2, col_u3, col_u4 = st.columns(4)
                     with col_u1:
@@ -2309,7 +2550,7 @@ else:
                     admin_comments = st.text_area("Admin Comments (Included in user email and issue discussion)")
                     deprio_reason = st.text_area("Reason for Blocking / De-prioritization*") if new_s == "Blocked" else ""
                     
-                    st.markdown("##### 📬 Who Should Receive Emails?")
+                    st.markdown("##### Who Should Receive Emails?")
                     col_an1, col_an2, col_an3 = st.columns(3)
                     with col_an1:
                         adm_notify_req = st.checkbox("Notify Reporter", value=True, key="adm_notif_req")
@@ -2390,7 +2631,7 @@ else:
 
         # --- TAB 2: ENHANCED LEADERBOARD & WORKLOAD ---
         with tab_leader:
-            st.subheader("📊 Requesters & Team Allocation Breakdown")
+            st.subheader("Requesters & Team Allocation Breakdown")
             
             if tickets:
                 df = pd.DataFrame(tickets)
@@ -2400,7 +2641,7 @@ else:
                 
                 col_lead1, col_lead2 = st.columns(2)
                 with col_lead1:
-                    st.markdown("#### 🏆 Top Requesters")
+                    st.markdown("#### Top Requesters")
                     if 'name' in df.columns:
                         leaderboard = df.groupby('name').agg(
                             Tickets_Submitted=('id', 'count'),
@@ -2409,7 +2650,7 @@ else:
                         st.dataframe(leaderboard, hide_index=True, use_container_width=True)
                 
                 with col_lead2:
-                    st.markdown("#### 👥 Team Workload Distribution")
+                    st.markdown("#### Team Workload Distribution")
                     team_dist = df.groupby('assigned_to').agg(
                         Total_Assigned=('id', 'count'),
                         Active_Tasks=('status', lambda x: sum(x != 'Done')),
@@ -2418,10 +2659,10 @@ else:
                     st.dataframe(team_dist, hide_index=True, use_container_width=True)
                     
                 st.divider()
-                st.markdown("### 📋 Detailed Issue View by Requester")
+                st.markdown("### Detailed Issue View by Requester")
                 for _, row in leaderboard.iterrows():
                     user_req_name = row['name']
-                    with st.expander(f"👤 {user_req_name} ({row['Tickets_Submitted']} Total Issues)"):
+                    with st.expander(f"{user_req_name} ({row['Tickets_Submitted']} Total Issues)"):
                         user_tickets = df[df['name'] == user_req_name][['id', 'issue_type', 'summary', 'Priority Level', 'status', 'assigned_to', 'story_points', 'timestamp']]
                         user_tickets.columns = ['Key', 'Type', 'Summary', 'Priority', 'Status', 'Assigned To', 'Points', 'Submitted On']
                         st.dataframe(user_tickets, hide_index=True, use_container_width=True)
@@ -2430,7 +2671,7 @@ else:
 
         # --- TAB 3: USER MANAGEMENT SYSTEM ---
         with tab_users:
-            st.subheader("👥 User Management System")
+            st.subheader("User Management System")
             st.caption("Manage team members, roles, passwords, and task assignment availability.")
             
             active_count = sum(1 for u in users if u.get('status', 'Active') == 'Active')
@@ -2442,7 +2683,7 @@ else:
             u_col3.metric("Inactive / On Leave", inactive_count)
             
             st.divider()
-            user_mgmt_action = st.radio("Choose Action:", ["All Team Users", "➕ Add New User", "✏️ Edit / Deactivate User"], horizontal=True)
+            user_mgmt_action = st.radio("Choose Action:", ["All Team Users", "Add New User", "Edit / Deactivate User"], horizontal=True)
             
             if user_mgmt_action == "All Team Users":
                 if users:
@@ -2453,7 +2694,7 @@ else:
                 else:
                     st.info("No users registered yet.")
                     
-            elif user_mgmt_action == "➕ Add New User":
+            elif user_mgmt_action == "Add New User":
                 st.markdown("#### Create New Team Member Profile")
                 with st.form("add_user_form", clear_on_submit=True):
                     col_nu1, col_nu2 = st.columns(2)
@@ -2502,7 +2743,7 @@ else:
                         else:
                             st.error("Please fill in all mandatory fields with a valid email.")
                             
-            elif user_mgmt_action == "✏️ Edit / Deactivate User":
+            elif user_mgmt_action == "Edit / Deactivate User":
                 if not users:
                     st.info("No users to edit.")
                 else:
@@ -2531,9 +2772,9 @@ else:
                         
                         col_btn1, col_btn2 = st.columns(2)
                         with col_btn1:
-                            save_u_btn = st.form_submit_button("💾 Update User Profile")
+                            save_u_btn = st.form_submit_button("Update User Profile")
                         with col_btn2:
-                            del_u_btn = st.form_submit_button("🗑️ Delete User")
+                            del_u_btn = st.form_submit_button("Delete User")
                             
                         if save_u_btn:
                             if edit_name.strip() and "@" in edit_email and edit_portal_pwd.strip():
@@ -2624,9 +2865,9 @@ else:
                             
                             col_e1, col_e2 = st.columns(2)
                             with col_e1:
-                                update_btn = st.form_submit_button("💾 Update Details")
+                                update_btn = st.form_submit_button("Update Details")
                             with col_e2:
-                                delete_btn = st.form_submit_button("🗑️ Delete Application")
+                                delete_btn = st.form_submit_button("Delete Application")
                                 
                             if update_btn:
                                 if e_title and e_desc:
