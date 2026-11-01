@@ -7,11 +7,11 @@ import json
 import base64
 import os
 import pymongo
-from datetime import datetime
+from datetime import datetime, date
 from email.message import EmailMessage
 
 # --- PAGE SETUP ---
-st.set_page_config(page_title="Ei | VJ Workspace", page_icon="🌊", layout="wide")
+st.set_page_config(page_title="Ei | Workspace", page_icon="🌊", layout="wide")
 
 # --- SECURE CREDENTIALS ---
 try:
@@ -26,9 +26,9 @@ try:
     
     ZOHO_SMTP = "smtp.zoho.in"
     
-    # MongoDB Database Settings
+    # MongoDB Database Settings (ei_workspace_db)
     MONGO_URI = st.secrets.get("MONGO_URI", "mongodb://localhost:27017/")
-    MONGO_DB_NAME = st.secrets.get("MONGO_DB_NAME", "vj_workspace_db")
+    MONGO_DB_NAME = st.secrets.get("MONGO_DB_NAME", "ei_workspace_db")
 except Exception:
     st.error("⚠️ Secrets not found! Please configure your Streamlit Secrets in the Cloud Dashboard or .streamlit/secrets.toml.")
     st.stop()
@@ -46,6 +46,85 @@ COLLECTION_MAP = {
     USERS_JSON: "users",
     "users": "users"
 }
+
+# --- JIRA CONSTANTS & TAXONOMY ---
+JIRA_ISSUE_TYPES = {
+    "Story": {"icon": "🚀", "color": "#0284c7", "bg": "#e0f2fe", "desc": "User story, capability, or dashboard feature"},
+    "Bug": {"icon": "🐛", "color": "#dc2626", "bg": "#fee2e2", "desc": "Problem, error, or data discrepancy"},
+    "Task": {"icon": "📋", "color": "#0d9488", "bg": "#ccfbf1", "desc": "Operational work, data extraction, or SQL"},
+    "Campaign": {"icon": "🎨", "color": "#7c3aed", "bg": "#ede9fe", "desc": "Poster, content, email/WhatsApp campaign"},
+    "Epic": {"icon": "🎯", "color": "#d97706", "bg": "#fef3c7", "desc": "High-level initiative or major milestone"},
+    "Sub-task": {"icon": "⚡", "color": "#475569", "bg": "#f1f5f9", "desc": "Granular action item"}
+}
+
+JIRA_STATUSES = [
+    "Backlog",
+    "To Do",
+    "In Progress",
+    "In Review",
+    "Blocked",
+    "Done"
+]
+
+STATUS_META = {
+    "Backlog": {"icon": "📥", "color": "#64748b", "bg": "#f1f5f9", "border": "#cbd5e1"},
+    "To Do": {"icon": "📋", "color": "#2563eb", "bg": "#eff6ff", "border": "#bfdbfe"},
+    "In Progress": {"icon": "⚙️", "color": "#d97706", "bg": "#fffbeb", "border": "#fde68a"},
+    "In Review": {"icon": "🔍", "color": "#7c3aed", "bg": "#f5f3ff", "border": "#ddd6fe"},
+    "Blocked": {"icon": "🚫", "color": "#dc2626", "bg": "#fef2f2", "border": "#fecaca"},
+    "Done": {"icon": "✅", "color": "#16a34a", "bg": "#f0fdf4", "border": "#bbf7d0"}
+}
+
+JIRA_PRIORITIES = {
+    "Critical": {"level": 1, "icon": "🔴", "color": "#dc2626"},
+    "High": {"level": 2, "icon": "🟠", "color": "#ea580c"},
+    "Medium": {"level": 3, "icon": "🟡", "color": "#ca8a04"},
+    "Low": {"level": 4, "icon": "🟢", "color": "#16a34a"}
+}
+
+SUPPORT_TYPES = [
+    # Content & Campaign Support
+    "Poster & Creative Graphic Design",
+    "Content Creation & Copywriting",
+    "Email Campaign Setup & Broadcast",
+    "WhatsApp Campaign & Automation",
+    "Social Media & Marketing Campaign",
+    "Video / Multimedia Editing",
+    # Dashboard & Technical Support
+    "New Dashboard Creation",
+    "Existing Dashboard Modification",
+    "Data Extraction & SQL Help",
+    "Bug / Error Resolution",
+    "Consultation & System Architecture",
+    "Other / Custom Request"
+]
+
+COMPONENTS_LIST = [
+    "General",
+    "ASSET Talent Search Portal",
+    "Skill Book Dashboard",
+    "School Dashboards Directory",
+    "Lead Management System",
+    "Mail Automation Engine",
+    "Webinar Calendar Hub",
+    "Badge E-mailer",
+    "Marketing & Creative Campaigns",
+    "Data & Analytics Pipeline"
+]
+
+DEFAULT_SPRINTS = [
+    "Sprint 1 - Q4 Launch",
+    "Sprint 2 - Scale & Enhancements",
+    "Backlog"
+]
+
+RESOLUTION_OPTIONS = [
+    "Done / Completed",
+    "Fixed",
+    "Cannot Reproduce",
+    "Duplicate",
+    "Won't Do"
+]
 
 # --- DATABASE ENGINE (MONGODB PRIMARY) ---
 @st.cache_resource
@@ -68,6 +147,70 @@ DEFAULT_USERS = [
     }
 ]
 
+# --- JIRA TICKET NORMALIZER ---
+def normalize_ticket(t):
+    """Ensures every ticket has complete Jira-compatible fields."""
+    # Convert old IDs like VJ-3615 to EI-3615
+    t_id = t.get("id", "")
+    if isinstance(t_id, str) and t_id.startswith("VJ-"):
+        t["id"] = t_id.replace("VJ-", "EI-")
+
+    # Map legacy statuses
+    raw_status = t.get("status", "To Do")
+    if raw_status in ["Open", "open"]:
+        t["status"] = "To Do"
+    elif raw_status in ["Closed", "closed", "Resolved", "resolved"]:
+        t["status"] = "Done"
+    elif raw_status in ["De-prioritized", "Deprioritized"]:
+        t["status"] = "Blocked"
+    elif raw_status not in JIRA_STATUSES:
+        t["status"] = "To Do"
+
+    # Default summary
+    if not t.get("summary"):
+        t["summary"] = t.get("type", "Untitled Task")
+
+    # Default issue type
+    if not t.get("issue_type"):
+        t_type = t.get("type", "")
+        if "Bug" in t_type or "Error" in t_type:
+            t["issue_type"] = "Bug"
+        elif any(c in t_type for c in ["Poster", "Campaign", "Content", "Video", "Copywriting"]):
+            t["issue_type"] = "Campaign"
+        elif "New Dashboard" in t_type:
+            t["issue_type"] = "Story"
+        else:
+            t["issue_type"] = "Task"
+
+    # Story points
+    if "story_points" not in t or t["story_points"] is None:
+        p_val = t.get("priority", 3)
+        t["story_points"] = 5 if p_val == 1 else (3 if p_val == 2 else 2)
+
+    # Sprint & Component
+    if not t.get("sprint"):
+        t["sprint"] = "Sprint 1 - Q4 Launch" if t["status"] in ["To Do", "In Progress", "In Review"] else "Backlog"
+    if not t.get("component"):
+        t["component"] = "General"
+
+    # Lists
+    if not isinstance(t.get("labels"), list):
+        t["labels"] = [t["labels"]] if t.get("labels") else []
+    if not isinstance(t.get("comments"), list):
+        t["comments"] = []
+    if not isinstance(t.get("subtasks"), list):
+        t["subtasks"] = []
+    if not isinstance(t.get("assigned_history"), list):
+        t["assigned_history"] = []
+
+    if not t.get("assigned_to"):
+        t["assigned_to"] = "Unassigned"
+
+    if not t.get("due_date"):
+        t["due_date"] = ""
+
+    return t
+
 # --- DATA ACCESS & REPOSITORY ENGINE ---
 def get_github_headers():
     return {
@@ -85,6 +228,8 @@ def load_data(filename):
         db = get_db()
         docs = list(db[col_name].find({}, {"_id": 0}))
         if docs:
+            if filename == TICKET_JSON or col_name == "tickets":
+                docs = [normalize_ticket(d) for d in docs]
             # Sync to local backup JSON
             if filename.endswith(".json"):
                 try:
@@ -101,6 +246,8 @@ def load_data(filename):
         try:
             with open(filename, 'r') as f:
                 data = json.load(f)
+                if filename == TICKET_JSON or col_name == "tickets":
+                    data = [normalize_ticket(d) for d in data]
                 return data
         except Exception:
             pass
@@ -113,7 +260,8 @@ def load_data(filename):
             data = response.json()
             content = base64.b64decode(data['content']).decode('utf-8')
             parsed = json.loads(content)
-            # Sync to MongoDB and local
+            if filename == TICKET_JSON or col_name == "tickets":
+                parsed = [normalize_ticket(d) for d in parsed]
             try:
                 db = get_db()
                 db[col_name].delete_many({})
@@ -172,7 +320,7 @@ def save_data(data, filename):
             content_b64 = base64.b64encode(json.dumps(data, indent=4).encode('utf-8')).decode('utf-8')
             
             payload = {
-                "message": f"Auto-sync {filename} to GitHub from MongoDB via VJ Workspace App",
+                "message": f"Auto-sync {filename} to GitHub from MongoDB via Ei Workspace App",
                 "content": content_b64,
                 "branch": GITHUB_BRANCH
             }
@@ -183,16 +331,11 @@ def save_data(data, filename):
         except Exception:
             pass
 
-def generate_short_id(prefix="VJ"):
+def generate_short_id(prefix="EI"):
     return f"{prefix}-{random.randint(1000, 9999)}"
 
 # --- MULTI-USER EMAIL ENGINE ---
 def send_mail(to_email, subject, body, cc_emails="", from_email=None, from_pwd=None):
-    """
-    Sends an email using either:
-    1. The specified user's own email and SMTP password (if provided)
-    2. Fallback to Admin/System credentials (SENDER_EMAIL / SENDER_PWD)
-    """
     if not to_email:
         return False, "No recipient specified."
         
@@ -213,7 +356,6 @@ def send_mail(to_email, subject, body, cc_emails="", from_email=None, from_pwd=N
             server.send_message(msg)
         return True, f"Email sent successfully from {sender}."
     except Exception as e:
-        # If user-specific credentials failed, fallback to admin/system credentials
         if sender != SENDER_EMAIL:
             try:
                 msg['From'] = f"{sender} <{SENDER_EMAIL}>"
@@ -244,12 +386,17 @@ st.markdown(f"""
         .main .block-container {{ padding-bottom: 90px !important; padding-top: 35px !important; }}
         div.stButton > button:first-child {{ border-radius: 6px; border: 1px solid {COLOR_BRAND}; color: {COLOR_BRAND}; transition: all 0.3s; }}
         div.stButton > button:first-child:hover {{ background-color: {COLOR_BRAND}; color: white; }}
-        .portal-card {{ background-color: #f8fafc; border-radius: 8px; padding: 16px; border: 1px solid #e2e8f0; margin-bottom: 12px; }}
-        .notif-box {{ background-color: #f1f5f9; border-left: 4px solid {COLOR_BRAND}; padding: 10px 14px; border-radius: 4px; margin: 10px 0; }}
+        .jira-card {{ background-color: #ffffff; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: all 0.2s; }}
+        .jira-card:hover {{ border-color: {COLOR_BRAND}; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }}
+        .badge-type {{ display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }}
+        .badge-priority {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }}
+        .badge-pts {{ background-color: #f1f5f9; color: #475569; padding: 2px 6px; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; }}
+        .comment-bubble {{ background-color: #f8fafc; border-left: 3px solid {COLOR_BRAND}; padding: 8px 12px; border-radius: 4px; margin-bottom: 8px; font-size: 0.88rem; }}
+        .kanban-col-header {{ padding: 10px 12px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }}
     </style>
     <div class="ei-header-banner"></div>
     <div class="ei-footer-banner">
-        <strong>Ei</strong> | VJ Applications & Impact Dashboards &copy; {datetime.now().year}
+        <strong>Ei</strong> | Applications & Impact Dashboards &copy; {datetime.now().year}
     </div>
 """, unsafe_allow_html=True)
 
@@ -259,13 +406,19 @@ if 'admin_auth' not in st.session_state:
 if 'user_auth' not in st.session_state:
     st.session_state.user_auth = None
 
-# --- SIDEBAR NAVIGATION (REORDERED: DIRECTORY FIRST, THEN REQUEST) ---
+# --- SIDEBAR NAVIGATION (EXPANDED WITH JIRA BOARD & WORKFLOWS) ---
 with st.sidebar:
     st.image("https://img.icons8.com/fluency-systems-regular/96/0284c7/dashboard-layout.png", width=50)
     st.title("Workspace Nav")
     page = st.radio(
         "Go to:",
-        ["App & Dashboard Directory", "Submit Request", "User Portal", "Admin Portal"]
+        [
+            "App & Dashboard Directory",
+            "Create Issue / Request",
+            "Jira Board & Workflows",
+            "User Portal",
+            "Admin Portal"
+        ]
     )
     st.divider()
 
@@ -325,7 +478,6 @@ if page == "App & Dashboard Directory":
             search_query = st.text_input("🔍 Search by title, keywords, or description", placeholder="Type keywords e.g. school, attendance, sales, campaign...").strip().lower()
         with sf_col2:
             all_known_cats = ["All", "Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
-            # Keep unique categories present in directory or standard set
             found_cats = sorted(list(set([d.get('type', 'Other') for d in directory])))
             category_options = ["All"] + [c for c in all_known_cats if c in found_cats or c == "All"]
             for c in found_cats:
@@ -371,7 +523,6 @@ if page == "App & Dashboard Directory":
                     bg_col, text_col, icon = cat_styles.get(cat, ("#f1f5f9", "#475569", "⚡"))
                     
                     with st.container(border=True):
-                        # Card Header with Category Pill
                         header_html = f"""
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                             <h3 style="margin: 0; font-size: 1.15rem; color: #1e293b; font-weight: 700;">{title}</h3>
@@ -395,217 +546,552 @@ if page == "App & Dashboard Directory":
                                 st.markdown(usage)
 
 # ==========================================
-# PAGE 2: SUBMIT REQUEST (WITH CONTENT & CAMPAIGN SUPPORT)
+# PAGE 2: CREATE ISSUE / REQUEST (JIRA-STYLE)
 # ==========================================
-elif page == "Submit Request":
-    st.header("📩 Request Support, Campaign, or New Dashboard")
-    st.caption("Submit your requirements for dashboards, creative posters, marketing campaigns, or technical assistance.")
+elif page == "Create Issue / Request":
+    st.header("🎯 Create Jira Issue or Support Request")
+    st.caption("Submit user stories, bug reports, marketing campaigns, posters, or analytics dashboard requests.")
     
     users = load_data(USERS_JSON)
     active_users = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
     assign_options = ["Unassigned"] + active_users
     
-    # SUPPORT TYPES INCLUDING CONTENT CREATION, POSTERS, AND CAMPAIGNS
-    SUPPORT_TYPES = [
-        # Content & Campaign Support
-        "Poster & Creative Graphic Design",
-        "Content Creation & Copywriting",
-        "Email Campaign Setup & Broadcast",
-        "WhatsApp Campaign & Automation",
-        "Social Media & Marketing Campaign",
-        "Video / Multimedia Editing",
-        # Dashboard & Technical Support
-        "New Dashboard Creation",
-        "Existing Dashboard Modification",
-        "Data Extraction & SQL Help",
-        "Bug / Error Resolution",
-        "Consultation & System Architecture",
-        "Other / Custom Request"
-    ]
-    
-    with st.form("ticket_form", clear_on_submit=False):
-        st.subheader("1. Requester Details")
-        col1, col2 = st.columns(2)
-        with col1:
-            name = st.text_input("Your Name*")
-        with col2:
-            email = st.text_input("Your Work Email*")
-        
-        st.subheader("2. Request Context & Assignment")
-        col3, col4, col5 = st.columns([1.6, 1.1, 1.3])
-        with col3:
-            req_type = st.selectbox(
-                "Type of Support Needed*",
-                SUPPORT_TYPES,
-                help="Select the exact type of support needed, including creative posters, marketing campaigns, or dashboards."
-            )
-        with col4:
-            urgency = st.selectbox("Initial Priority*", ["Low", "Medium", "High", "Critical"])
-        with col5:
-            # ASSIGN TO OPTION
-            assigned_to = st.selectbox(
-                "Assign To*",
-                options=assign_options,
-                index=0,
-                help="Route this task to a specific team member, or leave as Unassigned."
-            )
+    with st.form("jira_issue_form", clear_on_submit=False):
+        st.subheader("1. Reporter Details")
+        col_rep1, col_rep2 = st.columns(2)
+        with col_rep1:
+            name = st.text_input("Reporter Name*")
+        with col_rep2:
+            email = st.text_input("Reporter Work Email*")
             
-        url = st.text_input("Reference Asset / Design / Application URL (If any)", placeholder="https://drive.google.com/..., https://figma.com/..., etc.")
+        st.subheader("2. Work Item & Classification")
+        col_ji1, col_ji2, col_ji3 = st.columns([1.2, 1.8, 1.2])
+        with col_ji1:
+            issue_type = st.selectbox(
+                "Issue Type*",
+                list(JIRA_ISSUE_TYPES.keys()),
+                index=0,
+                format_func=lambda x: f"{JIRA_ISSUE_TYPES[x]['icon']} {x}"
+            )
+        with col_ji2:
+            summary = st.text_input(
+                "Summary / Issue Headline*",
+                placeholder="e.g., Build ASSET Student Performance Visualizer or Launch Admissions WhatsApp Campaign"
+            )
+        with col_ji3:
+            urgency = st.selectbox("Priority*", list(JIRA_PRIORITIES.keys()), index=2, format_func=lambda x: f"{JIRA_PRIORITIES[x]['icon']} {x}")
+            
+        col_ctx1, col_ctx2, col_ctx3 = st.columns(3)
+        with col_ctx1:
+            req_type = st.selectbox("Support Category*", SUPPORT_TYPES)
+        with col_ctx2:
+            assigned_to = st.selectbox("Assignee*", options=assign_options, index=0)
+        with col_ctx3:
+            component = st.selectbox("Component / Module", COMPONENTS_LIST, index=0)
+
+        st.subheader("3. Planning & Estimation (Jira Fields)")
+        col_est1, col_est2, col_est3 = st.columns(3)
+        with col_est1:
+            story_points = st.selectbox("Story Points (Effort)", [1, 2, 3, 5, 8, 13], index=1, help="Fibonacci estimation of complexity")
+        with col_est2:
+            sprint = st.selectbox("Target Sprint / Milestone", DEFAULT_SPRINTS, index=0)
+        with col_est3:
+            due_date = st.date_input("Target Due Date (Optional)", value=None)
+
+        labels_str = st.text_input("Labels / Tags (Comma-separated)", placeholder="e.g., campaign, q4, urgent, frontend, sql")
+        url = st.text_input("Reference Asset / Design / Application URL", placeholder="https://drive.google.com/..., https://figma.com/..., etc.")
         
-        # CHANGED FROM "Technical Details" TO "Details"
-        st.subheader("3. Details")
+        st.subheader("4. Details & Acceptance Criteria")
         requirements = st.text_area(
-            "Specific Requirements*",
-            placeholder="e.g., Target audience, key messaging, dimensions, visual style, copy requirements, or dashboard metrics...",
+            "Specific Requirements / Deliverables*",
+            placeholder="e.g., Target audience, key copy, dimensions, metrics, expected charts, or acceptance criteria...",
             height=100
         )
         desc = st.text_area(
-            "Detailed Description / Use Case*",
-            placeholder="Explain the background, deliverables required, deadlines, context, or why this request is needed...",
+            "Detailed Description / Context*",
+            placeholder="Explain why this request is needed, background context, or user story: 'As a user, I want... so that...'",
             height=100
         )
         
-        # 4. PERSON DECIDES WHOM THE MAIL GOES TO (ADMIN EMAIL HIDDEN)
-        st.subheader("4. 📬 Notification Preferences (Decide Who Receives Email)")
-        st.caption("Choose exactly who receives email notifications for this request:")
-        
+        st.subheader("5. 📬 Notification Preferences")
         c_n1, c_n2, c_n3 = st.columns(3)
         with c_n1:
-            send_to_requester = st.checkbox("Notify Requester (You)", value=True, help="Send confirmation email to your email address.")
+            send_to_requester = st.checkbox("Notify Reporter (You)", value=True)
         with c_n2:
-            send_to_assignee = st.checkbox("Notify Assigned Person", value=True, help="Send alert email to the selected team member.")
+            send_to_assignee = st.checkbox("Notify Assignee", value=True)
         with c_n3:
-            send_to_admin = st.checkbox("Notify Admin", value=True, help="Send alert to the workspace administrator.")
-            
-        extra_cc = st.text_input("Additional CC Recipients (Optional, comma-separated email addresses)", placeholder="colleague1@ei.study, manager@ei.study")
+            send_to_admin = st.checkbox("Notify Admin", value=True)
+        extra_cc = st.text_input("Additional CC Recipients (Comma-separated)", placeholder="colleague@ei.study")
         
-        submit_btn = st.form_submit_button("Submit Request", use_container_width=True)
+        submit_issue_btn = st.form_submit_button("🚀 Create Issue in Jira Engine", use_container_width=True)
         
-        if submit_btn:
-            if name and "@" in email and requirements and desc:
-                t_id = generate_short_id()
-                p_map = {"Critical": 1, "High": 2, "Medium": 3, "Low": 4}
+        if submit_issue_btn:
+            if name and "@" in email and summary and requirements and desc:
+                t_id = generate_short_id(prefix="EI")
+                now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
                 
-                # Fetch live data, append, and save
+                # Parse labels
+                parsed_labels = [l.strip() for l in labels_str.split(",") if l.strip()]
+                due_date_str = due_date.strftime("%Y-%m-%d") if due_date else ""
+                
                 tickets = load_data(TICKET_JSON)
                 
-                now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-                ticket = {
+                new_ticket = {
                     "id": t_id,
-                    "name": name,
-                    "email": email,
+                    "summary": summary.strip(),
+                    "issue_type": issue_type,
+                    "name": name.strip(),
+                    "email": email.strip(),
                     "type": req_type,
-                    "priority": p_map[urgency],
+                    "priority": JIRA_PRIORITIES[urgency]["level"],
                     "priority_str": urgency,
-                    "url": url,
-                    "requirements": requirements,
-                    "description": desc,
+                    "url": url.strip(),
+                    "requirements": requirements.strip(),
+                    "description": desc.strip(),
                     "assigned_to": assigned_to,
-                    "assigned_history": [
+                    "story_points": story_points,
+                    "sprint": sprint,
+                    "component": component,
+                    "labels": parsed_labels,
+                    "due_date": due_date_str,
+                    "status": "To Do" if sprint != "Backlog" else "Backlog",
+                    "resolution": "",
+                    "subtasks": [],
+                    "comments": [
                         {
-                            "assigned_to": assigned_to,
-                            "assigned_by": name,
+                            "author": name,
                             "timestamp": now_str,
-                            "note": "Initial request submission"
+                            "text": f"Issue created and categorized as {issue_type} under {component}."
                         }
                     ],
-                    "status": "Open",
+                    "assigned_history": [
+                        {
+                            "from_status": "Created",
+                            "to_status": "To Do" if sprint != "Backlog" else "Backlog",
+                            "assigned_to": assigned_to,
+                            "by": name,
+                            "timestamp": now_str,
+                            "note": f"Initial issue creation ({issue_type})"
+                        }
+                    ],
                     "timestamp": now_str
                 }
                 
-                tickets.append(ticket)
-                with st.spinner("Saving ticket..."):
+                tickets.append(new_ticket)
+                with st.spinner("Persisting issue to Jira database..."):
                     save_data(tickets, TICKET_JSON)
-                
-                # SENDER DETERMINATION:
-                # "when assigned to some one the confirmation must go from their id"
-                # If assigned to a team member with their own credentials, send confirmation from their ID!
+                    
+                # Sender determination
                 assigned_user_obj = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
+                conf_from_email = assigned_user_obj.get('email') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_EMAIL
+                conf_from_pwd = assigned_user_obj.get('email_password', '') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_PWD
                 
-                confirmation_from_email = None
-                confirmation_from_pwd = None
-                confirmation_sender_name = "Admin / Ei Workspace"
-                
-                if assigned_user_obj and assigned_user_obj.get('email'):
-                    confirmation_from_email = assigned_user_obj.get('email')
-                    confirmation_from_pwd = assigned_user_obj.get('email_password', '')
-                    confirmation_sender_name = assigned_to
-                else:
-                    confirmation_from_email = SENDER_EMAIL
-                    confirmation_from_pwd = SENDER_PWD
-                    confirmation_sender_name = "Ei Workspace Admin"
-
-                # 1. Send confirmation to Requester (from the assigned person's ID)
+                # Email to reporter
                 if send_to_requester:
-                    if assigned_to != "Unassigned":
-                        user_mail_content = (
-                            f"Hi {name},\n\n"
-                            f"Your request {t_id} ({req_type}) has been assigned to me ({assigned_to}).\n"
-                            f"I have received your request and will review the requirements shortly.\n\n"
-                            f"Priority: {urgency}\n"
-                            f"Requirements:\n{requirements}\n\n"
-                            f"Description:\n{desc}\n\n"
-                            f"Best regards,\n{assigned_to}\n{confirmation_from_email}"
-                        )
-                    else:
-                        user_mail_content = (
-                            f"Hi {name},\n\n"
-                            f"Your request {t_id} ({req_type}) has been successfully logged with Ei Workspace.\n"
-                            f"Status: Open (Unassigned - undergoing triage)\n\n"
-                            f"We will review your requirements shortly and keep you updated.\n\n"
-                            f"Best regards,\nEi Workspace Team"
-                        )
-                    send_mail(
-                        email,
-                        f"Ticket Logged: {t_id} - {req_type}",
-                        user_mail_content,
-                        cc_emails=extra_cc,
-                        from_email=confirmation_from_email,
-                        from_pwd=confirmation_from_pwd
+                    reporter_body = (
+                        f"Hi {name},\n\n"
+                        f"Your issue [{t_id}] \"{summary}\" has been successfully created in Ei Workspace Jira Engine.\n\n"
+                        f"Issue Type: {issue_type}\nPriority: {urgency}\nAssigned To: {assigned_to}\nSprint: {sprint}\n\n"
+                        f"Requirements:\n{requirements}\n\n"
+                        f"Track this issue on the Jira Kanban Board anytime.\n\nBest regards,\nEi Workspace Team"
                     )
-                
-                # 2. Send notification to Assignee
+                    send_mail(email, f"Issue Created: [{t_id}] {summary}", reporter_body, cc_emails=extra_cc, from_email=conf_from_email, from_pwd=conf_from_pwd)
+                    
+                # Email to assignee
                 if send_to_assignee and assigned_user_obj and assigned_user_obj.get('email'):
-                    assignee_email = assigned_user_obj.get('email')
-                    assignee_content = (
+                    assignee_body = (
                         f"Hi {assigned_to},\n\n"
-                        f"A new task {t_id} has been assigned to you by {name} ({email}).\n\n"
-                        f"Type: {req_type}\nPriority: {urgency}\n\n"
-                        f"Requirements:\n{requirements}\n\nDescription:\n{desc}\n\n"
-                        f"Please log in to your User Portal to track progress or reassign if needed."
+                        f"A new {issue_type} [{t_id}] \"{summary}\" has been assigned to you by {name}.\n\n"
+                        f"Priority: {urgency} | Story Points: {story_points} | Sprint: {sprint}\n\n"
+                        f"Description & Requirements:\n{requirements}\n\n"
+                        f"Please visit your Jira Board or User Portal to begin work."
                     )
-                    send_mail(
-                        assignee_email,
-                        f"New Task Assigned to You: {t_id}",
-                        assignee_content,
-                        cc_emails=extra_cc,
-                        from_email=SENDER_EMAIL,
-                        from_pwd=SENDER_PWD
-                    )
-                
-                # 3. Send alert to Admin
+                    send_mail(assigned_user_obj.get('email'), f"New Assignment: [{t_id}] {summary}", assignee_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                    
+                # Email to admin
                 if send_to_admin:
-                    admin_alert_content = (
-                        f"🚨 NEW TICKET RECEIVED 🚨\n\nID: {t_id}\nFrom: {name} ({email})\n"
-                        f"Assigned To: {assigned_to}\nPriority: {urgency}\nType: {req_type}\n\n"
-                        f"Requirements:\n{requirements}\n\nDescription:\n{desc}"
-                    )
-                    send_mail(
-                        SENDER_EMAIL,
-                        f"New Ticket Alert: {t_id} - {urgency} (Assigned: {assigned_to})",
-                        admin_alert_content,
-                        cc_emails=extra_cc,
-                        from_email=SENDER_EMAIL,
-                        from_pwd=SENDER_PWD
-                    )
-                
-                st.success(f"Ticket **{t_id}** submitted successfully and assigned to **{assigned_to}**! Confirmation sent from **{confirmation_from_email}**.")
+                    admin_body = f"New Jira Issue Logged: [{t_id}] {summary}\nType: {issue_type} | Priority: {urgency} | Reporter: {name} | Assignee: {assigned_to}\nSprint: {sprint}"
+                    send_mail(SENDER_EMAIL, f"Issue Alert: [{t_id}] {summary}", admin_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                    
+                st.success(f"Issue **[{t_id}] {summary}** successfully created and routed to **{assigned_to}**!")
                 st.balloons()
             else:
-                st.error("Please fill in all mandatory fields (*).")
+                st.error("Please fill in Reporter Name, Email, Summary, Requirements, and Description.")
 
 # ==========================================
-# PAGE 3: USER PORTAL
+# PAGE 3: JIRA BOARD & WORKFLOWS (AGILE ENGINE)
+# ==========================================
+elif page == "Jira Board & Workflows":
+    st.header("⚡ Jira Agile Board & Workflows")
+    st.caption("Interactive Kanban workflow, sprint velocity, backlog planning, and issue management for Ei teams.")
+    
+    tickets = load_data(TICKET_JSON)
+    users = load_data(USERS_JSON)
+    user_names = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
+    
+    tab_board, tab_backlog, tab_metrics, tab_workflows = st.tabs([
+        "📌 Interactive Kanban Board",
+        "📑 Backlog & Planning",
+        "📊 Agile Velocity & Metrics",
+        "⚙️ Jira Workflow Engine"
+    ])
+    
+    # --- SUB-TAB 1: INTERACTIVE KANBAN BOARD ---
+    with tab_board:
+        # Agile Header & Filters Bar
+        f_col1, f_col2, f_col3, f_col4, f_col5 = st.columns([1.5, 1.2, 1.2, 1.2, 1.0])
+        with f_col1:
+            board_search = st.text_input("🔍 Search Board", placeholder="Search summary, key (EI-...), or label...", key="k_search").strip().lower()
+        with f_col2:
+            sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint")
+        with f_col3:
+            type_filter = st.selectbox("Type", ["All Types"] + list(JIRA_ISSUE_TYPES.keys()), index=0, key="k_type")
+        with f_col4:
+            assignee_filter = st.selectbox("Assignee", ["All Assignees", "Unassigned"] + user_names, index=0, key="k_assignee")
+        with f_col5:
+            my_issues_only = st.checkbox("My Issues Only", value=False, key="k_my_only")
+            
+        # Apply Filters
+        filtered_tickets = tickets
+        if sprint_filter != "All Sprints":
+            filtered_tickets = [t for t in filtered_tickets if t.get('sprint') == sprint_filter]
+        if type_filter != "All Types":
+            filtered_tickets = [t for t in filtered_tickets if t.get('issue_type') == type_filter]
+        if assignee_filter != "All Assignees":
+            filtered_tickets = [t for t in filtered_tickets if t.get('assigned_to') == assignee_filter]
+        if my_issues_only:
+            current_logged = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Vijeta" if st.session_state.admin_auth else "")
+            if current_logged:
+                filtered_tickets = [t for t in filtered_tickets if t.get('assigned_to') == current_logged]
+        if board_search:
+            filtered_tickets = [
+                t for t in filtered_tickets
+                if board_search in t.get('id', '').lower()
+                or board_search in t.get('summary', '').lower()
+                or board_search in t.get('description', '').lower()
+                or any(board_search in l.lower() for l in t.get('labels', []))
+            ]
+            
+        # Velocity / Progress Bar
+        total_board_pts = sum(int(t.get('story_points', 2)) for t in filtered_tickets)
+        done_board_pts = sum(int(t.get('story_points', 2)) for t in filtered_tickets if t.get('status') == 'Done')
+        in_prog_count = sum(1 for t in filtered_tickets if t.get('status') == 'In Progress')
+        done_count = sum(1 for t in filtered_tickets if t.get('status') == 'Done')
+        pct_done = int((done_board_pts / total_board_pts * 100)) if total_board_pts > 0 else 0
+        
+        vm1, vm2, vm3, vm4 = st.columns(4)
+        vm1.metric("📦 Active Board Issues", len(filtered_tickets))
+        vm2.metric("⚡ Total Story Points", f"{total_board_pts} pts")
+        vm3.metric("⚙️ In Progress", in_prog_count)
+        vm4.metric("✅ Completed", f"{done_count} ({pct_done}%)")
+        
+        st.progress(pct_done / 100.0, text=f"Sprint Completion Progress: {pct_done}% ({done_board_pts}/{total_board_pts} story points delivered)")
+        st.write("")
+        
+        # 5 Kanban Columns
+        BOARD_COLUMNS = ["Backlog", "To Do", "In Progress", "In Review", "Done"]
+        col_widgets = st.columns(len(BOARD_COLUMNS))
+        
+        for idx, col_status in enumerate(BOARD_COLUMNS):
+            col_meta = STATUS_META[col_status]
+            col_items = [t for t in filtered_tickets if t.get('status') == col_status]
+            col_pts = sum(int(t.get('story_points', 2)) for t in col_items)
+            
+            with col_widgets[idx]:
+                # Column Header with count pill
+                header_html = f"""
+                <div class="kanban-col-header" style="background-color: {col_meta['bg']}; color: {col_meta['color']}; border: 1px solid {col_meta['border']};">
+                    <span>{col_meta['icon']} {col_status}</span>
+                    <span style="background-color: #ffffff; padding: 2px 8px; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; border: 1px solid {col_meta['border']};">
+                        {len(col_items)} ({col_pts}p)
+                    </span>
+                </div>
+                """
+                st.markdown(header_html, unsafe_allow_html=True)
+                
+                if not col_items:
+                    st.caption("No issues in this column")
+                else:
+                    for t in col_items:
+                        tid = t['id']
+                        itype = t.get('issue_type', 'Task')
+                        itype_meta = JIRA_ISSUE_TYPES.get(itype, JIRA_ISSUE_TYPES["Task"])
+                        pri_str = t.get('priority_str', 'Medium')
+                        pri_meta = JIRA_PRIORITIES.get(pri_str, JIRA_PRIORITIES["Medium"])
+                        pts = t.get('story_points', 2)
+                        assignee = t.get('assigned_to', 'Unassigned')
+                        summary_txt = t.get('summary', t.get('type', 'Untitled Task'))
+                        
+                        with st.container(border=True):
+                            # Card Header: Type Badge + Key + Priority
+                            st.markdown(f"""
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <span class="badge-type" style="background-color: {itype_meta['bg']}; color: {itype_meta['color']};">
+                                    {itype_meta['icon']} {tid}
+                                </span>
+                                <span class="badge-priority" style="color: {pri_meta['color']}; font-weight: 700;">
+                                    {pri_meta['icon']} {pri_str}
+                                </span>
+                            </div>
+                            <div style="font-weight: 700; font-size: 0.93rem; color: #1e293b; margin-bottom: 8px; line-height: 1.35;">
+                                {summary_txt}
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.78rem; color: #64748b;">
+                                <span>👤 <b>{assignee}</b></span>
+                                <span class="badge-pts">⚡ {pts} pts</span>
+                            </div>
+                            """, unsafe_allow_html=True)
+                            
+                            # Subtask counter if any
+                            subtasks = t.get('subtasks', [])
+                            if subtasks:
+                                done_sub = sum(1 for s in subtasks if s.get('done'))
+                                st.caption(f"☑️ Checklist: {done_sub}/{len(subtasks)} complete")
+                                
+                            # 1-Click Quick Transition Actions
+                            act_c1, act_c2 = st.columns(2)
+                            with act_c1:
+                                # Quick Next Status Button
+                                if col_status == "Backlog":
+                                    if st.button("To Do ➡️", key=f"btn_next_{tid}", use_container_width=True):
+                                        t['status'] = "To Do"
+                                        t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Moved on Kanban Board"})
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                elif col_status == "To Do":
+                                    if st.button("Start ⚙️", key=f"btn_next_{tid}", use_container_width=True):
+                                        t['status'] = "In Progress"
+                                        t['assigned_history'].append({"from_status": col_status, "to_status": "In Progress", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Started work"})
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                elif col_status == "In Progress":
+                                    if st.button("Review 🔍", key=f"btn_next_{tid}", use_container_width=True):
+                                        t['status'] = "In Review"
+                                        t['assigned_history'].append({"from_status": col_status, "to_status": "In Review", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Sent for review"})
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                elif col_status == "In Review":
+                                    if st.button("Done ✅", key=f"btn_next_{tid}", use_container_width=True):
+                                        t['status'] = "Done"
+                                        t['resolution'] = "Done / Completed"
+                                        t['assigned_history'].append({"from_status": col_status, "to_status": "Done", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Completed & verified"})
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                elif col_status == "Done":
+                                    if st.button("Reopen 🔄", key=f"btn_reopen_{tid}", use_container_width=True):
+                                        t['status'] = "To Do"
+                                        t['assigned_history'].append({"from_status": col_status, "to_status": "To Do", "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": "Reopened"})
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                            with act_c2:
+                                # Quick Move Popover
+                                with st.popover("⚙️ Move", use_container_width=True):
+                                    st.write(f"**Move [{tid}] to:**")
+                                    target_st = st.selectbox("Status", JIRA_STATUSES, index=JIRA_STATUSES.index(col_status), key=f"sel_mv_{tid}")
+                                    trans_note = st.text_input("Transition Note", key=f"note_mv_{tid}", placeholder="Optional note...")
+                                    if st.button("Apply Transition", key=f"btn_apply_{tid}"):
+                                        if target_st != col_status:
+                                            t['status'] = target_st
+                                            if target_st == "Done":
+                                                t['resolution'] = "Done / Completed"
+                                            t['assigned_history'].append({"from_status": col_status, "to_status": target_st, "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": trans_note or "Manual move"})
+                                            save_data(tickets, TICKET_JSON)
+                                            st.rerun()
+                                            
+                            # View Details & Discussion Expander
+                            with st.expander(f"🔍 Inspector [{tid}]"):
+                                st.markdown(f"**Reporter:** {t.get('name')} ({t.get('email')})")
+                                st.markdown(f"**Component:** `{t.get('component', 'General')}` | **Sprint:** `{t.get('sprint')}`")
+                                if t.get('due_date'):
+                                    st.markdown(f"**Due Date:** 📅 {t['due_date']}")
+                                st.markdown(f"**Requirements:**\n{t.get('requirements', 'N/A')}")
+                                st.markdown(f"**Description:**\n{t.get('description', 'N/A')}")
+                                if t.get('url'):
+                                    st.markdown(f"**Reference Link:** [{t['url']}]({t['url']})")
+                                    
+                                # Subtasks / Checklist
+                                st.divider()
+                                st.markdown("##### ☑️ Subtasks & Acceptance Checklist")
+                                for s_idx, stask in enumerate(t.get('subtasks', [])):
+                                    chk = st.checkbox(stask['title'], value=stask.get('done', False), key=f"chk_{tid}_{s_idx}")
+                                    if chk != stask.get('done', False):
+                                        stask['done'] = chk
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                new_sub_item = st.text_input("Add checklist item", key=f"new_sub_{tid}", placeholder="e.g. Verify mobile responsiveness...")
+                                if st.button("➕ Add Item", key=f"add_sub_btn_{tid}"):
+                                    if new_sub_item.strip():
+                                        if 'subtasks' not in t:
+                                            t['subtasks'] = []
+                                        t['subtasks'].append({"title": new_sub_item.strip(), "done": False})
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                        
+                                # Discussion Comments Thread
+                                st.divider()
+                                st.markdown("##### 💬 Comments & Activity Feed")
+                                comments = t.get('comments', [])
+                                if not comments:
+                                    st.caption("No comments posted yet.")
+                                else:
+                                    for cm in comments[-5:]:
+                                        st.markdown(f"""
+                                        <div class="comment-bubble">
+                                            <strong>{cm.get('author', 'Member')}</strong> <span style="color: #64748b; font-size: 0.78rem;">({cm.get('timestamp')})</span><br/>
+                                            {cm.get('text')}
+                                        </div>
+                                        """, unsafe_allow_html=True)
+                                        
+                                new_comment_txt = st.text_input("Write a comment / discussion note...", key=f"comm_inp_{tid}")
+                                if st.button("Post Comment", key=f"comm_btn_{tid}"):
+                                    if new_comment_txt.strip():
+                                        curr_actor = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Administrator" if st.session_state.admin_auth else "Ei Team")
+                                        if 'comments' not in t:
+                                            t['comments'] = []
+                                        t['comments'].append({
+                                            "author": curr_actor,
+                                            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                            "text": new_comment_txt.strip()
+                                        })
+                                        save_data(tickets, TICKET_JSON)
+                                        st.success("Comment posted!")
+                                        st.rerun()
+
+    # --- SUB-TAB 2: BACKLOG & PLANNING ---
+    with tab_backlog:
+        st.subheader("📑 Jira Product Backlog & Sprint Planning")
+        st.caption("Prioritize incoming stories, assign story points, and plan upcoming sprints.")
+        
+        backlog_items = [t for t in tickets if t.get('status') in ['Backlog', 'To Do']]
+        
+        if not backlog_items:
+            st.info("Product backlog is clean! No unstarted issues in the queue.")
+        else:
+            df_bl = pd.DataFrame([
+                {
+                    "Key": t['id'],
+                    "Type": f"{JIRA_ISSUE_TYPES.get(t.get('issue_type', 'Task'), JIRA_ISSUE_TYPES['Task'])['icon']} {t.get('issue_type', 'Task')}",
+                    "Summary": t.get('summary', t.get('type')),
+                    "Priority": f"{JIRA_PRIORITIES.get(t.get('priority_str', 'Medium'), JIRA_PRIORITIES['Medium'])['icon']} {t.get('priority_str', 'Medium')}",
+                    "Assignee": t.get('assigned_to', 'Unassigned'),
+                    "Sprint": t.get('sprint', 'Backlog'),
+                    "Story Points": t.get('story_points', 2),
+                    "Component": t.get('component', 'General'),
+                    "Status": t.get('status', 'Backlog')
+                } for t in backlog_items
+            ])
+            st.dataframe(df_bl, use_container_width=True, hide_index=True)
+            
+            st.divider()
+            st.markdown("#### ⚡ Quick Sprint Planner & Issue Estimator")
+            b_sel_id = st.selectbox("Select Issue to Plan / Estimate", [t['id'] for t in backlog_items], key="plan_sel")
+            target_t = next(t for t in tickets if t['id'] == b_sel_id)
+            
+            col_pl1, col_pl2, col_pl3, col_pl4 = st.columns(4)
+            with col_pl1:
+                new_sp = st.selectbox("Assign to Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(target_t.get('sprint', 'Backlog')) if target_t.get('sprint') in DEFAULT_SPRINTS else 0)
+            with col_pl2:
+                new_pts = st.selectbox("Estimate Story Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(target_t.get('story_points', 2)))
+            with col_pl3:
+                new_ass = st.selectbox("Assign To", ["Unassigned"] + user_names, index=(["Unassigned"] + user_names).index(target_t.get('assigned_to')) if target_t.get('assigned_to') in (["Unassigned"] + user_names) else 0)
+            with col_pl4:
+                new_st = st.selectbox("Workflow State", ["Backlog", "To Do", "In Progress"], index=["Backlog", "To Do", "In Progress"].index(target_t.get('status', 'Backlog')) if target_t.get('status') in ["Backlog", "To Do", "In Progress"] else 0)
+                
+            if st.button("💾 Save Sprint Plan Changes", use_container_width=True):
+                target_t['sprint'] = new_sp
+                target_t['story_points'] = new_pts
+                target_t['assigned_to'] = new_ass
+                target_t['status'] = new_st
+                target_t['assigned_history'].append({
+                    "from_status": target_t.get('status'),
+                    "to_status": new_st,
+                    "by": "Sprint Planner",
+                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                    "note": f"Sprint planned into {new_sp} with {new_pts} pts"
+                })
+                save_data(tickets, TICKET_JSON)
+                st.success(f"Issue **[{b_sel_id}]** updated successfully!")
+                st.rerun()
+
+    # --- SUB-TAB 3: AGILE VELOCITY & METRICS ---
+    with tab_metrics:
+        st.subheader("📊 Agile Insights, Velocity & Workload")
+        st.caption("Sprint burndown, issue distribution, story point allocation, and team velocity.")
+        
+        if tickets:
+            df_all = pd.DataFrame([
+                {
+                    "Key": t['id'],
+                    "Issue_Type": t.get('issue_type', 'Task'),
+                    "Status": t.get('status', 'To Do'),
+                    "Priority": t.get('priority_str', 'Medium'),
+                    "Story_Points": int(t.get('story_points', 2)),
+                    "Assignee": t.get('assigned_to', 'Unassigned'),
+                    "Component": t.get('component', 'General'),
+                    "Sprint": t.get('sprint', 'Sprint 1')
+                } for t in tickets
+            ])
+            
+            mc1, mc2 = st.columns(2)
+            with mc1:
+                st.markdown("##### 📌 Story Points by Workflow Status")
+                status_chart = df_all.groupby('Status')['Story_Points'].sum().reset_index()
+                st.bar_chart(status_chart, x='Status', y='Story_Points', color='#0284c7')
+                
+            with mc2:
+                st.markdown("##### 👥 Team Workload (Assigned Story Points)")
+                workload_chart = df_all.groupby('Assignee')['Story_Points'].sum().reset_index().sort_values(by='Story_Points', ascending=False)
+                st.bar_chart(workload_chart, x='Assignee', y='Story_Points', color='#7c3aed')
+                
+            st.divider()
+            
+            mc3, mc4 = st.columns(2)
+            with mc3:
+                st.markdown("##### 🚀 Issue Type Breakdown")
+                type_dist = df_all['Issue_Type'].value_counts().reset_index()
+                type_dist.columns = ['Issue Type', 'Count']
+                st.dataframe(type_dist, use_container_width=True, hide_index=True)
+            with mc4:
+                st.markdown("##### 🎯 Component / Module Allocation")
+                comp_dist = df_all['Component'].value_counts().reset_index()
+                comp_dist.columns = ['Component', 'Count']
+                st.dataframe(comp_dist, use_container_width=True, hide_index=True)
+        else:
+            st.info("No tickets to analyze yet.")
+
+    # --- SUB-TAB 4: JIRA WORKFLOW ENGINE ---
+    with tab_workflows:
+        st.subheader("⚙️ Jira Workflow Lifecycle & Rules")
+        st.caption("Standardized workflow state-machine governing tickets from submission to resolution.")
+        
+        st.markdown("""
+        ```mermaid
+        graph LR
+            Backlog["📥 Backlog"] -->|"Triage / Prioritize"| ToDo["📋 To Do"]
+            ToDo -->|"Start Work"| InProgress["⚙️ In Progress"]
+            InProgress -->|"Code / Create Complete"| InReview["🔍 In Review / QA"]
+            InReview -->|"Approve & Verify"| Done["✅ Done"]
+            InReview -->|"Needs Changes"| InProgress
+            InProgress -->|"Block / Await Dependency"| Blocked["🚫 Blocked"]
+            Blocked -->|"Unblock"| InProgress
+            Done -->|"Reopen"| ToDo
+        ```
+        """)
+        
+        st.divider()
+        st.markdown("#### 📜 Workflow Transition Matrix")
+        wf_rules = pd.DataFrame([
+            {"Stage": "📥 Backlog", "Allowed Next States": "To Do, Blocked", "Required Actions": "Assign to Sprint & estimate story points"},
+            {"Stage": "📋 To Do", "Allowed Next States": "In Progress, Blocked", "Required Actions": "Assignee claims issue and begins work"},
+            {"Stage": "⚙️ In Progress", "Allowed Next States": "In Review, Blocked, Done", "Required Actions": "Work being performed; checklist updated"},
+            {"Stage": "🔍 In Review / QA", "Allowed Next States": "Done, In Progress", "Required Actions": "QA verification, stakeholder review, or testing"},
+            {"Stage": "🚫 Blocked", "Allowed Next States": "In Progress, To Do", "Required Actions": "Must specify blocking reason / deprioritization note"},
+            {"Stage": "✅ Done", "Allowed Next States": "To Do (Reopen)", "Required Actions": "Resolution recorded (Fixed, Done, Won't Do)"}
+        ])
+        st.dataframe(wf_rules, use_container_width=True, hide_index=True)
+
+# ==========================================
+# PAGE 4: USER PORTAL
 # ==========================================
 elif page == "User Portal":
     users = load_data(USERS_JSON)
@@ -639,14 +1125,14 @@ elif page == "User Portal":
         with col_l2:
             st.info("""
             **💡 User Portal Features:**
-            - **Personal Email Identity:** Send task confirmations and updates directly from your own email address and credentials.
-            - **Custom Notification Routing:** Decide exactly who receives email notifications (Requester, Admin, Colleague, or custom CC).
-            - **Track & Reassign:** Update progress notes or reassign tasks seamlessly to another team member.
+            - **Personal Jira Board:** Track assigned stories, bugs, and campaign tasks with 1-click status transitions.
+            - **Discussion Threads & Subtasks:** Add checklists and collaborate on comments.
+            - **Personal Email Identity:** Send task confirmations directly from your own email account.
+            - **Reassign Tasks:** Seamlessly transfer tasks to colleagues with handover notes.
             """)
     else:
         # User is logged in
         current_user = st.session_state.user_auth
-        # Re-fetch latest user record from DB
         matched = next((u for u in users if u.get('id') == current_user.get('id') or u.get('name') == current_user.get('name')), current_user)
         current_user = matched
         st.session_state.user_auth = current_user
@@ -669,132 +1155,157 @@ elif page == "User Portal":
         
         # Filter tickets assigned to this user
         my_tickets = [t for t in tickets if t.get('assigned_to') == user_name]
-        my_active = [t for t in my_tickets if t.get('status') not in ['Closed', 'Resolved']]
-        my_closed = [t for t in my_tickets if t.get('status') in ['Closed', 'Resolved']]
-        my_critical = [t for t in my_active if str(t.get('priority')) in ['1', '2']]
+        my_active = [t for t in my_tickets if t.get('status') not in ['Done']]
+        my_done = [t for t in my_tickets if t.get('status') == 'Done']
+        my_pts = sum(int(t.get('story_points', 2)) for t in my_active)
         
-        # Key Performance Metrics
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("📌 Active Tasks", len(my_active))
-        m2.metric("⚡ Critical / High Priority", len(my_critical))
-        m3.metric("✅ Completed Tasks", len(my_closed))
+        m1.metric("📌 My Active Issues", len(my_active))
+        m2.metric("⚡ Active Story Points", f"{my_pts} pts")
+        m3.metric("✅ Completed Issues", len(my_done))
         m4.metric("📁 Total Assigned", len(my_tickets))
         
         st.divider()
         
-        tab_my_tasks, tab_reassign, tab_profile, tab_all_team = st.tabs([
-            "📋 My Tasks & Status", "🔄 Reassign Tasks", "⚙️ My Profile & Email Credentials", "🌐 Team Tasks Overview"
+        tab_my_board, tab_my_update, tab_reassign, tab_profile, tab_all_team = st.tabs([
+            "📌 My Jira Board",
+            "✍️ Update & Discuss",
+            "🔄 Reassign Tasks",
+            "⚙️ My Profile & Email Credentials",
+            "🌐 Team Workload Overview"
         ])
         
-        # --- SUB-TAB 1: MY TASKS & STATUS UPDATE ---
-        with tab_my_tasks:
-            st.subheader(f"Tasks Assigned to {user_name}")
+        # --- SUB-TAB 1: MY JIRA BOARD ---
+        with tab_my_board:
+            st.subheader(f"📌 {user_name}'s Personal Kanban Board")
             
             if not my_tickets:
-                st.info("You currently have no tasks assigned to you. When new requests are assigned, they will appear here.")
+                st.info("You currently have no tasks assigned to you. Go to 'Create Issue / Request' to log one!")
             else:
-                view_mode = st.radio("Show Tasks:", ["Active Queue", "Closed / Archive"], horizontal=True)
-                subset = my_active if view_mode == "Active Queue" else my_closed
+                m_cols = st.columns(4)
+                M_STAGES = ["To Do", "In Progress", "In Review", "Done"]
                 
-                if subset:
-                    df_my = pd.DataFrame(subset)
-                    color_map = {1: "🔴 1-Critical", 2: "🟠 2-High", 3: "🟡 3-Medium", 4: "🟢 4-Low", "1": "🔴 1-Critical", "2": "🟠 2-High", "3": "🟡 3-Medium", "4": "🟢 4-Low"}
-                    df_my['Priority Level'] = df_my['priority'].map(color_map)
+                for idx, stage in enumerate(M_STAGES):
+                    stage_items = [t for t in my_tickets if t.get('status') == stage]
+                    sm = STATUS_META[stage]
                     
-                    display_cols = ["id", "Priority Level", "status", "type", "name", "timestamp"]
-                    st.dataframe(df_my[display_cols], use_container_width=True, hide_index=True)
-                else:
-                    st.write(f"No {view_mode.lower()} tasks found.")
-                    
-                st.divider()
-                st.subheader("Update Task Status & Notes")
-                
-                if my_active:
-                    tid_to_update = st.selectbox("Select Task to Update", [t['id'] for t in my_active], key="user_update_tid")
-                    current_t = next(t for t in tickets if t['id'] == tid_to_update)
-                    
-                    with st.expander(f"🔍 Task Details for {tid_to_update} - {current_t.get('type')}", expanded=True):
-                        st.markdown(f"**Requester:** {current_t.get('name')} ({current_t.get('email')})")
-                        st.markdown(f"**Requirements:** {current_t.get('requirements', 'N/A')}")
-                        st.markdown(f"**Description:** {current_t.get('description', 'N/A')}")
-                        if current_t.get('url'):
-                            st.markdown(f"**Reference URL:** [{current_t['url']}]({current_t['url']})")
+                    with m_cols[idx]:
+                        st.markdown(f"""
+                        <div class="kanban-col-header" style="background-color: {sm['bg']}; color: {sm['color']}; border: 1px solid {sm['border']};">
+                            <span>{sm['icon']} {stage}</span>
+                            <span style="background-color: #fff; padding: 2px 8px; border-radius: 9999px; font-size: 0.78rem;">{len(stage_items)}</span>
+                        </div>
+                        """, unsafe_allow_html=True)
                         
-                        hist = current_t.get('assigned_history', [])
-                        if hist:
-                            st.caption("📜 Assignment History:")
-                            for h in hist:
-                                st.caption(f"- {h.get('timestamp')}: To **{h.get('assigned_to', h.get('to'))}** (Note: {h.get('note', h.get('reason', 'N/A'))})")
-                    
-                    col_u1, col_u2 = st.columns(2)
-                    with col_u1:
-                        curr_status = current_t.get('status', 'Open')
-                        status_choices = ["Open", "In Progress", "Closed"]
-                        s_idx = status_choices.index(curr_status) if curr_status in status_choices else 0
-                        new_user_status = st.selectbox("New Status", status_choices, index=s_idx)
-                    with col_u2:
-                        user_note = st.text_input("Progress / Status Note for Requester")
-                        
-                    # PERSON DECIDES WHOM THE MAIL GOES TO
-                    st.markdown("##### 📬 Notification Routing (Decide Who Receives Email)")
-                    col_notif1, col_notif2, col_notif3 = st.columns([1.2, 1.2, 1.6])
-                    with col_notif1:
-                        u_send_to_req = st.checkbox("Notify Requester", value=True, key="unotif_req")
-                    with col_notif2:
-                        u_send_to_admin = st.checkbox("Notify Admin", value=False, key="unotif_adm")
-                    with col_notif3:
-                        u_custom_cc = st.text_input("Additional CC Recipients", key="unotif_cc", placeholder="e.g. colleague@ei.study")
-                        
-                    if st.button("Update Status & Send Notification", use_container_width=True):
-                        old_s = current_t.get('status', 'Open')
-                        current_t['status'] = new_user_status
-                        
-                        with st.spinner("Saving task update..."):
-                            save_data(tickets, TICKET_JSON)
-                            
-                        req_email = current_t.get('email')
-                        req_name = current_t.get('name', 'User')
-                        note_text = f"\n\n**Note from {user_name}:**\n{user_note}" if user_note else ""
-                        status_body = (
-                            f"Hi {req_name},\n\n"
-                            f"Your request {tid_to_update} status has been updated to '{new_user_status}' by {user_name}.{note_text}\n\n"
-                            f"Best regards,\n{user_name}\n{user_email}"
-                        )
-                        
-                        # Send to Requester (From the user's own email ID)
-                        if u_send_to_req and req_email:
-                            send_mail(
-                                req_email,
-                                f"Task Update: {tid_to_update} ({new_user_status})",
-                                status_body,
-                                cc_emails=u_custom_cc,
-                                from_email=user_email,
-                                from_pwd=user_email_pwd
-                            )
-                            
-                        # Send to Admin if selected
-                        if u_send_to_admin:
-                            admin_body = (
-                                f"User Status Update for Task: {tid_to_update}\n"
-                                f"Updated by: {user_name} ({user_email})\n"
-                                f"New Status: {new_user_status}\n"
-                                f"Requester: {req_name} ({req_email}){note_text}"
-                            )
-                            send_mail(
-                                SENDER_EMAIL,
-                                f"Status Update Notice: {tid_to_update} - {new_user_status}",
-                                admin_body,
-                                cc_emails=u_custom_cc,
-                                from_email=user_email,
-                                from_pwd=user_email_pwd
-                            )
-                            
-                        st.success(f"Status for {tid_to_update} updated to '{new_user_status}'! Emails dispatched from **{user_email or 'Workspace System'}**.")
-                        st.rerun()
-                else:
-                    st.info("No active tasks to update.")
+                        for mt in stage_items:
+                            mt_id = mt['id']
+                            mt_type = mt.get('issue_type', 'Task')
+                            mt_meta = JIRA_ISSUE_TYPES.get(mt_type, JIRA_ISSUE_TYPES["Task"])
+                            with st.container(border=True):
+                                st.markdown(f"""
+                                <span class="badge-type" style="background-color: {mt_meta['bg']}; color: {mt_meta['color']};">
+                                    {mt_meta['icon']} {mt_id}
+                                </span>
+                                <div style="font-weight: 700; font-size: 0.92rem; margin: 6px 0;">{mt.get('summary', mt.get('type'))}</div>
+                                <div style="font-size: 0.78rem; color: #64748b;">⚡ {mt.get('story_points', 2)} pts | 📅 {mt.get('sprint', 'Sprint 1')}</div>
+                                """, unsafe_allow_html=True)
+                                
+                                # Move button
+                                if stage == "To Do":
+                                    if st.button("Start ⚙️", key=f"my_start_{mt_id}", use_container_width=True):
+                                        mt['status'] = "In Progress"
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                elif stage == "In Progress":
+                                    if st.button("Submit Review 🔍", key=f"my_rev_{mt_id}", use_container_width=True):
+                                        mt['status'] = "In Review"
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                elif stage == "In Review":
+                                    if st.button("Complete ✅", key=f"my_done_{mt_id}", use_container_width=True):
+                                        mt['status'] = "Done"
+                                        mt['resolution'] = "Done / Completed"
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
+                                elif stage == "Done":
+                                    if st.button("Reopen 🔄", key=f"my_reopen_{mt_id}", use_container_width=True):
+                                        mt['status'] = "To Do"
+                                        save_data(tickets, TICKET_JSON)
+                                        st.rerun()
 
-        # --- SUB-TAB 2: REASSIGN TASKS ---
+        # --- SUB-TAB 2: UPDATE & DISCUSS ---
+        with tab_my_update:
+            st.subheader("✍️ Update Status, Checklist & Post Comments")
+            
+            if my_active:
+                tid_to_update = st.selectbox("Select Issue to Update", [t['id'] for t in my_active], key="user_update_tid")
+                current_t = next(t for t in tickets if t['id'] == tid_to_update)
+                
+                with st.expander(f"🔍 Issue Details for [{tid_to_update}] {current_t.get('summary')}", expanded=True):
+                    st.markdown(f"**Issue Type:** {current_t.get('issue_type')} | **Component:** {current_t.get('component')} | **Priority:** {current_t.get('priority_str')}")
+                    st.markdown(f"**Reporter:** {current_t.get('name')} ({current_t.get('email')})")
+                    st.markdown(f"**Requirements:** {current_t.get('requirements', 'N/A')}")
+                    st.markdown(f"**Description:** {current_t.get('description', 'N/A')}")
+                    if current_t.get('url'):
+                        st.markdown(f"**URL:** [{current_t['url']}]({current_t['url']})")
+                
+                col_u1, col_u2 = st.columns(2)
+                with col_u1:
+                    curr_status = current_t.get('status', 'To Do')
+                    s_idx = JIRA_STATUSES.index(curr_status) if curr_status in JIRA_STATUSES else 1
+                    new_user_status = st.selectbox("Update Status Stage", JIRA_STATUSES, index=s_idx)
+                with col_u2:
+                    user_note = st.text_input("Progress / Status Note for Reporter")
+                    
+                st.markdown("##### 📬 Notification Routing (Decide Who Receives Email)")
+                col_notif1, col_notif2, col_notif3 = st.columns([1.2, 1.2, 1.6])
+                with col_notif1:
+                    u_send_to_req = st.checkbox("Notify Reporter", value=True, key="unotif_req")
+                with col_notif2:
+                    u_send_to_admin = st.checkbox("Notify Admin", value=False, key="unotif_adm")
+                with col_notif3:
+                    u_custom_cc = st.text_input("Additional CC Recipients", key="unotif_cc", placeholder="e.g. colleague@ei.study")
+                    
+                if st.button("Update Status & Send Notification", use_container_width=True):
+                    old_s = current_t.get('status', 'To Do')
+                    current_t['status'] = new_user_status
+                    if new_user_status == "Done":
+                        current_t['resolution'] = "Done / Completed"
+                    
+                    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+                    current_t['assigned_history'].append({
+                        "from_status": old_s,
+                        "to_status": new_user_status,
+                        "by": user_name,
+                        "timestamp": now_str,
+                        "note": user_note or "Status updated by user"
+                    })
+                    
+                    with st.spinner("Saving issue update..."):
+                        save_data(tickets, TICKET_JSON)
+                        
+                    req_email = current_t.get('email')
+                    req_name = current_t.get('name', 'User')
+                    note_text = f"\n\n**Note from {user_name}:**\n{user_note}" if user_note else ""
+                    status_body = (
+                        f"Hi {req_name},\n\n"
+                        f"Your issue [{tid_to_update}] status has been updated to '{new_user_status}' by {user_name}.{note_text}\n\n"
+                        f"Best regards,\n{user_name}\n{user_email}"
+                    )
+                    
+                    if u_send_to_req and req_email:
+                        send_mail(req_email, f"Issue Update: [{tid_to_update}] ({new_user_status})", status_body, cc_emails=u_custom_cc, from_email=user_email, from_pwd=user_email_pwd)
+                        
+                    if u_send_to_admin:
+                        admin_body = f"User Status Update for Issue: [{tid_to_update}]\nBy: {user_name}\nNew Status: {new_user_status}\nReporter: {req_name}{note_text}"
+                        send_mail(SENDER_EMAIL, f"Status Update Notice: [{tid_to_update}] - {new_user_status}", admin_body, cc_emails=u_custom_cc, from_email=user_email, from_pwd=user_email_pwd)
+                        
+                    st.success(f"Status for [{tid_to_update}] updated to '{new_user_status}'! Emails dispatched from **{user_email or 'Workspace System'}**.")
+                    st.rerun()
+            else:
+                st.info("No active tasks to update.")
+
+        # --- SUB-TAB 3: REASSIGN TASKS ---
         with tab_reassign:
             st.subheader("🔄 Reassign Task to Another Team Member")
             st.caption("Hand off or reassign a task that is currently assigned to you.")
@@ -813,23 +1324,20 @@ elif page == "User Portal":
                     col_r1, col_r2 = st.columns(2)
                     with col_r1:
                         st.markdown(f"**Task ID:** `{reassign_tid}`")
-                        st.markdown(f"**Requester:** {selected_ticket.get('name')} ({selected_ticket.get('email')})")
-                        st.markdown(f"**Type:** {selected_ticket.get('type')}")
+                        st.markdown(f"**Summary:** {selected_ticket.get('summary', selected_ticket.get('type'))}")
+                        st.markdown(f"**Reporter:** {selected_ticket.get('name')} ({selected_ticket.get('email')})")
+                        st.markdown(f"**Type:** {selected_ticket.get('issue_type')}")
                         st.markdown(f"**Current Priority:** {selected_ticket.get('priority_str', 'Normal')}")
                     with col_r2:
                         target_user = st.selectbox("Reassign To Colleague*", colleague_options)
-                        reassign_reason = st.text_area(
-                            "Reason for Reassignment / Handover Notes*",
-                            placeholder="e.g., Transferring for data extraction and dashboard refinement..."
-                        )
+                        reassign_reason = st.text_area("Reason for Reassignment / Handover Notes*", placeholder="e.g., Transferring for data extraction and dashboard refinement...")
                         
-                    # PERSON DECIDES WHOM THE MAIL GOES TO
                     st.markdown("##### 📬 Notification Routing (Decide Who Receives Email)")
                     col_rn1, col_rn2, col_rn3 = st.columns(3)
                     with col_rn1:
                         r_send_to_new = st.checkbox("Notify New Assignee", value=True, key="r_notif_new")
                     with col_rn2:
-                        r_send_to_req = st.checkbox("Notify Requester", value=True, key="r_notif_req")
+                        r_send_to_req = st.checkbox("Notify Reporter", value=True, key="r_notif_req")
                     with col_rn3:
                         r_send_to_admin = st.checkbox("Notify Admin", value=True, key="r_notif_adm")
                     r_extra_cc = st.text_input("Additional CC Recipients", key="r_notif_cc", placeholder="e.g. manager@ei.study")
@@ -839,14 +1347,12 @@ elif page == "User Portal":
                             st.error("Please provide a reason or note for reassigning this task.")
                         else:
                             now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-                            
-                            # Update ticket assignment
                             selected_ticket['assigned_to'] = target_user
-                            if 'assigned_history' not in selected_ticket:
-                                selected_ticket['assigned_history'] = []
                             selected_ticket['assigned_history'].append({
+                                "from_status": selected_ticket.get('status'),
+                                "to_status": selected_ticket.get('status'),
                                 "assigned_to": target_user,
-                                "assigned_by": user_name,
+                                "by": user_name,
                                 "timestamp": now_str,
                                 "note": reassign_reason
                             })
@@ -857,65 +1363,30 @@ elif page == "User Portal":
                             target_user_obj = get_user_by_name(target_user, users)
                             target_email = target_user_obj.get('email') if target_user_obj else ''
                             
-                            # 1. Notify new assignee (From current user's email ID)
                             if r_send_to_new and target_email:
                                 new_assignee_content = (
                                     f"Hi {target_user},\n\n"
-                                    f"Task {reassign_tid} ({selected_ticket.get('type')}) has been reassigned to you by {user_name}.\n\n"
+                                    f"Task [{reassign_tid}] \"{selected_ticket.get('summary')}\" has been reassigned to you by {user_name}.\n\n"
                                     f"Handover Notes:\n{reassign_reason}\n\n"
-                                    f"Original Requester: {selected_ticket.get('name')} ({selected_ticket.get('email')})\n"
+                                    f"Reporter: {selected_ticket.get('name')} ({selected_ticket.get('email')})\n"
                                     f"Requirements:\n{selected_ticket.get('requirements')}\n\n"
-                                    f"Please check your User Portal to track and manage."
+                                    f"Please check your Jira Board or User Portal to manage."
                                 )
-                                send_mail(
-                                    target_email,
-                                    f"Task Reassigned to You: {reassign_tid}",
-                                    new_assignee_content,
-                                    cc_emails=r_extra_cc,
-                                    from_email=user_email,
-                                    from_pwd=user_email_pwd
-                                )
+                                send_mail(target_email, f"Task Reassigned: [{reassign_tid}]", new_assignee_content, cc_emails=r_extra_cc, from_email=user_email, from_pwd=user_email_pwd)
                                 
-                            # 2. Notify requester of reassignment (From current user's email ID)
                             req_email = selected_ticket.get('email')
                             if r_send_to_req and req_email:
-                                req_content = (
-                                    f"Hi {selected_ticket.get('name')},\n\n"
-                                    f"Your request {reassign_tid} has been reassigned to {target_user} by {user_name}.\n\n"
-                                    f"Handover Reason: {reassign_reason}\n\n"
-                                    f"Best regards,\n{user_name}\n{user_email}"
-                                )
-                                send_mail(
-                                    req_email,
-                                    f"Assignment Update: {reassign_tid}",
-                                    req_content,
-                                    cc_emails=r_extra_cc,
-                                    from_email=user_email,
-                                    from_pwd=user_email_pwd
-                                )
+                                req_content = f"Hi {selected_ticket.get('name')},\n\nYour issue [{reassign_tid}] has been reassigned to {target_user} by {user_name}.\nReason: {reassign_reason}"
+                                send_mail(req_email, f"Assignment Update: [{reassign_tid}]", req_content, cc_emails=r_extra_cc, from_email=user_email, from_pwd=user_email_pwd)
                                 
-                            # 3. Notify Admin if selected
                             if r_send_to_admin:
-                                admin_reassign_content = (
-                                    f"Task Reassignment Notice: {reassign_tid}\n\n"
-                                    f"Reassigned from: {user_name} ({user_email})\n"
-                                    f"Reassigned to: {target_user} ({target_email})\n"
-                                    f"Reason: {reassign_reason}\n"
-                                    f"Requester: {selected_ticket.get('name')} ({req_email})"
-                                )
-                                send_mail(
-                                    SENDER_EMAIL,
-                                    f"Task Reassigned: {reassign_tid} -> {target_user}",
-                                    admin_reassign_content,
-                                    cc_emails=r_extra_cc,
-                                    from_email=user_email,
-                                    from_pwd=user_email_pwd
-                                )
+                                admin_reassign_content = f"Reassignment: [{reassign_tid}]\nFrom: {user_name}\nTo: {target_user}\nReason: {reassign_reason}"
+                                send_mail(SENDER_EMAIL, f"Task Reassigned: [{reassign_tid}] -> {target_user}", admin_reassign_content, cc_emails=r_extra_cc, from_email=user_email, from_pwd=user_email_pwd)
                                 
-                            st.success(f"Task **{reassign_tid}** successfully reassigned to **{target_user}**! Notifications dispatched from **{user_email or 'Workspace System'}**.")
+                            st.success(f"Task **[{reassign_tid}]** successfully reassigned to **{target_user}**! Notifications dispatched from **{user_email or 'Workspace System'}**.")
                             st.rerun()
 
-        # --- SUB-TAB 3: MY PROFILE & EMAIL CREDENTIALS ---
+        # --- SUB-TAB 4: MY PROFILE & EMAIL CREDENTIALS ---
         with tab_profile:
             st.subheader("⚙️ My Profile & Email Credentials")
             st.caption("Configure your personal work email and Zoho App Password so that all task confirmations and reassignments are sent directly from your own email account.")
@@ -947,7 +1418,6 @@ elif page == "User Portal":
                         current_user['portal_password'] = my_portal_pwd.strip()
                         current_user['email_password'] = my_email_pwd.strip()
                         
-                        # Update in users list
                         for idx, u in enumerate(users):
                             if u.get('id') == current_user.get('id'):
                                 users[idx] = current_user
@@ -976,7 +1446,7 @@ elif page == "User Portal":
                     else:
                         st.warning("Please enter your Work Email and Email App Password before running the connection test.")
 
-        # --- SUB-TAB 4: TEAM TASKS OVERVIEW ---
+        # --- SUB-TAB 5: TEAM TASKS OVERVIEW ---
         with tab_all_team:
             st.subheader("🌐 Team Workload & Requests")
             st.caption("High-level overview of team allocations across all active tickets.")
@@ -989,7 +1459,7 @@ elif page == "User Portal":
                 
                 workload = df_all.groupby('assigned_to').agg(
                     Total_Tickets=('id', 'count'),
-                    Active_Tickets=('status', lambda x: sum(~x.isin(['Closed', 'Resolved'])))
+                    Active_Tickets=('status', lambda x: sum(x != 'Done'))
                 ).reset_index().sort_values(by='Active_Tickets', ascending=False)
                 
                 st.dataframe(workload, hide_index=True, use_container_width=True)
@@ -997,7 +1467,7 @@ elif page == "User Portal":
                 st.info("No tickets logged in the workspace.")
 
 # ==========================================
-# PAGE 4: ADMIN PORTAL (WITH USER MANAGEMENT & NOTIFICATION CONTROLS)
+# PAGE 5: ADMIN PORTAL (WITH USER MANAGEMENT & NOTIFICATION CONTROLS)
 # ==========================================
 else:
     if not st.session_state.admin_auth:
@@ -1011,13 +1481,13 @@ else:
             else:
                 st.error("Access Denied. Incorrect Password.")
     else:
-        # 4 TABS: Tickets, Leaderboard, User Management, Directory
         tab_tickets, tab_leader, tab_users, tab_port = st.tabs([
-            "🎫 Manage Tickets", "📊 Leaderboard & Workload", "👥 User Management", "🌟 Manage Directory"
+            "🎫 Manage Issues & Jira Triage", "📊 Leaderboard & Workload", "👥 User Management", "🌟 Manage Directory"
         ])
         
         tickets = load_data(TICKET_JSON)
         users = load_data(USERS_JSON)
+        user_names = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
         
         # --- TAB 1: TICKETS ---
         with tab_tickets:
@@ -1037,144 +1507,148 @@ else:
                     default=["🔴 1-Critical", "🟠 2-High", "🟡 3-Medium", "🟢 4-Low"]
                 )
                 df_filtered = df[df['Priority Level'].isin(selected_priorities)].sort_values("priority")
-                view_cols = ["id", "Priority Level", "status", "assigned_to", "type", "name", "timestamp"]
+                view_cols = ["id", "issue_type", "summary", "Priority Level", "status", "assigned_to", "story_points", "sprint", "timestamp"]
+                view_cols = [c for c in view_cols if c in df_filtered.columns]
                 
-                active_tab, closed_tab = st.tabs(["🟢 Active Queue", "🔘 Closed / Archive"])
+                active_tab, closed_tab = st.tabs(["🟢 Active Sprint / Backlog Queue", "🔘 Closed / Done Archive"])
                 
                 with active_tab:
-                    df_active = df_filtered[~df_filtered['status'].isin(['Closed', 'Resolved'])]
+                    df_active = df_filtered[df_filtered['status'] != 'Done']
                     if not df_active.empty:
                         st.dataframe(df_active[view_cols], use_container_width=True, hide_index=True)
                     else:
                         st.info("No active tickets match the current filter.")
                         
                 with closed_tab:
-                    df_closed = df_filtered[df_filtered['status'].isin(['Closed', 'Resolved'])]
+                    df_closed = df_filtered[df_filtered['status'] == 'Done']
                     if not df_closed.empty:
                         st.dataframe(df_closed[view_cols], use_container_width=True, hide_index=True)
                     else:
-                        st.info("No closed tickets match the current filter.")
+                        st.info("No completed tickets match the current filter.")
 
                 st.divider()
-                st.subheader("Update / Triage & Assign Ticket")
-                active_tickets = [t for t in tickets if t.get('status') not in ['Closed', 'Resolved']]
+                st.subheader("🛠️ Jira Issue Triage & Full Editor")
+                active_tickets = [t for t in tickets if t.get('status') != 'Done']
                 
                 if active_tickets:
-                    tid = st.selectbox("Select Ticket ID to Triage", [t['id'] for t in active_tickets])
+                    tid = st.selectbox("Select Issue ID to Triage", [t['id'] for t in active_tickets])
                     current_t = next(t for t in tickets if t['id'] == tid)
                     
-                    with st.expander(f"Review Details for {tid} ({current_t.get('name', 'Unknown')})"):
+                    with st.expander(f"Review Details for [{tid}] {current_t.get('summary', 'Untitled')}", expanded=True):
+                        st.write(f"**Reporter:** {current_t.get('name', 'Unknown')} ({current_t.get('email', '')})")
                         st.write(f"**Requirements:** {current_t.get('requirements', 'N/A')}")
                         st.write(f"**Description:** {current_t.get('description', 'N/A')}")
                         if current_t.get('url'):
                             st.write(f"**URL:** {current_t['url']}")
                         curr_hist = current_t.get('assigned_history', [])
                         if curr_hist:
-                            st.write("**Assignment History:**")
+                            st.write("**Activity & Assignment History:**")
                             for h in curr_hist:
-                                st.write(f"- {h.get('timestamp')}: **{h.get('assigned_to', h.get('to'))}** (By {h.get('assigned_by', h.get('by', 'System'))} - {h.get('note', h.get('reason', ''))})")
+                                st.write(f"- {h.get('timestamp')}: **{h.get('from_status', '')} ➔ {h.get('to_status', '')}** (By {h.get('by', 'System')} - {h.get('note', '')})")
                     
-                    col_u1, col_u2, col_u3 = st.columns(3)
+                    col_u1, col_u2, col_u3, col_u4 = st.columns(4)
                     with col_u1:
-                        new_p = st.number_input("Adjust Priority (1=Critical, 4=Low)", 1, 4, value=int(current_t.get('priority', 4)))
+                        new_p = st.number_input("Priority Level (1=Critical, 4=Low)", 1, 4, value=int(current_t.get('priority', 3)))
                     with col_u2:
-                        current_status = current_t.get('status', 'Open')
-                        if current_status == 'Resolved':
-                            current_status = 'Closed' 
-                        status_options = ["Open", "In Progress", "De-prioritized", "Closed"]
-                        safe_index = status_options.index(current_status) if current_status in status_options else 0
-                        new_s = st.selectbox("Update Status", status_options, index=safe_index)
+                        curr_status = current_t.get('status', 'To Do')
+                        safe_index = JIRA_STATUSES.index(curr_status) if curr_status in JIRA_STATUSES else 1
+                        new_s = st.selectbox("Workflow Status", JIRA_STATUSES, index=safe_index)
                     with col_u3:
-                        # ADMIN ASSIGN / REASSIGN OPTION
                         current_assigned = current_t.get('assigned_to', 'Unassigned')
-                        user_list = ["Unassigned"] + [u['name'] for u in users if u.get('status', 'Active') == 'Active']
+                        user_list = ["Unassigned"] + user_names
                         assign_idx = user_list.index(current_assigned) if current_assigned in user_list else 0
-                        new_assigned = st.selectbox("Assign / Reassign To", user_list, index=assign_idx)
+                        new_assigned = st.selectbox("Assignee", user_list, index=assign_idx)
+                    with col_u4:
+                        curr_sp = current_t.get('story_points', 2)
+                        new_sp_val = st.selectbox("Story Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(curr_sp) if curr_sp in [1, 2, 3, 5, 8, 13] else 1)
+                        
+                    col_r1, col_r2 = st.columns(2)
+                    with col_r1:
+                        curr_sprint = current_t.get('sprint', 'Sprint 1 - Q4 Launch')
+                        new_sprint_val = st.selectbox("Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(curr_sprint) if curr_sprint in DEFAULT_SPRINTS else 0)
+                    with col_r2:
+                        resolution_val = st.selectbox("Resolution (if closing)", ["None"] + RESOLUTION_OPTIONS, index=1 if new_s == "Done" else 0)
                     
                     st.write("**Communication Options & Notification Routing:**")
-                    admin_comments = st.text_area("Admin Comments (Included in user email)")
-                    deprio_reason = st.text_area("Reason for De-prioritization*") if new_s == "De-prioritized" else ""
+                    admin_comments = st.text_area("Admin Comments (Included in user email and issue discussion)")
+                    deprio_reason = st.text_area("Reason for Blocking / De-prioritization*") if new_s == "Blocked" else ""
                     
-                    # PERSON DECIDES WHOM THE MAIL GOES TO
                     st.markdown("##### 📬 Who Should Receive Emails?")
                     col_an1, col_an2, col_an3 = st.columns(3)
                     with col_an1:
-                        adm_notify_req = st.checkbox("Notify Requester", value=True, key="adm_notif_req")
+                        adm_notify_req = st.checkbox("Notify Reporter", value=True, key="adm_notif_req")
                     with col_an2:
-                        adm_notify_assignee = st.checkbox("Notify Assigned Member", value=True, key="adm_notif_ass")
+                        adm_notify_assignee = st.checkbox("Notify Assignee", value=True, key="adm_notif_ass")
                     with col_an3:
                         adm_notify_admin = st.checkbox("Send Copy to Admin", value=False, key="adm_notif_adm")
                     cc_recipients = st.text_input("Additional CC Recipients (Comma-separated emails)")
                     
-                    if st.button("Update Ticket & Send Notifications", use_container_width=True):
-                        if new_s == "De-prioritized" and not deprio_reason:
-                            st.error("You must provide a reason to de-prioritize.")
+                    if st.button("Update Issue & Commit Changes", use_container_width=True):
+                        if new_s == "Blocked" and not deprio_reason:
+                            st.error("You must provide a reason to mark as Blocked.")
                         else:
-                            old_s = current_t.get('status', 'Open')
+                            old_s = current_t.get('status', 'To Do')
                             old_assigned = current_t.get('assigned_to', 'Unassigned')
                             user_email = current_t.get('email', '')
                             requester_name = current_t.get('name', 'User')
                             comment_block = f"\n\n**Admin Notes:**\n{admin_comments}" if admin_comments else ""
                             
-                            # Check if assignment changed
                             now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-                            if new_assigned != old_assigned:
-                                if 'assigned_history' not in current_t:
-                                    current_t['assigned_history'] = []
-                                current_t['assigned_history'].append({
-                                    "assigned_to": new_assigned,
-                                    "assigned_by": "Administrator",
+                            current_t['assigned_history'].append({
+                                "from_status": old_s,
+                                "to_status": new_s,
+                                "assigned_to": new_assigned,
+                                "by": "Administrator",
+                                "timestamp": now_str,
+                                "note": f"Triage by Admin. {deprio_reason or admin_comments or ''}"
+                            })
+                            
+                            if admin_comments:
+                                if 'comments' not in current_t:
+                                    current_t['comments'] = []
+                                current_t['comments'].append({
+                                    "author": "Administrator",
                                     "timestamp": now_str,
-                                    "note": f"Reassigned by Admin from {old_assigned}"
+                                    "text": admin_comments
                                 })
                             
-                            # Update DB values
-                            for t in tickets:
-                                if t['id'] == tid:
-                                    t['status'] = new_s
-                                    t['priority'] = new_p
-                                    t['assigned_to'] = new_assigned
-                                    
-                            with st.spinner("Committing changes to GitHub..."):
+                            current_t['status'] = new_s
+                            current_t['priority'] = new_p
+                            current_t['assigned_to'] = new_assigned
+                            current_t['story_points'] = new_sp_val
+                            current_t['sprint'] = new_sprint_val
+                            if new_s == "Done":
+                                current_t['resolution'] = resolution_val if resolution_val != "None" else "Done / Completed"
+                                
+                            with st.spinner("Committing changes to MongoDB & GitHub..."):
                                 save_data(tickets, TICKET_JSON)
                             
-                            # Notifications to Requester (From Admin: vijeta@ei.study)
+                            # Notifications to Requester
                             if adm_notify_req and user_email:
                                 if old_s != "In Progress" and new_s == "In Progress":
-                                    send_mail(user_email, f"Work Started: {tid}", f"Hi {requester_name},\n\nWork has officially started on request {tid} (Assigned: {new_assigned}). Expect updates soon!{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
-                                elif new_s == "De-prioritized" and old_s != "De-prioritized":
-                                    send_mail(user_email, f"Status Update: {tid}", f"Hi {requester_name},\n\nRegarding request {tid}:\n\nThis task has been temporarily de-prioritized.\nReason: {deprio_reason}{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
-                                elif new_s == "Closed" and old_s not in ["Closed", "Resolved"]:
-                                    send_mail(user_email, f"Resolved & Closed: {tid}", f"Hi {requester_name},\n\nYour request {tid} has been officially resolved and closed!{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                                    send_mail(user_email, f"Work Started: [{tid}]", f"Hi {requester_name},\n\nWork has officially started on issue [{tid}] (Assigned: {new_assigned}). Expect updates soon!{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                                elif new_s == "Blocked" and old_s != "Blocked":
+                                    send_mail(user_email, f"Issue Status Update: [{tid}]", f"Hi {requester_name},\n\nRegarding issue [{tid}]:\n\nThis task is currently Blocked.\nReason: {deprio_reason}{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                                elif new_s == "Done" and old_s != "Done":
+                                    send_mail(user_email, f"Resolved & Closed: [{tid}]", f"Hi {requester_name},\n\nYour issue [{tid}] has been completed and marked as Done!{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
                                 elif admin_comments:
-                                    send_mail(user_email, f"Ticket Update: {tid}", f"Hi {requester_name},\n\nAn update has been added to your request {tid}:{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                                    send_mail(user_email, f"Issue Update: [{tid}]", f"Hi {requester_name},\n\nAn update has been added to your issue [{tid}]:{comment_block}", cc_recipients, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
 
-                            # Notification to newly assigned user if assignment changed
+                            # Notification to newly assigned user
                             if adm_notify_assignee and new_assigned != old_assigned and new_assigned != "Unassigned":
                                 target_user_obj = get_user_by_name(new_assigned, users)
                                 target_email = target_user_obj.get('email') if target_user_obj else ''
                                 if target_email:
                                     send_mail(
                                         target_email,
-                                        f"Task Assigned by Admin: {tid}",
-                                        f"Hi {new_assigned},\n\nAdministrator has assigned task {tid} to you.\n\nPriority: {new_p}\nRequester: {requester_name}{comment_block}\n\nPlease check your User Portal to manage.",
+                                        f"Task Assigned by Admin: [{tid}]",
+                                        f"Hi {new_assigned},\n\nAdministrator has assigned task [{tid}] to you.\n\nPriority: {new_p}\nRequester: {requester_name}{comment_block}\n\nPlease check your Jira Board to manage.",
                                         cc_recipients,
                                         from_email=SENDER_EMAIL,
                                         from_pwd=SENDER_PWD
                                     )
 
-                            # Send copy to admin if chosen
-                            if adm_notify_admin:
-                                send_mail(
-                                    SENDER_EMAIL,
-                                    f"Admin Update Copy: {tid} ({new_s})",
-                                    f"Admin updated ticket {tid}.\nStatus: {new_s}\nAssigned To: {new_assigned}\nRequester: {requester_name}{comment_block}",
-                                    cc_recipients,
-                                    from_email=SENDER_EMAIL,
-                                    from_pwd=SENDER_PWD
-                                )
-
-                            st.success(f"Ticket {tid} successfully updated! Assigned to: {new_assigned}.")
+                            st.success(f"Issue [{tid}] successfully updated! Assigned to: {new_assigned}.")
                             st.rerun()
             else:
                 st.info("Your queue is entirely empty.")
@@ -1195,7 +1669,7 @@ else:
                     if 'name' in df.columns:
                         leaderboard = df.groupby('name').agg(
                             Tickets_Submitted=('id', 'count'),
-                            Active_Tickets=('status', lambda x: sum(~x.isin(['Closed', 'Resolved'])))
+                            Active_Tickets=('status', lambda x: sum(x != 'Done'))
                         ).reset_index().sort_values(by='Tickets_Submitted', ascending=False)
                         st.dataframe(leaderboard, hide_index=True, use_container_width=True)
                 
@@ -1203,17 +1677,18 @@ else:
                     st.markdown("#### 👥 Team Workload Distribution")
                     team_dist = df.groupby('assigned_to').agg(
                         Total_Assigned=('id', 'count'),
-                        Active_Tasks=('status', lambda x: sum(~x.isin(['Closed', 'Resolved'])))
+                        Active_Tasks=('status', lambda x: sum(x != 'Done')),
+                        Story_Points=('story_points', lambda x: sum(int(p) for p in x))
                     ).reset_index().sort_values(by='Active_Tasks', ascending=False)
                     st.dataframe(team_dist, hide_index=True, use_container_width=True)
                     
                 st.divider()
-                st.markdown("### 📋 Detailed Ticket View by Requester")
+                st.markdown("### 📋 Detailed Issue View by Requester")
                 for _, row in leaderboard.iterrows():
                     user_req_name = row['name']
-                    with st.expander(f"👤 {user_req_name} ({row['Tickets_Submitted']} Total Tickets)"):
-                        user_tickets = df[df['name'] == user_req_name][['id', 'priority_str', 'status', 'assigned_to', 'type', 'timestamp']]
-                        user_tickets.columns = ['Ticket ID', 'Priority', 'Status', 'Assigned To', 'Request Type', 'Submitted On']
+                    with st.expander(f"👤 {user_req_name} ({row['Tickets_Submitted']} Total Issues)"):
+                        user_tickets = df[df['name'] == user_req_name][['id', 'issue_type', 'summary', 'Priority Level', 'status', 'assigned_to', 'story_points', 'timestamp']]
+                        user_tickets.columns = ['Key', 'Type', 'Summary', 'Priority', 'Status', 'Assigned To', 'Points', 'Submitted On']
                         st.dataframe(user_tickets, hide_index=True, use_container_width=True)
             else:
                 st.info("No tickets to analyze yet.")
@@ -1223,7 +1698,6 @@ else:
             st.subheader("👥 User Management System")
             st.caption("Manage team members, roles, passwords, and task assignment availability.")
             
-            # Overview KPIs
             active_count = sum(1 for u in users if u.get('status', 'Active') == 'Active')
             inactive_count = len(users) - active_count
             
@@ -1233,21 +1707,17 @@ else:
             u_col3.metric("Inactive / On Leave", inactive_count)
             
             st.divider()
-            
             user_mgmt_action = st.radio("Choose Action:", ["All Team Users", "➕ Add New User", "✏️ Edit / Deactivate User"], horizontal=True)
             
-            # Sub-view 1: All Users
             if user_mgmt_action == "All Team Users":
                 if users:
                     df_u = pd.DataFrame(users)
-                    # Show safe columns (no raw passwords)
                     display_user_cols = ["id", "name", "email", "role", "status"]
                     display_user_cols = [c for c in display_user_cols if c in df_u.columns]
                     st.dataframe(df_u[display_user_cols], use_container_width=True, hide_index=True)
                 else:
                     st.info("No users registered yet.")
                     
-            # Sub-view 2: Add New User
             elif user_mgmt_action == "➕ Add New User":
                 st.markdown("#### Create New Team Member Profile")
                 with st.form("add_user_form", clear_on_submit=True):
@@ -1266,7 +1736,6 @@ else:
                     
                     if st.form_submit_button("Create User & Save", use_container_width=True):
                         if new_u_name.strip() and "@" in new_u_email and new_u_portal_pwd.strip():
-                            # Check duplicates
                             if any(u.get('name', '').lower() == new_u_name.strip().lower() for u in users):
                                 st.error(f"A user named '{new_u_name}' already exists.")
                             elif any(u.get('email', '').lower() == new_u_email.strip().lower() for u in users):
@@ -1286,7 +1755,6 @@ else:
                                 with st.spinner("Committing new user to database..."):
                                     save_data(users, USERS_JSON)
                                     
-                                # Welcome email to new user (From Admin)
                                 send_mail(
                                     new_u_email.strip(),
                                     "Welcome to Ei Workspace Portal",
@@ -1299,14 +1767,12 @@ else:
                         else:
                             st.error("Please fill in all mandatory fields with a valid email.")
                             
-            # Sub-view 3: Edit / Deactivate User
             elif user_mgmt_action == "✏️ Edit / Deactivate User":
                 if not users:
                     st.info("No users to edit.")
                 else:
                     user_select_names = [f"{u.get('name')} ({u.get('email')})" for u in users]
                     selected_u_label = st.selectbox("Select User to Edit", user_select_names)
-                    
                     sel_idx = user_select_names.index(selected_u_label)
                     target_u = users[sel_idx]
                     
@@ -1344,7 +1810,6 @@ else:
                                 target_u['email_password'] = edit_email_pwd.strip()
                                 target_u['status'] = edit_status
                                 
-                                # If name changed, update tickets assigned to old name
                                 if old_user_name != edit_name.strip():
                                     for t in tickets:
                                         if t.get('assigned_to') == old_user_name:
@@ -1361,8 +1826,7 @@ else:
                                 
                         if del_u_btn:
                             deleted_name = target_u.get('name')
-                            # Check if user has active tickets
-                            active_assigned = [t['id'] for t in tickets if t.get('assigned_to') == deleted_name and t.get('status') not in ['Closed', 'Resolved']]
+                            active_assigned = [t['id'] for t in tickets if t.get('assigned_to') == deleted_name and t.get('status') != 'Done']
                             if active_assigned:
                                 st.warning(f"Note: {deleted_name} was assigned to active tickets ({', '.join(active_assigned)}). These have been marked Unassigned.")
                                 for t in tickets:
@@ -1406,7 +1870,6 @@ else:
                 else:
                     app_names = [app.get('title', 'Untitled') for app in directory]
                     selected_app = st.selectbox("Select Application to Edit", app_names)
-                    
                     app_idx = next((i for i, item in enumerate(directory) if item.get('title') == selected_app), None)
                     
                     if app_idx is not None:
@@ -1446,4 +1909,3 @@ else:
                                     save_data(directory, DIRECTORY_JSON)
                                 st.success(f"Deleted '{selected_app}' from the directory.")
                                 st.rerun()
-#update 
