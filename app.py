@@ -233,7 +233,259 @@ def normalize_ticket(t):
 
     return t
 
-# --- DATA ACCESS & REPOSITORY ENGINE ---
+# --- SMART SEARCH & FILTER ENGINE ---
+SEARCH_SYNONYMS = {
+    # Acronyms & common aliases
+    "ats": ["asset", "talent", "search", "talent search", "qualifiers", "conversion"],
+    "crm": ["lead", "management", "leads", "sales", "prospects"],
+    "lms": ["lead", "management", "system"],
+    "jira": ["ajwine", "tickets", "ticket", "issues", "board", "task", "workflow"],
+    "ticket": ["ajwine", "tickets", "issue", "task", "request"],
+    "sales": ["slaes", "commercial", "revenue", "checkout", "proposal", "b2b"],
+    "email": ["e-mail", "mail", "mailer", "e-mailer", "automation"],
+    "mailer": ["email", "mail", "e-mailer", "badges", "badge"],
+    "badge": ["mailer", "credentials", "verifiable", "badges"],
+    "badges": ["mailer", "credentials", "verifiable", "badge"],
+    "skillbook": ["skill", "book", "analytics", "revenue", "headroom"],
+    "webinar": ["academy", "calendar", "workshops", "sessions", "misconception"],
+    "calendar": ["webinar", "academy", "schedule", "events"],
+    "school": ["schools", "ats-schools", "retention", "pan"],
+    "admin": ["triage", "campaign", "checker", "checker"],
+    "p1": ["1", "critical", "p1"],
+    "p2": ["2", "high", "p2"],
+    "p3": ["3", "medium", "p3"],
+    "p4": ["4", "low", "p4"],
+    "critical": ["1", "critical", "p1"],
+    "high": ["2", "high", "p2"],
+    "medium": ["3", "medium", "p3"],
+    "low": ["4", "low", "p4"],
+    "wip": ["in progress", "progress"],
+    "todo": ["to do", "todo"],
+    "done": ["closed", "resolved", "completed"]
+}
+
+def clean_search_text(text):
+    if not text:
+        return ""
+    import re
+    return re.sub(r'[^a-zA-Z0-9\s]', ' ', str(text).lower())
+
+def search_directory_engine(items, query, selected_cat="All"):
+    """
+    Intelligent multi-token & fuzzy relevance matcher for Directory tools.
+    Returns: list of (item, score, matched_fields) sorted by relevance score.
+    """
+    if selected_cat != "All":
+        items = [d for d in items if d.get('type') == selected_cat]
+
+    if not query or not str(query).strip():
+        return [(it, 1.0, []) for it in items]
+
+    q_clean = clean_search_text(query).strip()
+    raw_tokens = [t for t in q_clean.split() if len(t) > 0]
+    if not raw_tokens:
+        return [(it, 1.0, []) for it in items]
+
+    # Expand tokens with synonyms
+    expanded_tokens = set(raw_tokens)
+    for tok in raw_tokens:
+        if tok in SEARCH_SYNONYMS:
+            expanded_tokens.update(SEARCH_SYNONYMS[tok])
+
+    scored_results = []
+
+    for item in items:
+        title = item.get('title', '')
+        url = item.get('url', '')
+        cat = item.get('type', '')
+        desc = item.get('description', '')
+        usage = item.get('usage', '')
+
+        t_clean = clean_search_text(title)
+        u_clean = clean_search_text(url)
+        c_clean = clean_search_text(cat)
+        d_clean = clean_search_text(desc)
+        us_clean = clean_search_text(usage)
+
+        score = 0.0
+        matched_fields = set()
+        matched_raw_tokens = set()
+
+        # 1. Exact phrase match bonus
+        if q_clean in t_clean:
+            score += 70.0
+            matched_fields.add("Title")
+            matched_raw_tokens.update(raw_tokens)
+        elif q_clean in u_clean:
+            score += 45.0
+            matched_fields.add("URL")
+            matched_raw_tokens.update(raw_tokens)
+        elif q_clean in c_clean:
+            score += 35.0
+            matched_fields.add("Category")
+            matched_raw_tokens.update(raw_tokens)
+        elif q_clean in d_clean:
+            score += 30.0
+            matched_fields.add("Description")
+            matched_raw_tokens.update(raw_tokens)
+
+        # 2. Token-by-token matching
+        for tok in expanded_tokens:
+            tok_matched = False
+            if tok in t_clean:
+                score += 30.0
+                matched_fields.add("Title")
+                tok_matched = True
+            if tok in u_clean:
+                score += 25.0
+                matched_fields.add("URL")
+                tok_matched = True
+            if tok in c_clean:
+                score += 15.0
+                matched_fields.add("Category")
+                tok_matched = True
+            if tok in d_clean:
+                score += 10.0
+                matched_fields.add("Description")
+                tok_matched = True
+            if tok in us_clean:
+                score += 6.0
+                matched_fields.add("Usage")
+                tok_matched = True
+
+            if tok_matched:
+                for rt in raw_tokens:
+                    if rt == tok or (rt in SEARCH_SYNONYMS and tok in SEARCH_SYNONYMS[rt]):
+                        matched_raw_tokens.add(rt)
+
+        # 3. Coverage evaluation
+        coverage = len(matched_raw_tokens) / len(raw_tokens) if raw_tokens else 0
+        if coverage == 1.0:
+            score += 60.0  # Perfect multi-token match
+        elif coverage >= 0.5:
+            score += 20.0  # Partial multi-token match
+        else:
+            score = 0.0    # Insufficient match
+
+        if score > 0:
+            scored_results.append((item, score, sorted(list(matched_fields))))
+
+    scored_results.sort(key=lambda x: x[1], reverse=True)
+    return scored_results
+
+def search_tickets_engine(tickets, query, sprint_filter="All Sprints", type_filter="All Types", assignee_filter="All Assignees", my_issues_only=False, current_user_name=""):
+    """
+    Intelligent multi-token search for Ajwine tickets across all fields.
+    Returns: list of tickets sorted by relevance.
+    """
+    filtered = tickets
+    if sprint_filter != "All Sprints":
+        filtered = [t for t in filtered if t.get('sprint') == sprint_filter]
+    if type_filter != "All Types":
+        filtered = [t for t in filtered if t.get('issue_type') == type_filter]
+    if assignee_filter != "All Assignees":
+        filtered = [t for t in filtered if t.get('assigned_to') == assignee_filter]
+    if my_issues_only and current_user_name:
+        filtered = [t for t in filtered if t.get('assigned_to') == current_user_name]
+
+    if not query or not str(query).strip():
+        return filtered
+
+    q_clean = clean_search_text(query).strip()
+    raw_tokens = [t for t in q_clean.split() if len(t) > 0]
+    if not raw_tokens:
+        return filtered
+
+    expanded_tokens = set(raw_tokens)
+    for tok in raw_tokens:
+        if tok in SEARCH_SYNONYMS:
+            expanded_tokens.update(SEARCH_SYNONYMS[tok])
+
+    scored = []
+    for t in filtered:
+        id_str = clean_search_text(t.get('id', ''))
+        summary_str = clean_search_text(t.get('summary', ''))
+        desc_str = clean_search_text(t.get('description', ''))
+        req_str = clean_search_text(t.get('requirements', ''))
+        assignee_str = clean_search_text(t.get('assigned_to', ''))
+        reporter_str = clean_search_text(t.get('name', '')) + " " + clean_search_text(t.get('email', ''))
+        status_str = clean_search_text(t.get('status', ''))
+        type_str = clean_search_text(t.get('issue_type', ''))
+        priority_val = str(t.get('priority', ''))
+        priority_str = clean_search_text(AJWINE_PRIORITIES.get(int(priority_val) if priority_val.isdigit() else 3, 'Medium'))
+        epic_str = clean_search_text(t.get('epic', ''))
+        comp_str = clean_search_text(t.get('component', ''))
+        labels_str = " ".join([clean_search_text(l) for l in t.get('labels', [])])
+        blocked_str = clean_search_text(t.get('blocked_by', ''))
+
+        score = 0.0
+        matched_raw = set()
+
+        # Exact match
+        if q_clean in id_str or q_clean in summary_str:
+            score += 90.0
+            matched_raw.update(raw_tokens)
+        elif q_clean in assignee_str:
+            score += 70.0
+            matched_raw.update(raw_tokens)
+        elif q_clean in desc_str or q_clean in req_str:
+            score += 40.0
+            matched_raw.update(raw_tokens)
+
+        for tok in expanded_tokens:
+            tok_hit = False
+            if tok in id_str:
+                score += 40.0
+                tok_hit = True
+            if tok in summary_str:
+                score += 35.0
+                tok_hit = True
+            if tok in assignee_str:
+                score += 30.0
+                tok_hit = True
+            if tok in status_str:
+                score += 25.0
+                tok_hit = True
+            if tok in priority_str or tok == priority_val:
+                score += 25.0
+                tok_hit = True
+            if tok in type_str:
+                score += 25.0
+                tok_hit = True
+            if tok in epic_str or tok in comp_str:
+                score += 20.0
+                tok_hit = True
+            if tok in labels_str:
+                score += 20.0
+                tok_hit = True
+            if tok in reporter_str:
+                score += 15.0
+                tok_hit = True
+            if tok in desc_str or tok in req_str:
+                score += 10.0
+                tok_hit = True
+            if tok in blocked_str:
+                score += 20.0
+                tok_hit = True
+
+            if tok_hit:
+                for rt in raw_tokens:
+                    if rt == tok or (rt in SEARCH_SYNONYMS and tok in SEARCH_SYNONYMS[rt]):
+                        matched_raw.add(rt)
+
+        coverage = len(matched_raw) / len(raw_tokens) if raw_tokens else 0
+        if coverage == 1.0:
+            score += 60.0
+        elif coverage >= 0.5:
+            score += 20.0
+        else:
+            score = 0.0
+
+        if score > 0:
+            scored.append((t, score))
+
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return [x[0] for x in scored]
 def get_github_headers():
     return {
         "Authorization": f"token {GITHUB_TOKEN}",
@@ -430,20 +682,58 @@ if 'admin_auth' not in st.session_state:
 if 'user_auth' not in st.session_state:
     st.session_state.user_auth = None
 
+MAIN_NAV_OPTIONS = [
+    "App & Dashboard Directory",
+    "📖 How to Use",
+    "Create Issue / Request",
+    "Ajwine Agile Board & Workflows",
+    "User Portal",
+    "Admin Portal"
+]
+
+if "nav_page" not in st.session_state:
+    st.session_state.nav_page = "App & Dashboard Directory"
+
+if st.session_state.nav_page not in MAIN_NAV_OPTIONS:
+    st.session_state.nav_page = "App & Dashboard Directory"
+
 # --- SIDEBAR NAVIGATION (AJWINE BOARD & WORKFLOWS) ---
 with st.sidebar:
     st.image("https://img.icons8.com/fluency-systems-regular/96/0284c7/dashboard-layout.png", width=50)
     st.title("Workspace Nav")
+    current_nav_idx = MAIN_NAV_OPTIONS.index(st.session_state.nav_page)
     page = st.radio(
         "Go to:",
-        [
-            "App & Dashboard Directory",
-            "Create Issue / Request",
-            "Ajwine Board & Workflows",
-            "User Portal",
-            "Admin Portal"
-        ]
+        MAIN_NAV_OPTIONS,
+        index=current_nav_idx,
+        key="main_workspace_nav"
     )
+    st.session_state.nav_page = page
+
+    # AJWINE AGILE SUB-NAVIGATION
+    AJWINE_SUB_VIEWS = [
+        "📋 Interactive Kanban Board",
+        "📑 Backlog & Planning",
+        "🗺️ Epics & Milestone Roadmap",
+        "📊 Agile Velocity & Workload",
+        "📄 Standup & Release Notes",
+        "⚙️ Ajwine Workflow Engine"
+    ]
+    if "ajwine_sub_page" not in st.session_state:
+        st.session_state.ajwine_sub_page = AJWINE_SUB_VIEWS[0]
+
+    if page == "Ajwine Agile Board & Workflows":
+        st.markdown("---")
+        st.caption("⚡ **Ajwine Sub-Navigation**")
+        curr_sub_idx = AJWINE_SUB_VIEWS.index(st.session_state.ajwine_sub_page) if st.session_state.ajwine_sub_page in AJWINE_SUB_VIEWS else 0
+        ajwine_sub_page = st.radio(
+            "Ajwine Views:",
+            AJWINE_SUB_VIEWS,
+            index=curr_sub_idx,
+            key="ajwine_sub_radio"
+        )
+        st.session_state.ajwine_sub_page = ajwine_sub_page
+
     st.divider()
 
     # Database Status Indicator
@@ -470,14 +760,14 @@ with st.sidebar:
             st.rerun()
 
 # ==========================================
-# PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI)
+# PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI & SEARCH)
 # ==========================================
 if page == "App & Dashboard Directory":
     st.header("🌟 Existing Apps & Dashboards")
     st.caption("Discover, explore, and access live production tools, impact dashboards, and campaign platforms.")
-    
+
     directory = load_data(DIRECTORY_JSON)
-    
+
     if not directory:
         st.info("No projects showcased yet. Check back soon!")
     else:
@@ -487,19 +777,28 @@ if page == "App & Dashboard Directory":
         dash_count = sum(1 for d in directory if 'Dashboard' in d.get('type', ''))
         campaign_count = sum(1 for d in directory if 'Campaign' in d.get('type', '') or 'Content' in d.get('type', ''))
         other_count = total_items - app_count - dash_count - campaign_count
-        
+
         stat_c1, stat_c2, stat_c3, stat_c4 = st.columns(4)
         stat_c1.metric("🚀 Total Live Tools", total_items)
         stat_c2.metric("📱 Applications", app_count)
         stat_c3.metric("📊 Analytics & Dashboards", dash_count)
         stat_c4.metric("🎨 Campaigns & Media", campaign_count if campaign_count > 0 else other_count)
-        
+
         st.write("")
-        
+
         # Search and Category Filter Toolbar
-        sf_col1, sf_col2 = st.columns([2.5, 1.5])
+        sf_col1, sf_col2 = st.columns([2.6, 1.4])
         with sf_col1:
-            search_query = st.text_input("🔍 Search by title, keywords, or description", placeholder="Type keywords e.g. school, attendance, sales, campaign...").strip().lower()
+            if "dir_search_val" not in st.session_state:
+                st.session_state.dir_search_val = ""
+            search_query = st.text_input(
+                "🔍 Search tools, apps, dashboards, URLs, or topics",
+                value=st.session_state.dir_search_val,
+                placeholder="Type keywords e.g. ATS, sales, school, badges, calendar, revenue, academy...",
+                key="dir_search_box"
+            ).strip()
+            st.session_state.dir_search_val = search_query
+
         with sf_col2:
             all_known_cats = ["All", "Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
             found_cats = sorted(list(set([d.get('type', 'Other') for d in directory])))
@@ -507,25 +806,46 @@ if page == "App & Dashboard Directory":
             for c in found_cats:
                 if c not in category_options:
                     category_options.append(c)
-            selected_cat = st.selectbox("Category Filter", category_options)
-            
-        # Filter Logic
-        filtered = directory
-        if selected_cat != "All":
-            filtered = [d for d in filtered if d.get('type') == selected_cat]
-        if search_query:
-            filtered = [
-                d for d in filtered
-                if search_query in d.get('title', '').lower()
-                or search_query in d.get('description', '').lower()
-                or search_query in d.get('usage', '').lower()
-            ]
-            
-        st.caption(f"Showing **{len(filtered)}** of **{total_items}** tools")
+            selected_cat = st.selectbox("Category Filter", category_options, key="dir_cat_box")
+
+        # Quick Filter Pills
+        st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 4px 0 2px 0;'>⚡ Quick Topics:</p>", unsafe_allow_html=True)
+        qf_cols = st.columns(7)
+        chips = [
+            ("All Tools", ""),
+            ("🎓 Talent Search (ATS)", "ATS"),
+            ("📈 Skill Book", "Skill Book"),
+            ("📊 School Directory", "School"),
+            ("📧 Badges & Mail", "Badge"),
+            ("👥 Leads & CRM", "Lead"),
+            ("📅 Webinar Hub", "Webinar")
+        ]
+        for c_idx, (c_label, c_query) in enumerate(chips):
+            with qf_cols[c_idx]:
+                if st.button(c_label, key=f"chip_dir_{c_idx}", use_container_width=True):
+                    st.session_state.dir_search_val = c_query
+                    st.rerun()
+
+        # Execute Smart Search Engine
+        scored_results = search_directory_engine(directory, search_query, selected_cat)
+
+        res_col1, res_col2 = st.columns([3, 1])
+        with res_col1:
+            if search_query:
+                st.markdown(f"Showing **{len(scored_results)}** of **{total_items}** tools matching `\"{search_query}\"` *(sorted by relevance)*")
+            else:
+                st.caption(f"Showing **{len(scored_results)}** of **{total_items}** tools")
+        with res_col2:
+            if search_query:
+                if st.button("✖ Clear Search", use_container_width=True):
+                    st.session_state.dir_search_val = ""
+                    st.rerun()
+
         st.divider()
-        
-        if not filtered:
-            st.warning("🔍 No apps or dashboards matched your search criteria. Try a different keyword or category.")
+
+        if not scored_results:
+            st.warning(f"🔍 No apps or dashboards matched your search criteria for **\"{search_query}\"**.")
+            st.info("💡 **Search Tips:**\n- Try searching by acronym (e.g., `ATS`, `CRM`, `LMS`).\n- Try broader terms (e.g., `School`, `Sales`, `Dashboard`, `Calendar`).\n- Clear category filter to search across all tool types.")
         else:
             cat_styles = {
                 "Application": ("#dbeafe", "#1e40af", "📱"),
@@ -534,18 +854,20 @@ if page == "App & Dashboard Directory":
                 "Content & Campaign": ("#fef3c7", "#92400e", "🎨"),
                 "Other": ("#f1f5f9", "#475569", "⚡")
             }
-            
+
             cols = st.columns(2)
-            for idx, item in enumerate(filtered):
+            for idx, res_entry in enumerate(scored_results):
+                item = res_entry[0]
+                matched_fields = res_entry[2]
                 with cols[idx % 2]:
                     title = item.get('title', 'Untitled Tool')
                     cat = item.get('type', 'Other')
                     desc = item.get('description', 'No description provided.')
                     usage = item.get('usage', 'No usage instructions provided.')
                     url = item.get('url', '')
-                    
+
                     bg_col, text_col, icon = cat_styles.get(cat, ("#f1f5f9", "#475569", "⚡"))
-                    
+
                     with st.container(border=True):
                         header_html = f"""
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
@@ -556,8 +878,14 @@ if page == "App & Dashboard Directory":
                         </div>
                         """
                         st.markdown(header_html, unsafe_allow_html=True)
+
+                        # Highlight matched fields
+                        if search_query and matched_fields:
+                            matched_badges = " · ".join(matched_fields)
+                            st.markdown(f"<div style='margin-bottom: 6px;'><span style='background-color: #ecfdf5; color: #047857; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 9999px;'>🎯 Matched in: {matched_badges}</span></div>", unsafe_allow_html=True)
+
                         st.markdown(f"<p style='color: #475569; font-size: 0.92rem; line-height: 1.5; min-height: 48px; margin-bottom: 14px;'>{desc}</p>", unsafe_allow_html=True)
-                        
+
                         btn_col1, btn_col2 = st.columns(2)
                         with btn_col1:
                             if url:
@@ -565,9 +893,98 @@ if page == "App & Dashboard Directory":
                             else:
                                 st.button("🔒 Internal Tool", disabled=True, use_container_width=True, key=f"btn_internal_{idx}_{title}")
                         with btn_col2:
-                            with st.popover("📖 How to Use", use_container_width=True):
-                                st.markdown(f"#### Instructions: {title}")
-                                st.markdown(usage)
+                            if st.button("📖 How to Use", key=f"nav_to_guide_{idx}_{title}", use_container_width=True):
+                                st.session_state.selected_guide_title = title
+                                st.session_state.nav_page = "📖 How to Use"
+                                st.rerun()
+
+# ==========================================
+# PAGE 2: HOW TO USE & DOCUMENTATION (DEDICATED PAGE)
+# ==========================================
+elif page == "📖 How to Use":
+    st.header("📖 How to Use & Operating Manuals")
+    st.caption("Official operating procedures, data controls, navigation panels, and workflows for all 11 Ei platforms.")
+
+    directory = load_data(DIRECTORY_JSON)
+
+    if not directory:
+        st.info("No guides available yet. Check back soon!")
+    else:
+        # Search & Selector Toolbar
+        g_col1, g_col2 = st.columns([2.5, 1.5])
+        with g_col1:
+            guide_search = st.text_input("🔍 Search operating manuals and instructions", placeholder="Type keywords e.g. filters, pan, export, badge, credentials, revenue...", key="guide_search_box").strip()
+        with g_col2:
+            if st.button("⬅️ Back to Directory", use_container_width=True, key="back_to_dir_btn"):
+                st.session_state.nav_page = "App & Dashboard Directory"
+                st.rerun()
+
+        # Filter manuals by search
+        if guide_search:
+            guide_scored = search_directory_engine(directory, guide_search)
+            matched_items = [g[0] for g in guide_scored]
+        else:
+            matched_items = directory
+
+        if not matched_items:
+            st.warning(f"No operating manuals matched '{guide_search}'.")
+            if st.button("Clear Manual Search", key="btn_clr_g_search"):
+                st.rerun()
+        else:
+            all_titles = [item.get('title', 'Untitled Tool') for item in matched_items]
+            default_selection = st.session_state.get('selected_guide_title', all_titles[0])
+            if default_selection not in all_titles:
+                default_selection = all_titles[0]
+
+            sel_tool_title = st.selectbox(
+                "Select Application / Dashboard Manual to Read:",
+                all_titles,
+                index=all_titles.index(default_selection),
+                key="manual_tool_selector"
+            )
+            st.session_state.selected_guide_title = sel_tool_title
+
+            target_tool = next(t for t in matched_items if t.get('title') == sel_tool_title)
+
+            t_title = target_tool.get('title', 'Untitled')
+            t_cat = target_tool.get('type', 'Application')
+            t_url = target_tool.get('url', '')
+            t_desc = target_tool.get('description', 'No overview provided.')
+            t_usage = target_tool.get('usage', 'No instructions provided.')
+
+            st.divider()
+
+            # Hero Banner
+            hero_col1, hero_col2 = st.columns([3, 1])
+            with hero_col1:
+                st.markdown(f"## {t_title}")
+                st.markdown(f"**Category:** `{t_cat}` | **Status:** 🟢 Live Production")
+            with hero_col2:
+                if t_url:
+                    st.link_button("🚀 Open Live Application", t_url, use_container_width=True)
+                st.caption(f"Direct URL: {t_url if t_url else 'Internal Private'}")
+
+            st.write("")
+
+            # Section 1: Overview
+            with st.container(border=True):
+                st.markdown("### 📌 Tool Overview & Purpose")
+                st.markdown(t_desc)
+
+            # Section 2: Step-by-Step Instructions
+            with st.container(border=True):
+                st.markdown("### 📋 Step-by-Step Instructions & Workflow")
+                st.markdown(t_usage)
+
+            # Section 3: Key Data Controls Reference
+            with st.container(border=True):
+                st.markdown("### 🎛️ Standard Operating Controls & Tips")
+                st.info(f"""
+                **Best Practices for {t_title}:**
+                - **Access:** Ensure you are connected to the Ei study network or authenticated credentials.
+                - **Filters:** When analyzing segmented records, reset filters using 'Clear All' if unexpected counts occur.
+                - **Support:** Need modifications, new metrics, or bug fixes on this tool? Use **'Create Issue / Request'** in Workspace Nav.
+                """)
 
 # ==========================================
 # PAGE 2: CREATE ISSUE / REQUEST (AJWINE ENGINE)
@@ -751,9 +1168,9 @@ elif page == "Create Issue / Request":
                 st.error("Please fill in Reporter Name, Email, Summary, Requirements, and Description.")
 
 # ==========================================
-# PAGE 3: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
+# PAGE 4: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
 # ==========================================
-elif page == "Ajwine Board & Workflows":
+elif page == "Ajwine Agile Board & Workflows":
     st.header("⚡ Ajwine Agile Board & Workflows")
     st.caption("Interactive Kanban workflow, sprint velocity, roadmap milestones, time logs, and standup reporting.")
     
@@ -815,21 +1232,38 @@ elif page == "Ajwine Board & Workflows":
                         st.success(f"Card [{q_id}] created!")
                         st.rerun()
 
-    tab_board, tab_backlog, tab_roadmap, tab_metrics, tab_standup, tab_workflows = st.tabs([
-        "📌 Interactive Kanban Board",
+    AJWINE_SUB_VIEWS = [
+        "📋 Interactive Kanban Board",
         "📑 Backlog & Planning",
-        "🗺️ Epics & Roadmap",
+        "🗺️ Epics & Milestone Roadmap",
         "📊 Agile Velocity & Workload",
         "📄 Standup & Release Notes",
         "⚙️ Ajwine Workflow Engine"
-    ])
-    
-    # --- SUB-TAB 1: INTERACTIVE KANBAN BOARD ---
-    with tab_board:
+    ]
+    if "ajwine_sub_page" not in st.session_state or st.session_state.ajwine_sub_page not in AJWINE_SUB_VIEWS:
+        st.session_state.ajwine_sub_page = AJWINE_SUB_VIEWS[0]
+
+    active_sub = st.session_state.ajwine_sub_page
+
+    # Sub-Navigation Bar at top of Agile Workspace
+    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; margin-bottom: 4px; text-transform: uppercase;'>⚡ Ajwine Agile Views:</p>", unsafe_allow_html=True)
+    sub_nav_cols = st.columns(6)
+    for s_idx, s_name in enumerate(AJWINE_SUB_VIEWS):
+        with sub_nav_cols[s_idx]:
+            is_active = (s_name == active_sub)
+            btn_type = "primary" if is_active else "secondary"
+            if st.button(f"**{s_name}**" if is_active else s_name, key=f"top_sub_nav_{s_idx}", use_container_width=True, type=btn_type):
+                st.session_state.ajwine_sub_page = s_name
+                st.rerun()
+
+    st.write("")
+
+    # --- SUB-VIEW 1: INTERACTIVE KANBAN BOARD ---
+    if active_sub == "📋 Interactive Kanban Board":
         # Agile Header & Filters Bar
-        f_col1, f_col2, f_col3, f_col4, f_col5, f_col6 = st.columns([1.5, 1.1, 1.1, 1.1, 1.1, 1.0])
+        f_col1, f_col2, f_col3, f_col4, f_col5, f_col6 = st.columns([1.6, 1.1, 1.1, 1.1, 1.1, 1.0])
         with f_col1:
-            board_search = st.text_input("🔍 Search Board", placeholder="Summary, key (EI-...), or tag...", key="k_search").strip().lower()
+            board_search = st.text_input("🔍 Search Board (Key, Summary, Assignee, Priority, Epic, Tag...)", placeholder="Type e.g. EI-3615, Nikhil, Critical, Bug, SQL...", key="k_search").strip()
         with f_col2:
             sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint")
         with f_col3:
@@ -840,27 +1274,56 @@ elif page == "Ajwine Board & Workflows":
             view_swimlane = st.selectbox("Group By (Swimlanes)", ["None (Columns)", "By Assignee", "By Priority", "By Component"], index=0, key="k_swim")
         with f_col6:
             my_issues_only = st.checkbox("My Issues Only", value=False, key="k_my_only")
-            
-        # Apply Filters
-        filtered_tickets = tickets
-        if sprint_filter != "All Sprints":
-            filtered_tickets = [t for t in filtered_tickets if t.get('sprint') == sprint_filter]
-        if type_filter != "All Types":
-            filtered_tickets = [t for t in filtered_tickets if t.get('issue_type') == type_filter]
-        if assignee_filter != "All Assignees":
-            filtered_tickets = [t for t in filtered_tickets if t.get('assigned_to') == assignee_filter]
-        if my_issues_only:
-            current_logged = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Vijeta" if st.session_state.admin_auth else "")
+
+        # Quick Filter Chips for Board
+        st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 2px 0 4px 0;'>⚡ Quick Card Filters:</p>", unsafe_allow_html=True)
+        q_chip_cols = st.columns(6)
+        chips_board = [
+            ("All Cards", "All"),
+            ("🔥 Critical / High", "Critical"),
+            ("🐛 Bugs Only", "Bug"),
+            ("⚙️ In Progress", "In Progress"),
+            ("⚠️ Blocked", "Blocked"),
+            ("👤 My Issues", "My")
+        ]
+        if "board_chip_filter" not in st.session_state:
+            st.session_state.board_chip_filter = "All"
+
+        for b_idx, (b_label, b_val) in enumerate(chips_board):
+            with q_chip_cols[b_idx]:
+                is_chip_act = (st.session_state.board_chip_filter == b_val)
+                if st.button(b_label, key=f"chip_b_{b_idx}", use_container_width=True, type="primary" if is_chip_act else "secondary"):
+                    st.session_state.board_chip_filter = b_val
+                    st.rerun()
+
+        # Run Smart Search Engine Across All Fields
+        current_logged = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Vijeta" if st.session_state.admin_auth else "")
+        filtered_tickets = search_tickets_engine(
+            tickets,
+            query=board_search,
+            sprint_filter=sprint_filter,
+            type_filter=type_filter,
+            assignee_filter=assignee_filter,
+            my_issues_only=my_issues_only,
+            current_user_name=current_logged
+        )
+
+        # Apply quick chip
+        b_chip = st.session_state.board_chip_filter
+        if b_chip == "Critical":
+            filtered_tickets = [t for t in filtered_tickets if str(t.get('priority')) in ['1', '2'] or t.get('priority_str') in ['Critical', 'High']]
+        elif b_chip == "Bug":
+            filtered_tickets = [t for t in filtered_tickets if t.get('issue_type') == 'Bug']
+        elif b_chip == "In Progress":
+            filtered_tickets = [t for t in filtered_tickets if t.get('status') == 'In Progress']
+        elif b_chip == "Blocked":
+            filtered_tickets = [t for t in filtered_tickets if t.get('blocked_by') or t.get('status') == 'Blocked']
+        elif b_chip == "My":
             if current_logged:
                 filtered_tickets = [t for t in filtered_tickets if t.get('assigned_to') == current_logged]
+
         if board_search:
-            filtered_tickets = [
-                t for t in filtered_tickets
-                if board_search in t.get('id', '').lower()
-                or board_search in t.get('summary', '').lower()
-                or board_search in t.get('description', '').lower()
-                or any(board_search in l.lower() for l in t.get('labels', []))
-            ]
+            st.markdown(f"Found **{len(filtered_tickets)}** matching cards for `\"{board_search}\"` *(sorted by relevance)*")
             
         # Velocity / Progress Bar
         total_board_pts = sum(int(t.get('story_points', 2)) for t in filtered_tickets)
@@ -1124,8 +1587,8 @@ elif page == "Ajwine Board & Workflows":
                 group_items = [t for t in filtered_tickets if t.get('component') == cmp]
                 render_board_columns(group_items, prefix_key=f"cmp_{cmp}")
 
-    # --- SUB-TAB 2: BACKLOG & PLANNING ---
-    with tab_backlog:
+    # --- SUB-VIEW 2: BACKLOG & PLANNING ---
+    elif active_sub == "📑 Backlog & Planning":
         st.subheader("📑 Ajwine Product Backlog & Sprint Planning")
         st.caption("Prioritize incoming stories, assign story points, estimate hours, and plan upcoming sprints.")
         
@@ -1184,8 +1647,8 @@ elif page == "Ajwine Board & Workflows":
                 st.success(f"Issue **[{b_sel_id}]** updated successfully!")
                 st.rerun()
 
-    # --- SUB-TAB 3: ROADMAP & EPICS ---
-    with tab_roadmap:
+    # --- SUB-VIEW 3: ROADMAP & EPICS ---
+    elif active_sub == "🗺️ Epics & Milestone Roadmap":
         st.subheader("🗺️ Ajwine Epics & Milestone Roadmap")
         st.caption("Strategic milestone tracking, deliverable health, and epic completion rates across projects.")
         
@@ -1211,8 +1674,8 @@ elif page == "Ajwine Board & Workflows":
                         for et in epic_tickets:
                             st.markdown(f"- **[{et['id']}]** `{et.get('status')}` — {et.get('summary')} *(👤 {et.get('assigned_to')} | ⚡ {et.get('story_points')} pts)*")
 
-    # --- SUB-TAB 4: AGILE VELOCITY & METRICS ---
-    with tab_metrics:
+    # --- SUB-VIEW 4: AGILE VELOCITY & METRICS ---
+    elif active_sub == "📊 Agile Velocity & Workload":
         st.subheader("📊 Agile Insights, Velocity & Workload")
         st.caption("Sprint burndown, issue distribution, story point allocation, and team velocity.")
         
@@ -1257,8 +1720,8 @@ elif page == "Ajwine Board & Workflows":
         else:
             st.info("No tickets to analyze yet.")
 
-    # --- SUB-TAB 5: STANDUP & RELEASE NOTES GENERATOR ---
-    with tab_standup:
+    # --- SUB-VIEW 5: STANDUP & RELEASE NOTES GENERATOR ---
+    elif active_sub == "📄 Standup & Release Notes":
         st.subheader("📄 Standup & Release Notes Generator")
         st.caption("Instantly generate ready-to-share standup updates and sprint release summaries for Slack, Cliq, or Email.")
         
@@ -1314,8 +1777,8 @@ elif page == "Ajwine Board & Workflows":
                 use_container_width=True
             )
 
-    # --- SUB-TAB 6: AJWINE WORKFLOW ENGINE ---
-    with tab_workflows:
+    # --- SUB-VIEW 6: AJWINE WORKFLOW ENGINE ---
+    elif active_sub == "⚙️ Ajwine Workflow Engine":
         st.subheader("⚙️ Ajwine Workflow Lifecycle & Rules")
         st.caption("Standardized workflow state-machine governing tickets from submission to resolution.")
         
@@ -1431,6 +1894,9 @@ elif page == "User Portal":
         # --- SUB-TAB 1: MY AJWINE BOARD ---
         with tab_my_board:
             st.subheader(f"📌 {user_name}'s Personal Kanban Board")
+            u_search = st.text_input("🔍 Search My Tasks (Key, Summary, Priority, Status, Epic, Tags...)", placeholder="Type keyword to filter your tasks...", key="user_task_search").strip()
+            if u_search:
+                my_tickets = search_tickets_engine(my_tickets, query=u_search)
             
             if not my_tickets:
                 st.info("You currently have no tasks assigned to you. Go to 'Create Issue / Request' to log one!")
@@ -1753,24 +2219,34 @@ else:
                     df['assigned_to'] = 'Unassigned'
                 df['assigned_to'] = df['assigned_to'].fillna('Unassigned')
                 
-                selected_priorities = st.multiselect(
-                    "Filter by Priority:",
-                    options=["🔴 1-Critical", "🟠 2-High", "🟡 3-Medium", "🟢 4-Low"],
-                    default=["🔴 1-Critical", "🟠 2-High", "🟡 3-Medium", "🟢 4-Low"]
-                )
+                adm_col1, adm_col2 = st.columns([2.2, 1.8])
+                with adm_col1:
+                    admin_search = st.text_input("🔍 Search issues (Key, Reporter, Summary, Assignee, Status, Epic...)", placeholder="Type e.g. EI-3615, Vijeta, Critical, SQL...", key="admin_t_search").strip()
+                with adm_col2:
+                    selected_priorities = st.multiselect(
+                        "Filter by Priority:",
+                        options=["🔴 1-Critical", "🟠 2-High", "🟡 3-Medium", "🟢 4-Low"],
+                        default=["🔴 1-Critical", "🟠 2-High", "🟡 3-Medium", "🟢 4-Low"]
+                    )
+
+                if admin_search:
+                    matched_adm = search_tickets_engine(tickets, query=admin_search)
+                    matched_ids = [t['id'] for t in matched_adm]
+                    df = df[df['id'].isin(matched_ids)]
+
                 df_filtered = df[df['Priority Level'].isin(selected_priorities)].sort_values("priority")
                 view_cols = ["id", "issue_type", "summary", "Priority Level", "status", "assigned_to", "story_points", "sprint", "timestamp"]
                 view_cols = [c for c in view_cols if c in df_filtered.columns]
-                
+
                 active_tab, closed_tab = st.tabs(["🟢 Active Sprint / Backlog Queue", "🔘 Closed / Done Archive"])
-                
+
                 with active_tab:
                     df_active = df_filtered[df_filtered['status'] != 'Done']
                     if not df_active.empty:
                         st.dataframe(df_active[view_cols], use_container_width=True, hide_index=True)
                     else:
                         st.info("No active tickets match the current filter.")
-                        
+
                 with closed_tab:
                     df_closed = df_filtered[df_filtered['status'] == 'Done']
                     if not df_closed.empty:
@@ -1781,9 +2257,13 @@ else:
                 st.divider()
                 st.subheader("🛠️ Ajwine Issue Triage & Full Editor")
                 active_tickets = [t for t in tickets if t.get('status') != 'Done']
-                
+                if admin_search:
+                    active_tickets = [t for t in active_tickets if t['id'] in matched_ids]
+
                 if active_tickets:
-                    tid = st.selectbox("Select Issue ID to Triage", [t['id'] for t in active_tickets])
+                    triage_labels = [f"[{t['id']}] {t.get('summary', t.get('type'))[:45]} — 👤 {t.get('assigned_to', 'Unassigned')} ({t.get('status', 'To Do')})" for t in active_tickets]
+                    sel_label = st.selectbox("Select Issue to Triage / Update", triage_labels)
+                    tid = sel_label.split("]")[0].replace("[", "").strip()
                     current_t = next(t for t in tickets if t['id'] == tid)
                     
                     with st.expander(f"Review Details for [{tid}] {current_t.get('summary', 'Untitled')}", expanded=True):
