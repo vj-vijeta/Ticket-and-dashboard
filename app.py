@@ -1023,6 +1023,38 @@ st.markdown(f"""
             border-left: 4px solid #7B113A;
         }}
         
+                /* Segmented Navigation Control Bar (Linear / Jira style in Ei Maroon) */
+        div[data-testid="stRadio"] div[role="radiogroup"] {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+            background-color: var(--bg-card, #ffffff);
+            padding: 4px !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--border-col, #e2e8f0) !important;
+        }
+        div[data-testid="stRadio"] div[role="radiogroup"] label {
+            padding: 6px 14px !important;
+            border-radius: 6px !important;
+            border: 1px solid transparent !important;
+            cursor: pointer !important;
+            font-size: 0.86rem !important;
+            font-weight: 600 !important;
+            transition: all 0.15s ease !important;
+            margin: 0 !important;
+        }
+        div[data-testid="stRadio"] div[role="radiogroup"] label:hover {
+            background-color: var(--bg-subtle, #f1f5f9) !important;
+        }
+        div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+            background-color: #7B113A !important; /* Ei Maroon */
+            color: #ffffff !important;
+        }
+        div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p,
+        div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) span {
+            color: #ffffff !important;
+        }
+        
         /* Mobile Optimization Media Queries */
         @media (max-width: 768px) {{
             .main .block-container {{
@@ -1290,88 +1322,119 @@ if page == "App & Dashboard Directory":
 # ==========================================
 elif page == "How to Use":
     st.header("How to Use & Operating Manuals")
-    st.caption("Official operating procedures, data controls, navigation panels, and workflows for all 11 Ei platforms.")
+    st.caption("Official operating procedures, data controls, navigation steps, and workflows for all 11 Ei platforms.")
 
     directory = load_data(DIRECTORY_JSON)
 
     if not directory:
         st.info("No guides available yet. Check back soon!")
     else:
-        # Search & Selector Toolbar
-        g_col1, g_col2 = st.columns([2.5, 1.5])
-        with g_col1:
-            guide_search = st.text_input("Search operating manuals and instructions", placeholder="Type keywords e.g. filters, pan, export, badge, credentials, revenue...", key="guide_search_box").strip()
-        with g_col2:
-            if st.button("Back to Directory", use_container_width=True, key="back_to_dir_btn"):
-                st.session_state.nav_page = "App & Dashboard Directory"
-                st.rerun()
+        # Search & Quick Category Filter Toolbar
+        s_c1, s_c2 = st.columns([2.5, 1.5])
+        with s_c1:
+            guide_search = st.text_input(
+                "Search operating manuals and instructions",
+                placeholder="Type keywords e.g. filters, pan, export, badge, credentials, revenue...",
+                key="guide_search_box"
+            ).strip()
+        with s_c2:
+            all_known_cats = ["All Categories", "Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
+            guide_cat = st.selectbox("Filter by Category", all_known_cats, key="guide_cat_select")
 
-        # Filter manuals by search
+        # Filter items
+        filtered_manuals = directory
+        if guide_cat != "All Categories":
+            filtered_manuals = [d for d in filtered_manuals if d.get('type') == guide_cat]
+
         if guide_search:
-            guide_scored = search_directory_engine(directory, guide_search)
-            matched_items = [g[0] for g in guide_scored]
-        else:
-            matched_items = directory
+            guide_scored = search_directory_engine(filtered_manuals, guide_search)
+            filtered_manuals = [g[0] for g in guide_scored]
 
-        if not matched_items:
-            st.warning(f"No operating manuals matched '{guide_search}'.")
-            if st.button("Clear Manual Search", key="btn_clr_g_search"):
+        if not filtered_manuals:
+            st.warning("No operating manuals matched your search criteria.")
+            if st.button("Clear Search", key="btn_clr_g_search"):
+                st.session_state.guide_search_box = ""
                 st.rerun()
         else:
-            all_titles = [item.get('title', 'Untitled Tool') for item in matched_items]
+            # 2-Column Documentation Portal: Left Selector, Right Content
+            col_nav_left, col_doc_right = st.columns([1.1, 2.4])
+
+            all_titles = [item.get('title', 'Untitled Tool') for item in filtered_manuals]
             default_selection = st.session_state.get('selected_guide_title', all_titles[0])
             if default_selection not in all_titles:
                 default_selection = all_titles[0]
 
-            sel_tool_title = st.selectbox(
-                "Select Application / Dashboard Manual to Read:",
-                all_titles,
-                index=all_titles.index(default_selection),
-                key="manual_tool_selector"
-            )
-            st.session_state.selected_guide_title = sel_tool_title
+            with col_nav_left:
+                st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px;'>Manuals Directory:</p>", unsafe_allow_html=True)
+                sel_tool_title = st.radio(
+                    "Available Manuals",
+                    all_titles,
+                    index=all_titles.index(default_selection),
+                    key="manual_tool_radio_list",
+                    label_visibility="collapsed"
+                )
+                st.session_state.selected_guide_title = sel_tool_title
 
-            target_tool = next(t for t in matched_items if t.get('title') == sel_tool_title)
+                st.write("")
+                if st.button("Back to Directory", use_container_width=True, key="back_to_dir_btn"):
+                    st.session_state.nav_page = "App & Dashboard Directory"
+                    st.rerun()
 
-            t_title = target_tool.get('title', 'Untitled')
-            t_cat = target_tool.get('type', 'Application')
-            t_url = target_tool.get('url', '')
-            t_desc = target_tool.get('description', 'No overview provided.')
-            t_usage = target_tool.get('usage', 'No instructions provided.')
+            with col_doc_right:
+                target_tool = next(t for t in filtered_manuals if t.get('title') == sel_tool_title)
+                t_title = target_tool.get('title', 'Untitled')
+                t_cat = target_tool.get('type', 'Application')
+                t_url = target_tool.get('url', '')
+                t_desc = target_tool.get('description', 'No overview provided.')
+                t_usage = target_tool.get('usage', 'No instructions provided.')
 
-            st.divider()
+                with st.container(border=True):
+                    # Header
+                    h_col1, h_col2 = st.columns([3, 1.2])
+                    with h_col1:
+                        st.markdown(f"### {t_title}")
+                        st.caption(f"Category: **{t_cat}** | Status: **Live Production**")
+                    with h_col2:
+                        if t_url:
+                            st.link_button("Open Live Application", t_url, use_container_width=True)
+                        else:
+                            st.button("Internal Private Tool", disabled=True, use_container_width=True)
 
-            # Hero Banner
-            hero_col1, hero_col2 = st.columns([3, 1])
-            with hero_col1:
-                st.markdown(f"## {t_title}")
-                st.markdown(f"**Category:** `{t_cat}` | **Status:** Live Production")
-            with hero_col2:
-                if t_url:
-                    st.link_button("Open Live Application", t_url, use_container_width=True)
-                st.caption(f"Direct URL: {t_url if t_url else 'Internal Private'}")
+                    st.divider()
 
-            st.write("")
+                    # Tabbed Documentation Viewer
+                    tab_inst, tab_over, tab_controls, tab_sup = st.tabs([
+                        "Step-by-Step Instructions",
+                        "Overview & Purpose",
+                        "Data Controls & Filters",
+                        "Support & Feedback"
+                    ])
 
-            # Section 1: Overview
-            with st.container(border=True):
-                st.markdown("### Tool Overview & Purpose")
-                st.markdown(t_desc)
+                    with tab_inst:
+                        st.markdown("#### Operating Workflow & Steps")
+                        st.markdown(t_usage)
 
-            # Section 2: Step-by-Step Instructions
-            with st.container(border=True):
-                st.markdown("### Step-by-Step Instructions & Workflow")
-                st.markdown(t_usage)
+                    with tab_over:
+                        st.markdown("#### Tool Overview & Purpose")
+                        st.markdown(t_desc)
 
-            # Section 3: Key Data Controls Reference
-            with st.container(border=True):
-                st.markdown("### Standard Operating Controls & Tips")
-                st.info(f"""
-                **Best Practices for {t_title}:**
-                - **Access:** Ensure you are connected to the Ei study network or authenticated credentials.
-                - **Filters:** When analyzing segmented records, reset filters using 'Clear All' if unexpected counts occur.
-                - **Support:** Need modifications, new metrics, or bug fixes on this tool? Use **'Create Issue / Request'** in Workspace Nav.
-                """)
+                    with tab_controls:
+                        st.markdown("#### Data Controls Reference")
+                        st.markdown(f"""
+                        **Control Guidelines for {t_title}:**
+                        - **Filters:** Use hierarchical personnel and location filters (State, City, Role, Manager) to segment target student or school populations.
+                        - **Refresh & Sync:** Sync server master databases before exporting or auditing campaign populations.
+                        - **Data Integrity:** Cross-reference ASSET PANs against official school records to prevent discrepancy.
+                        """)
+
+                    with tab_sup:
+                        st.markdown("#### Need Enhancements or Found a Bug?")
+                        st.markdown(f"""
+                        If you need custom metrics, dashboard extensions, or encounter an error on **{t_title}**, you can create a direct tracking ticket for the team.
+                        """)
+                        if st.button("Create Support Issue for this Tool", key=f"sup_btn_{t_title}"):
+                            st.session_state.nav_page = "Create Issue / Request"
+                            st.rerun()
 
 # ==========================================
 # PAGE 2: CREATE ISSUE / REQUEST (AJWINE ENGINE)
@@ -1639,17 +1702,22 @@ elif page == "Ajwine Agile Board & Workflows":
 
     active_sub = st.session_state.ajwine_sub_page
 
-    # Sub-Navigation Bar at top of Agile Workspace
-    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; margin-bottom: 4px; text-transform: uppercase;'>Ajwine Agile Views:</p>", unsafe_allow_html=True)
-    sub_nav_cols = st.columns(6)
-    for s_idx, s_name in enumerate(AJWINE_SUB_VIEWS):
-        with sub_nav_cols[s_idx]:
-            is_active = (s_name == active_sub)
-            btn_type = "primary" if is_active else "secondary"
-            if st.button(f"**{s_name}**" if is_active else s_name, key=f"top_sub_nav_{s_idx}", use_container_width=True, type=btn_type):
-                st.session_state.ajwine_sub_page = s_name
-                st.rerun()
+    # Modern Segmented Control Bar at top of Agile Workspace
+    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em;'>Ajwine Agile Views:</p>", unsafe_allow_html=True)
+    current_sub_idx = AJWINE_SUB_VIEWS.index(st.session_state.ajwine_sub_page) if st.session_state.ajwine_sub_page in AJWINE_SUB_VIEWS else 0
+    top_segmented_choice = st.radio(
+        "Ajwine Agile Views",
+        AJWINE_SUB_VIEWS,
+        index=current_sub_idx,
+        horizontal=True,
+        key="top_segmented_ajwine_radio",
+        label_visibility="collapsed"
+    )
+    if top_segmented_choice != st.session_state.ajwine_sub_page:
+        st.session_state.ajwine_sub_page = top_segmented_choice
+        st.rerun()
 
+    active_sub = st.session_state.ajwine_sub_page
     st.write("")
 
     # --- SUB-VIEW 1: INTERACTIVE KANBAN BOARD ---
@@ -2407,9 +2475,13 @@ elif page == "User Portal":
         
         st.divider()
         
-        tab_my_board, tab_my_update, tab_reassign, tab_profile, tab_all_team = st.tabs([
+        user_role = current_user.get('role', 'Team Member')
+        is_leader = any(r.lower() in user_role.lower() for r in ['head', 'manager', 'lead', 'admin']) or st.session_state.admin_auth
+        
+        tab_my_board, tab_my_update, tab_lead_monitor, tab_reassign, tab_profile, tab_all_team = st.tabs([
             "My Ajwine Board",
             "Update & Discuss",
+            "Leadership Team Monitor",
             "Reassign Tasks",
             "My Profile & Email Credentials",
             "Team Workload Overview"
