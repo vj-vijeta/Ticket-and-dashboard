@@ -33,7 +33,19 @@ except Exception:
     st.error("Secrets not found! Please configure your Streamlit Secrets in the Cloud Dashboard or .streamlit/secrets.toml.")
     st.stop()
 
-COLOR_BRAND = "#0284c7"
+EI_MAROON = "#7B113A"
+EI_MAROON_LIGHT = "#901A3E"
+EI_MAROON_DARK = "#550B27"
+COLOR_BRAND = EI_MAROON
+
+TEAMS_LIST = [
+    "Technology & Engineering Team",
+    "ATS Team (Talent Search)",
+    "Skill Book & Analytics Team",
+    "Marketing & Campaigns Team",
+    "School Operations Team",
+    "Commercial & Partnerships Team"
+]
 TICKET_JSON = "tickets_db.json"
 DIRECTORY_JSON = "directory_db.json"
 USERS_JSON = "users_db.json"
@@ -200,6 +212,17 @@ def normalize_ticket(t):
         t["sprint"] = "Sprint 1 - Q4 Launch" if t["status"] in ["To Do", "In Progress", "In Review"] else "Backlog"
     if not t.get("component"):
         t["component"] = "General"
+    if not t.get("team"):
+        c = t.get("component", "")
+        tp = t.get("type", "")
+        if "ATS" in c or "Talent Search" in c:
+            t["team"] = "ATS Team (Talent Search)"
+        elif "Skill Book" in c:
+            t["team"] = "Skill Book & Analytics Team"
+        elif "Campaign" in c or "Marketing" in c or "Poster" in tp:
+            t["team"] = "Marketing & Campaigns Team"
+        else:
+            t["team"] = "Technology & Engineering Team"
     if not t.get("epic"):
         t["epic"] = DEFAULT_EPICS[0]
 
@@ -373,7 +396,7 @@ def search_directory_engine(items, query, selected_cat="All"):
     scored_results.sort(key=lambda x: x[1], reverse=True)
     return scored_results
 
-def search_tickets_engine(tickets, query, sprint_filter="All Sprints", type_filter="All Types", assignee_filter="All Assignees", my_issues_only=False, current_user_name=""):
+def search_tickets_engine(tickets, query, sprint_filter="All Sprints", type_filter="All Types", assignee_filter="All Assignees", team_filter="All Teams", my_issues_only=False, current_user_name=""):
     """
     Intelligent multi-token search for Ajwine tickets across all fields.
     Returns: list of tickets sorted by relevance.
@@ -385,6 +408,8 @@ def search_tickets_engine(tickets, query, sprint_filter="All Sprints", type_filt
         filtered = [t for t in filtered if t.get('issue_type') == type_filter]
     if assignee_filter != "All Assignees":
         filtered = [t for t in filtered if t.get('assigned_to') == assignee_filter]
+    if team_filter != "All Teams":
+        filtered = [t for t in filtered if t.get('team') == team_filter]
     if my_issues_only and current_user_name:
         filtered = [t for t in filtered if t.get('assigned_to') == current_user_name]
 
@@ -415,6 +440,7 @@ def search_tickets_engine(tickets, query, sprint_filter="All Sprints", type_filt
         priority_str = clean_search_text(AJWINE_PRIORITIES.get(int(priority_val) if priority_val.isdigit() else 3, 'Medium'))
         epic_str = clean_search_text(t.get('epic', ''))
         comp_str = clean_search_text(t.get('component', ''))
+        team_str = clean_search_text(t.get('team', ''))
         labels_str = " ".join([clean_search_text(l) for l in t.get('labels', [])])
         blocked_str = clean_search_text(t.get('blocked_by', ''))
 
@@ -452,7 +478,7 @@ def search_tickets_engine(tickets, query, sprint_filter="All Sprints", type_filt
             if tok in type_str:
                 score += 25.0
                 tok_hit = True
-            if tok in epic_str or tok in comp_str:
+            if tok in epic_str or tok in comp_str or tok in team_str:
                 score += 20.0
                 tok_hit = True
             if tok in labels_str:
@@ -701,7 +727,10 @@ else:
     badge_bg = "#f1f5f9"
     card_shadow = "0 1px 3px rgba(0,0,0,0.05)"
 
-# Inject Responsive Professional CSS (Light & Dark)
+# Inject Responsive Professional CSS (Light & Dark with Ei Maroon Header/Footer)
+alert_bg = "#1e293b" if is_dark else "#f0fdf4"
+alert_text = "#f8fafc" if is_dark else "#14532d"
+
 st.markdown(f"""
     <style>
         .stApp {{
@@ -709,33 +738,46 @@ st.markdown(f"""
             color: {text_main} !important;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }}
+        
+        /* Official Ei Maroon Header Banner */
         .ei-header-banner {{
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
-            height: 3px;
-            background-color: {brand_col};
+            height: 5px;
+            background-color: #7B113A !important; /* Ei Maroon */
             z-index: 999999;
         }}
+        
+        /* Official Ei Maroon Footer Banner */
         .ei-footer-banner {{
             position: fixed;
             bottom: 0;
             left: 0;
             width: 100%;
-            background-color: {bg_card};
-            color: {text_muted};
+            background-color: #7B113A !important; /* Ei Maroon */
+            color: #FFFFFF !important;
             text-align: center;
             padding: 8px 0;
             z-index: 999999;
             font-size: 13px;
-            border-top: 1px solid {border_col};
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            border-top: 1px solid #550B27;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.18);
         }}
+        .ei-footer-banner strong, .ei-footer-banner span {{
+            color: #FFFFFF !important;
+        }}
+        
         .main .block-container {{
             padding-top: 24px !important;
             padding-bottom: 80px !important;
             max-width: 1400px;
         }}
+        
+        /* Sidebar Styling */
         section[data-testid="stSidebar"] {{
             background-color: {bg_sidebar} !important;
             border-right: 1px solid {border_col} !important;
@@ -745,12 +787,16 @@ st.markdown(f"""
         section[data-testid="stSidebar"] label {{
             color: {text_main} !important;
         }}
+        
+        /* Streamlit Card & Container Borders */
         div[data-testid="stVerticalBlockBorderWrapper"] {{
             background-color: {bg_card} !important;
             border: 1px solid {border_col} !important;
             border-radius: 8px !important;
             box-shadow: {card_shadow} !important;
         }}
+        
+        /* Headings & Text Contrast in Dark Mode */
         h1, h2, h3, h4, h5, h6 {{
             color: {text_main} !important;
             letter-spacing: -0.015em;
@@ -762,6 +808,8 @@ st.markdown(f"""
         .stCaption, small {{
             color: {text_muted} !important;
         }}
+        
+        /* Metrics */
         div[data-testid="stMetricValue"] {{
             color: {text_main} !important;
             font-weight: 700 !important;
@@ -772,24 +820,87 @@ st.markdown(f"""
             text-transform: uppercase;
             letter-spacing: 0.04em;
         }}
+        
+        /* Streamlit Alerts & Callout Contrast */
+        div[data-testid="stAlert"] {{
+            background-color: {bg_card} !important;
+            border: 1px solid {border_col} !important;
+            border-left: 4px solid #7B113A !important;
+        }}
+        div[data-testid="stAlert"] p, 
+        div[data-testid="stAlert"] span, 
+        div[data-testid="stAlert"] div {{
+            color: {text_main} !important;
+        }}
+        
+        /* BaseWeb Form Inputs, Selects & Textareas */
         div[data-baseweb="input"] input,
-        div[data-baseweb="textarea"] textarea {{
+        div[data-baseweb="textarea"] textarea,
+        input, textarea {{
             background-color: {bg_card} !important;
             color: {text_main} !important;
-            border-color: {border_col} !important;
+            border: 1px solid {border_col} !important;
             border-radius: 6px !important;
+        }}
+        input::placeholder, textarea::placeholder {{
+            color: {text_muted} !important;
+            opacity: 0.8 !important;
         }}
         div[data-baseweb="select"] > div {{
             background-color: {bg_card} !important;
             color: {text_main} !important;
-            border-color: {border_col} !important;
+            border: 1px solid {border_col} !important;
             border-radius: 6px !important;
         }}
-        div[data-baseweb="popover"], ul[role="listbox"] {{
+        div[data-baseweb="select"] span {{
+            color: {text_main} !important;
+        }}
+        
+        /* BaseWeb Dropdown Menus (Ensure 100% Visibility in Dark Mode) */
+        div[data-baseweb="popover"], 
+        div[data-baseweb="menu"], 
+        ul[role="listbox"],
+        li[role="option"] {{
             background-color: {bg_card} !important;
+            color: {text_main} !important;
+        }}
+        li[role="option"]:hover, li[aria-selected="true"] {{
+            background-color: {bg_subtle} !important;
+            color: {brand_col} !important;
+        }}
+        
+        /* Multiselect Tags */
+        div[data-baseweb="tag"] {{
+            background-color: {bg_subtle} !important;
             color: {text_main} !important;
             border: 1px solid {border_col} !important;
         }}
+        div[data-baseweb="tag"] span {{
+            color: {text_main} !important;
+        }}
+        
+        /* Popovers (st.popover body) */
+        div[data-testid="stPopoverBody"] {{
+            background-color: {bg_card} !important;
+            border: 1px solid {border_col} !important;
+            color: {text_main} !important;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5) !important;
+        }}
+        div[data-testid="stPopoverBody"] * {{
+            color: {text_main} !important;
+        }}
+        
+        /* Expanders */
+        div[data-testid="stExpander"] {{
+            background-color: {bg_card} !important;
+            border: 1px solid {border_col} !important;
+            border-radius: 6px !important;
+        }}
+        div[data-testid="stExpander"] summary {{
+            color: {text_main} !important;
+        }}
+        
+        /* Buttons */
         div.stButton > button {{
             border-radius: 6px !important;
             border: 1px solid {border_col} !important;
@@ -800,18 +911,20 @@ st.markdown(f"""
             transition: all 0.15s ease-in-out !important;
         }}
         div.stButton > button:hover {{
-            border-color: {brand_col} !important;
-            color: {brand_col} !important;
+            border-color: #7B113A !important;
+            color: #7B113A !important;
         }}
         div.stButton > button[kind="primary"] {{
-            background-color: {brand_col} !important;
+            background-color: #7B113A !important;
             color: #ffffff !important;
-            border-color: {brand_col} !important;
+            border-color: #7B113A !important;
         }}
         div.stButton > button[kind="primary"]:hover {{
-            background-color: {accent_hover} !important;
-            border-color: {accent_hover} !important;
+            background-color: #550B27 !important;
+            border-color: #550B27 !important;
         }}
+        
+        /* Clean Custom Cards */
         .ajwine-card {{
             background-color: {bg_card};
             border-radius: 8px;
@@ -822,8 +935,10 @@ st.markdown(f"""
             transition: border-color 0.15s ease;
         }}
         .ajwine-card:hover {{
-            border-color: {brand_col};
+            border-color: #7B113A;
         }}
+        
+        /* Clean Minimalist Badges */
         .badge-type {{
             display: inline-block;
             padding: 2px 8px;
@@ -858,6 +973,8 @@ st.markdown(f"""
             font-weight: 600;
             border: 1px solid rgba(220, 38, 38, 0.3);
         }}
+        
+        /* Kanban Column Headers */
         .kanban-col-header {{
             padding: 10px 14px;
             border-radius: 6px;
@@ -882,18 +999,20 @@ st.markdown(f"""
             font-size: 0.75rem;
             font-weight: 700;
         }}
+        
         .comment-bubble {{
             background-color: {bg_subtle};
-            border-left: 3px solid {brand_col};
+            border-left: 3px solid #7B113A;
             padding: 8px 12px;
             border-radius: 4px;
             margin-bottom: 8px;
             font-size: 0.88rem;
             color: {text_main};
         }}
+        
         .swimlane-header {{
             background-color: {bg_subtle};
-            border-left: 4px solid {brand_col};
+            border-left: 4px solid #7B113A;
             padding: 8px 14px;
             border-radius: 4px;
             font-weight: 700;
@@ -901,15 +1020,42 @@ st.markdown(f"""
             font-size: 0.98rem;
             color: {text_main};
             border: 1px solid {border_col};
-            border-left: 4px solid {brand_col};
+            border-left: 4px solid #7B113A;
         }}
-        button[data-baseweb="tab"] {{
-            color: {text_muted} !important;
-            font-weight: 600 !important;
-        }}
-        button[data-baseweb="tab"][aria-selected="true"] {{
-            color: {brand_col} !important;
-            border-bottom-color: {brand_col} !important;
+        
+        /* Mobile Optimization Media Queries */
+        @media (max-width: 768px) {{
+            .main .block-container {{
+                padding-left: 10px !important;
+                padding-right: 10px !important;
+                padding-top: 14px !important;
+                padding-bottom: 70px !important;
+            }}
+            /* Stack columns on small screens */
+            div[data-testid="column"] {{
+                min-width: 100% !important;
+                flex: 1 1 100% !important;
+                margin-bottom: 10px !important;
+            }}
+            /* Touch-friendly buttons (min height 42px) */
+            div.stButton > button {{
+                min-height: 42px !important;
+                font-size: 0.9rem !important;
+                padding: 8px 10px !important;
+            }}
+            /* Touch scroll for wide tables and kanban */
+            div[data-testid="stDataFrame"] {{
+                width: 100% !important;
+                overflow-x: auto !important;
+            }}
+            .ajwine-card {{
+                padding: 12px !important;
+                margin-bottom: 10px !important;
+            }}
+            /* Metrics responsive stacking */
+            div[data-testid="stMetric"] {{
+                padding: 8px 4px !important;
+            }}
         }}
     </style>
     <div class="ei-header-banner"></div>
@@ -917,7 +1063,6 @@ st.markdown(f"""
         <strong>Ei</strong> | Enterprise Applications & Workspace &copy; {datetime.now().year}
     </div>
 """, unsafe_allow_html=True)
-
 # --- SESSION STATES ---
 if 'admin_auth' not in st.session_state:
     st.session_state.admin_auth = False
@@ -956,6 +1101,7 @@ with st.sidebar:
         "Interactive Kanban Board",
         "Backlog & Planning",
         "Epics & Milestone Roadmap",
+        "Team Performance & Reports",
         "Agile Velocity & Workload",
         "Standup & Release Notes",
         "Workflow Engine"
@@ -1263,12 +1409,14 @@ elif page == "Create Issue / Request":
         with col_ji3:
             urgency = st.selectbox("Priority*", list(AJWINE_PRIORITIES.keys()), index=2, format_func=lambda x: f"{AJWINE_PRIORITIES[x]['icon']} {x}")
             
-        col_ctx1, col_ctx2, col_ctx3 = st.columns(3)
+        col_ctx1, col_ctx2, col_ctx3, col_ctx4 = st.columns(4)
         with col_ctx1:
             req_type = st.selectbox("Support Category*", SUPPORT_TYPES)
         with col_ctx2:
             assigned_to = st.selectbox("Assignee*", options=assign_options, index=0)
         with col_ctx3:
+            assigned_team = st.selectbox("Assign to Team*", TEAMS_LIST, index=0)
+        with col_ctx4:
             component = st.selectbox("Component / Module", COMPONENTS_LIST, index=0)
 
         st.subheader("3. Planning, Estimates & Roadmap")
@@ -1345,6 +1493,7 @@ elif page == "Create Issue / Request":
                     "blocked_by": blocked_by_input.strip(),
                     "sprint": sprint,
                     "epic": epic_val,
+                    "team": assigned_team,
                     "component": component,
                     "labels": parsed_labels,
                     "due_date": due_date_str,
@@ -1426,14 +1575,16 @@ elif page == "Ajwine Agile Board & Workflows":
             st.markdown("#### Quick Create Card")
             with st.form("quick_add_form", clear_on_submit=True):
                 q_summary = st.text_input("Summary*", placeholder="e.g. Implement campaign attribution SQL")
-                q_col1, q_col2 = st.columns(2)
+                q_col1, q_col2, q_col3 = st.columns(3)
                 with q_col1:
                     q_type = st.selectbox("Type", list(AJWINE_ISSUE_TYPES.keys()), index=0)
                     q_pri = st.selectbox("Priority", list(AJWINE_PRIORITIES.keys()), index=2)
                 with q_col2:
                     q_ass = st.selectbox("Assignee", ["Unassigned"] + user_names)
                     q_pts = st.selectbox("Points", [1, 2, 3, 5, 8], index=1)
-                q_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=0)
+                with q_col3:
+                    q_team = st.selectbox("Team", TEAMS_LIST, index=0)
+                    q_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=0)
                 if st.form_submit_button("Create Card", use_container_width=True):
                     if q_summary.strip():
                         q_id = generate_short_id(prefix="EI")
@@ -1458,6 +1609,7 @@ elif page == "Ajwine Agile Board & Workflows":
                             "blocked_by": "",
                             "sprint": q_sprint,
                             "epic": DEFAULT_EPICS[0],
+                            "team": q_team,
                             "component": "General",
                             "labels": [],
                             "due_date": "",
@@ -1477,6 +1629,7 @@ elif page == "Ajwine Agile Board & Workflows":
         "Interactive Kanban Board",
         "Backlog & Planning",
         "Epics & Milestone Roadmap",
+        "Team Performance & Reports",
         "Agile Velocity & Workload",
         "Standup & Release Notes",
         "Workflow Engine"
@@ -1502,19 +1655,21 @@ elif page == "Ajwine Agile Board & Workflows":
     # --- SUB-VIEW 1: INTERACTIVE KANBAN BOARD ---
     if active_sub == "Interactive Kanban Board":
         # Agile Header & Filters Bar
-        f_col1, f_col2, f_col3, f_col4, f_col5, f_col6 = st.columns([1.6, 1.1, 1.1, 1.1, 1.1, 1.0])
+        f_col1, f_col2, f_col3, f_col4, f_col5, f_col6, f_col7 = st.columns([1.5, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8])
         with f_col1:
-            board_search = st.text_input("Search Board (Key, Summary, Assignee, Priority, Epic, Tag...)", placeholder="Type e.g. EI-3615, Nikhil, Critical, Bug, SQL...", key="k_search").strip()
+            board_search = st.text_input("Search Board", placeholder="Key, Summary, Assignee, Team...", key="k_search").strip()
         with f_col2:
-            sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint")
+            team_filter = st.selectbox("Team", ["All Teams"] + TEAMS_LIST, index=0, key="k_team")
         with f_col3:
-            type_filter = st.selectbox("Type", ["All Types"] + list(AJWINE_ISSUE_TYPES.keys()), index=0, key="k_type")
+            sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint")
         with f_col4:
-            assignee_filter = st.selectbox("Assignee", ["All Assignees", "Unassigned"] + user_names, index=0, key="k_assignee")
+            type_filter = st.selectbox("Type", ["All Types"] + list(AJWINE_ISSUE_TYPES.keys()), index=0, key="k_type")
         with f_col5:
-            view_swimlane = st.selectbox("Group By (Swimlanes)", ["None (Columns)", "By Assignee", "By Priority", "By Component"], index=0, key="k_swim")
+            assignee_filter = st.selectbox("Assignee", ["All Assignees", "Unassigned"] + user_names, index=0, key="k_assignee")
         with f_col6:
-            my_issues_only = st.checkbox("My Issues Only", value=False, key="k_my_only")
+            view_swimlane = st.selectbox("Group By", ["None (Columns)", "By Team", "By Assignee", "By Priority", "By Component"], index=0, key="k_swim")
+        with f_col7:
+            my_issues_only = st.checkbox("My Issues", value=False, key="k_my_only")
 
         # Quick Filter Chips for Board
         st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 2px 0 4px 0;'>Quick Card Filters:</p>", unsafe_allow_html=True)
@@ -1545,6 +1700,7 @@ elif page == "Ajwine Agile Board & Workflows":
             sprint_filter=sprint_filter,
             type_filter=type_filter,
             assignee_filter=assignee_filter,
+            team_filter=team_filter,
             my_issues_only=my_issues_only,
             current_user_name=current_logged
         )
@@ -1810,6 +1966,13 @@ elif page == "Ajwine Agile Board & Workflows":
         # Render based on Swimlane Selection
         if view_swimlane == "None (Columns)":
             render_board_columns(filtered_tickets, prefix_key="std")
+        elif view_swimlane == "By Team":
+            distinct_teams = sorted(list(set(t.get('team', 'Technology & Engineering Team') for t in filtered_tickets)))
+            for tm in distinct_teams:
+                group_items = [t for t in filtered_tickets if t.get('team') == tm]
+                if group_items:
+                    st.markdown(f"<div class='swimlane-header'>Team: {tm} ({len(group_items)} issues)</div>", unsafe_allow_html=True)
+                    render_board_columns(group_items, prefix_key=f"tm_{tm.replace(' ', '_')}")
         elif view_swimlane == "By Assignee":
             distinct_assignees = sorted(list(set(t.get('assigned_to', 'Unassigned') for t in filtered_tickets)))
             for ass in distinct_assignees:
@@ -1915,7 +2078,127 @@ elif page == "Ajwine Agile Board & Workflows":
                         for et in epic_tickets:
                             st.markdown(f"- **[{et['id']}]** `{et.get('status')}` — {et.get('summary')} *(Assignee: {et.get('assigned_to')} | {et.get('story_points')} pts)*")
 
-    # --- SUB-VIEW 4: AGILE VELOCITY & METRICS ---
+    # --- SUB-VIEW 4: TEAM PERFORMANCE & REPORTS ---
+    elif active_sub == "Team Performance & Reports":
+        st.subheader("Team Performance, Velocity & Cross-Team Analytics")
+        st.caption("Cross-functional team reporting, story point burnup, workload distribution, and resolution performance.")
+        
+        rep_team_col1, rep_team_col2 = st.columns([2.5, 1.5])
+        with rep_team_col1:
+            sel_report_team = st.selectbox("Filter by Team", ["All Teams"] + TEAMS_LIST, index=0, key="sel_rep_team")
+        with rep_team_col2:
+            st.write("")
+            st.caption(f"Total Registered Issues: **{len(tickets)}**")
+            
+        target_rep_tickets = tickets if sel_report_team == "All Teams" else [t for t in tickets if t.get('team') == sel_report_team]
+        
+        # Team Metrics Cards
+        tot_pts = sum(int(t.get('story_points', 2)) for t in target_rep_tickets)
+        done_pts = sum(int(t.get('story_points', 2)) for t in target_rep_tickets if t.get('status') == 'Done')
+        wip_pts = sum(int(t.get('story_points', 2)) for t in target_rep_tickets if t.get('status') == 'In Progress')
+        blocked_cnt = sum(1 for t in target_rep_tickets if t.get('status') == 'Blocked' or t.get('blocked_by'))
+        velocity_pct = int(done_pts / tot_pts * 100) if tot_pts > 0 else 0
+        
+        m_r1, m_r2, m_r3, m_r4, m_r5 = st.columns(5)
+        m_r1.metric("Total Team Issues", len(target_rep_tickets))
+        m_r2.metric("Committed Points", f"{tot_pts} pts")
+        m_r3.metric("Delivered Points", f"{done_pts} pts")
+        m_r4.metric("Active In-Flight", f"{wip_pts} pts")
+        m_r5.metric("Team Velocity", f"{velocity_pct}%")
+        
+        st.divider()
+        
+        # Section 1: Team Delivery & Velocity Comparison
+        st.markdown("#### 1. Cross-Team Delivery & Velocity Matrix")
+        team_summary_data = []
+        for tm in TEAMS_LIST:
+            tm_issues = [t for t in tickets if t.get('team') == tm]
+            tm_tot = sum(int(t.get('story_points', 2)) for t in tm_issues)
+            tm_done = sum(int(t.get('story_points', 2)) for t in tm_issues if t.get('status') == 'Done')
+            tm_wip = sum(int(t.get('story_points', 2)) for t in tm_issues if t.get('status') == 'In Progress')
+            tm_todo = sum(int(t.get('story_points', 2)) for t in tm_issues if t.get('status') in ['To Do', 'Backlog'])
+            tm_blk = sum(1 for t in tm_issues if t.get('status') == 'Blocked' or t.get('blocked_by'))
+            rate = int(tm_done / tm_tot * 100) if tm_tot > 0 else 0
+            team_summary_data.append({
+                "Team": tm,
+                "Total Issues": len(tm_issues),
+                "Total Points": tm_tot,
+                "Delivered Points": tm_done,
+                "In Progress Points": tm_wip,
+                "Queue Points": tm_todo,
+                "Blocked Issues": tm_blk,
+                "Completion Rate": f"{rate}%"
+            })
+        df_team_summary = pd.DataFrame(team_summary_data)
+        st.dataframe(df_team_summary, use_container_width=True, hide_index=True)
+        
+        # Section 2: Workload & Member Allocation
+        st.markdown("#### 2. Team Workload & Member Allocation")
+        work_col1, work_col2 = st.columns(2)
+        with work_col1:
+            st.caption("Active Issues by Priority Level")
+            pri_dist = pd.DataFrame([
+                {"Priority": f"P{t.get('priority', 3)} - {t.get('priority_str', 'Medium')}", "Key": t['id']}
+                for t in target_rep_tickets if t.get('status') != 'Done'
+            ])
+            if not pri_dist.empty:
+                st.dataframe(pri_dist.groupby("Priority").count().reset_index().rename(columns={"Key": "Active Count"}), use_container_width=True, hide_index=True)
+            else:
+                st.info("No active pending issues.")
+        with work_col2:
+            st.caption("Workload by Team Member (Story Points)")
+            mem_dist = pd.DataFrame([
+                {"Assignee": t.get('assigned_to', 'Unassigned'), "Points": int(t.get('story_points', 2))}
+                for t in target_rep_tickets if t.get('status') != 'Done'
+            ])
+            if not mem_dist.empty:
+                st.dataframe(mem_dist.groupby("Assignee").sum().reset_index().sort_values(by="Points", ascending=False), use_container_width=True, hide_index=True)
+            else:
+                st.info("No assigned active points.")
+                
+        # Section 3: Executive Reporting & Export
+        st.markdown("#### 3. Executive Summary & Stakeholder Report Generator")
+        exec_md = f"""### Ei Workspace — Cross-Team Executive Report
+Generated on: {datetime.now().strftime("%Y-%m-%d %H:%M")}
+Filter Scope: {sel_report_team}
+
+#### Key Delivery Highlights:
+- **Total Portfolio Scope:** {tot_pts} Story Points across {len(target_rep_tickets)} issues.
+- **Delivered Output:** {done_pts} Story Points ({velocity_pct}% milestone completion).
+- **Active In Flight:** {wip_pts} Story Points currently under execution.
+- **Active Blockers:** {blocked_cnt} items requiring cross-team intervention.
+
+#### Team Performance Breakdown:
+"""
+        for row in team_summary_data:
+            exec_md += f"- **{row['Team']}:** {row['Delivered Points']}/{row['Total Points']} pts ({row['Completion Rate']}) | {row['Total Issues']} issues | Blocked: {row['Blocked Issues']}\n"
+
+        st.code(exec_md, language="markdown")
+        
+        # Download reports
+        r_d1, r_d2 = st.columns(2)
+        with r_d1:
+            csv_team = df_team_summary.to_csv(index=False).encode('utf-8')
+            st.download_button(
+                "Download Team Velocity CSV",
+                data=csv_team,
+                file_name=f"ei_team_performance_{datetime.now().strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+        with r_d2:
+            if target_rep_tickets:
+                df_all_t = pd.DataFrame(target_rep_tickets)
+                csv_all_t = df_all_t.to_csv(index=False).encode('utf-8')
+                st.download_button(
+                    "Download Complete Issues CSV",
+                    data=csv_all_t,
+                    file_name=f"ei_issues_export_{datetime.now().strftime('%Y%m%d')}.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+
+    # --- SUB-VIEW 5: AGILE VELOCITY & METRICS ---
     elif active_sub == "Agile Velocity & Workload":
         st.subheader("Agile Insights, Velocity & Workload")
         st.caption("Sprint burndown, issue distribution, story point allocation, and team velocity.")
