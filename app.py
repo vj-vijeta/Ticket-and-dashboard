@@ -678,58 +678,28 @@ def get_user_email_by_name(user_name, users_list):
     u = get_user_by_name(user_name, users_list)
     return u.get('email', '') if u else ''
 
-# --- THEME & UI ENGINE (LIGHT & DARK MODES) ---
-if 'theme_mode' not in st.session_state:
-    st.session_state.theme_mode = 'Light'
-
-# Sidebar Navigation & Theme Control
+# --- THEME & UI ENGINE (PROFESSIONAL LIGHT THEME) ---
+# Sidebar Brand Header
 with st.sidebar:
     st.markdown("<div style='font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px;'>Ei Workspace</div>", unsafe_allow_html=True)
     st.caption("Enterprise Workflow & Analytics")
-    
-    # Theme Mode Selector
-    theme_choice = st.radio(
-        "Appearance",
-        ["Light", "Dark"],
-        horizontal=True,
-        index=0 if st.session_state.theme_mode == "Light" else 1,
-        key="app_theme_toggle_radio"
-    )
-    if theme_choice != st.session_state.theme_mode:
-        st.session_state.theme_mode = theme_choice
-        st.rerun()
 
-is_dark = (st.session_state.theme_mode == "Dark")
+# Professional Light Theme Palette Variables
+bg_app = "#f8fafc"
+bg_card = "#ffffff"
+bg_sidebar = "#ffffff"
+bg_subtle = "#f1f5f9"
+text_main = "#0f172a"
+text_muted = "#64748b"
+border_col = "#e2e8f0"
+brand_col = "#7B113A"
+accent_hover = "#550B27"
+badge_bg = "#f1f5f9"
+card_shadow = "0 1px 3px rgba(0,0,0,0.05)"
 
-# Theme Palette Variables
-if is_dark:
-    bg_app = "#090d16"
-    bg_card = "#111827"
-    bg_sidebar = "#0d131f"
-    bg_subtle = "#1f293d"
-    text_main = "#f1f5f9"
-    text_muted = "#94a3b8"
-    border_col = "#1e293b"
-    brand_col = "#38bdf8"
-    accent_hover = "#0284c7"
-    badge_bg = "#1e293b"
-    card_shadow = "0 1px 3px rgba(0,0,0,0.4)"
-else:
-    bg_app = "#f8fafc"
-    bg_card = "#ffffff"
-    bg_sidebar = "#ffffff"
-    bg_subtle = "#f1f5f9"
-    text_main = "#0f172a"
-    text_muted = "#64748b"
-    border_col = "#e2e8f0"
-    brand_col = "#0284c7"
-    accent_hover = "#0369a1"
-    badge_bg = "#f1f5f9"
-    card_shadow = "0 1px 3px rgba(0,0,0,0.05)"
-
-# Inject Responsive Professional CSS (Light & Dark with Ei Maroon Header/Footer)
-alert_bg = "#1e293b" if is_dark else "#f0fdf4"
-alert_text = "#f8fafc" if is_dark else "#14532d"
+# Responsive Professional CSS Alerts (Ei Maroon Header/Footer)
+alert_bg = "#f0fdf4"
+alert_text = "#14532d"
 
 st.markdown(f"""
     <style>
@@ -796,7 +766,7 @@ st.markdown(f"""
             box-shadow: {card_shadow} !important;
         }}
         
-        /* Headings & Text Contrast in Dark Mode */
+        /* Headings & Text Contrast */
         h1, h2, h3, h4, h5, h6 {{
             color: {text_main} !important;
             letter-spacing: -0.015em;
@@ -856,7 +826,7 @@ st.markdown(f"""
             color: {text_main} !important;
         }}
         
-        /* BaseWeb Dropdown Menus (Ensure 100% Visibility in Dark Mode) */
+        /* BaseWeb Dropdown Menus */
         div[data-baseweb="popover"], 
         div[data-baseweb="menu"], 
         ul[role="listbox"],
@@ -1267,11 +1237,11 @@ if page == "App & Dashboard Directory":
             st.info("**Search Tips:**\n- Try searching by acronym (e.g., `ATS`, `CRM`, `LMS`).\n- Try broader terms (e.g., `School`, `Sales`, `Dashboard`, `Calendar`).\n- Clear category filter to search across all tool types.")
         else:
             cat_styles = {
-                "Application": ("rgba(59, 130, 246, 0.12)" if is_dark else "#dbeafe", "#60a5fa" if is_dark else "#1e40af", ""),
-                "Dashboard for School": ("rgba(34, 197, 94, 0.12)" if is_dark else "#dcfce7", "#4ade80" if is_dark else "#166534", ""),
-                "Internal Dashboard": ("rgba(168, 85, 247, 0.12)" if is_dark else "#f3e8ff", "#c084fc" if is_dark else "#6b21a8", ""),
-                "Content & Campaign": ("rgba(234, 179, 8, 0.12)" if is_dark else "#fef3c7", "#facc15" if is_dark else "#92400e", ""),
-                "Other": ("rgba(148, 163, 184, 0.12)" if is_dark else "#f1f5f9", "#94a3b8" if is_dark else "#475569", "")
+                "Application": ("#dbeafe", "#1e40af", ""),
+                "Dashboard for School": ("#dcfce7", "#166534", ""),
+                "Internal Dashboard": ("#f3e8ff", "#6b21a8", ""),
+                "Content & Campaign": ("#fef3c7", "#92400e", ""),
+                "Other": ("#f1f5f9", "#475569", "")
             }
 
             cols = st.columns(2)
