@@ -181,6 +181,56 @@ RESOLUTION_OPTIONS = [
     "Won't Do"
 ]
 
+# --- STORY POINT CALCULATION GUIDE & CONSTANTS ---
+STORY_POINT_HELP_TEXT = (
+    "Story Point Calculation Guide (Fibonacci Scale):\n\n"
+    "Story points measure relative effort, technical complexity, and risk:\n"
+    "• 1 pt  (~1-2 hrs)  : Minor task, simple text change, typo fix, or configuration update\n"
+    "• 2 pts (~2-4 hrs)  : Small, well-understood routine task, minor component update\n"
+    "• 3 pts (~4-8 hrs)  : Medium task (~1 full day), standard feature, normal test coverage\n"
+    "• 5 pts (~2-3 days) : Large task, multiple components, external API/webhook integration\n"
+    "• 8 pts (~4-5 days) : Very large task (~1 sprint week), high complexity, dependencies\n"
+    "• 13 pts (~2+ weeks): Epic scale; must be broken down into subtasks before sprint\n\n"
+    "Calculation Rule: Estimated Work Hours ≈ Story Points × 2\n"
+    "Scoring: Effort (1-3) + Complexity (1-3) + Risk/Uncertainty (1-3) -> map sum to nearest Fibonacci number."
+)
+
+def render_story_point_help_box(title="Story Point Calculation & Estimation Guide", expanded=False):
+    """Renders a structured, easy-to-read reference box explaining Story Point calculation."""
+    with st.expander(title, expanded=expanded):
+        st.markdown("""
+        **How Story Points are Calculated (Fibonacci Scale):**
+
+        Story points represent the relative amount of effort required to deliver a ticket. They combine three factors:
+        1. **Volume of Work / Effort:** How much manual work needs to be produced?
+        2. **Technical Complexity:** How intricate is the logic, data flow, or architecture?
+        3. **Risk & Uncertainty:** Are the requirements fully clear, or are there unknowns and external dependencies?
+
+        ---
+        ##### Fibonacci Scale Reference Table
+
+        | Story Points | Typical Duration | Complexity Level | Real-World Examples |
+        | :---: | :--- | :--- | :--- |
+        | **1 pt** | **1 - 2 hours** | Very Low | Copy/text change, minor styling tweak, config flag toggle, typo fix. |
+        | **2 pts** | **2 - 4 hours** | Low | Straightforward component update, routine database index, known minor fix. |
+        | **3 pts** | **4 - 8 hours** *(1 day)* | Medium | Standard feature, new dashboard chart, query optimization, standard unit test. |
+        | **5 pts** | **2 - 3 days** | High | Multi-component logic, external API/webhook integration, non-trivial schema change. |
+        | **8 pts** | **4 - 5 days** *(1 week)* | Very High | Architectural change, complex multi-team workflow, high uncertainty. |
+        | **13 pts** | **2+ weeks** *(Epic)* | Critical | Exceeds single-sprint threshold. **Must be decomposed into smaller stories.** |
+
+        ---
+        ##### Calculation Formulas & Rules of Thumb
+
+        - **Hours Calculation Rule:** `Estimated Work Hours = Story Points × 2` (standard focused work baseline).
+        - **Effort Score Matrix:** Rate each dimension from 1 (Low) to 3 (High):
+          $$\\text{Score} = \\text{Effort (1-3)} + \\text{Complexity (1-3)} + \\text{Uncertainty (1-3)}$$
+          - Score **3**: **1 pt**
+          - Score **4**: **2 pts**
+          - Score **5 - 6**: **3 pts**
+          - Score **7 - 8**: **5 pts**
+          - Score **9**: **8 pts**
+        """)
+
 # --- DATABASE ENGINE (MONGODB PRIMARY) ---
 @st.cache_resource
 def get_mongo_client():
@@ -1275,20 +1325,21 @@ if 'user_auth' not in st.session_state:
 
 NAV_APPS = "Apps & Guides"
 NAV_CREATE = "Create Issue / Request"
-NAV_AJWINE = "Ajwine Agile Board & Workflows"
-NAV_PORTAL = "User Portal"
-NAV_ADMIN = "Admin Portal"
+NAV_AJWINE = "Ajwine"
 
-MAIN_NAV_OPTIONS = [NAV_APPS, NAV_CREATE, NAV_AJWINE, NAV_PORTAL, NAV_ADMIN]
+MAIN_NAV_OPTIONS = [NAV_APPS, NAV_CREATE, NAV_AJWINE]
 
 # Short labels keep the top navigation on a single clean row (full names stay as page titles)
 NAV_LABELS = {
     NAV_APPS: "Apps & Guides",
     NAV_CREATE: "Create Request",
-    NAV_AJWINE: "Ajwine Board",
-    NAV_PORTAL: "User Portal",
-    NAV_ADMIN: "Admin Portal",
+    NAV_AJWINE: "Ajwine",
 }
+
+AJWINE_MOD_BOARD = "Agile Board & Workflows"
+AJWINE_MOD_PORTAL = "User Portal"
+AJWINE_MOD_ADMIN = "Admin Portal"
+AJWINE_MODULES = [AJWINE_MOD_BOARD, AJWINE_MOD_PORTAL, AJWINE_MOD_ADMIN]
 
 APPS_VIEW_BROWSE = "Browse Tools"
 APPS_VIEW_GUIDES = "How to Use"
@@ -1298,37 +1349,50 @@ if "nav_page" not in st.session_state or st.session_state.nav_page not in MAIN_N
     st.session_state.nav_page = NAV_APPS
 if "apps_view" not in st.session_state or st.session_state.apps_view not in APPS_VIEWS:
     st.session_state.apps_view = APPS_VIEW_BROWSE
+if "ajwine_module" not in st.session_state or st.session_state.ajwine_module not in AJWINE_MODULES:
+    st.session_state.ajwine_module = AJWINE_MOD_BOARD
 
 # --- ROUTING & QUERY PARAMETER SYNC ---
 PAGE_SLUG_MAP = {
     "apps": NAV_APPS,
     "create": NAV_CREATE,
     "ajwine": NAV_AJWINE,
-    "portal": NAV_PORTAL,
-    "admin": NAV_ADMIN,
 }
 REVERSE_SLUG_MAP = {v: k for k, v in PAGE_SLUG_MAP.items()}
-# Old bookmarks keep working after the Directory + How to Use merge
-LEGACY_SLUGS = {"directory": (NAV_APPS, APPS_VIEW_BROWSE), "manual": (NAV_APPS, APPS_VIEW_GUIDES)}
+# Old bookmarks keep working seamlessly by mapping into their integrated location
+LEGACY_SLUGS = {
+    "directory": (NAV_APPS, APPS_VIEW_BROWSE, None),
+    "manual": (NAV_APPS, APPS_VIEW_GUIDES, None),
+    "board": (NAV_AJWINE, None, AJWINE_MOD_BOARD),
+    "portal": (NAV_AJWINE, None, AJWINE_MOD_PORTAL),
+    "admin": (NAV_AJWINE, None, AJWINE_MOD_ADMIN),
+}
 
 
-def go_to(page_name, apps_view=None):
+def go_to(page_name, apps_view=None, ajwine_module=None):
     """Single entry point for navigation so the page state and the URL never drift apart."""
     st.session_state.nav_page = page_name
     if apps_view in APPS_VIEWS:
         st.session_state.apps_view = apps_view
+    if ajwine_module in AJWINE_MODULES:
+        st.session_state.ajwine_module = ajwine_module
     st.query_params["page"] = REVERSE_SLUG_MAP.get(page_name, "apps")
     st.rerun()
 
 
-# Honour a deep link such as ?page=ajwine once, on first load of the session
+# Honour a deep link such as ?page=ajwine or ?page=portal once, on first load of the session
 if not st.session_state.get("_deep_link_applied"):
     st.session_state._deep_link_applied = True
     qp = str(st.query_params.get("page", "")).lower()
     if qp in PAGE_SLUG_MAP:
         st.session_state.nav_page = PAGE_SLUG_MAP[qp]
     elif qp in LEGACY_SLUGS:
-        st.session_state.nav_page, st.session_state.apps_view = LEGACY_SLUGS[qp]
+        t_page, t_app_v, t_aj_m = LEGACY_SLUGS[qp]
+        st.session_state.nav_page = t_page
+        if t_app_v:
+            st.session_state.apps_view = t_app_v
+        if t_aj_m:
+            st.session_state.ajwine_module = t_aj_m
 st.query_params["page"] = REVERSE_SLUG_MAP.get(st.session_state.nav_page, "apps")
 
 # --- LOGIN (ONE SCREEN, SHARED BY USER PORTAL, ADMIN PORTAL AND AJWINE) ---
@@ -1342,10 +1406,10 @@ def _end_session():
     st.session_state.admin_auth = False
 
 
-def render_portal_login(destination="Ei Workspace"):
+def render_portal_login(destination="Ajwine"):
     """
-    Unified Sign-In for Ei Workspace.
-    Shared across Ajwine Agile Board & Workflows, User Portal, and Admin Portal.
+    Unified Sign-In for Ajwine.
+    Shared across Agile Board, User Portal, and Admin Portal.
     Allows signing in with Admin ID, Work Email, or User ID.
     """
     users = load_data(USERS_JSON)
@@ -1356,17 +1420,17 @@ def render_portal_login(destination="Ei Workspace"):
         st.markdown("""
         <div style="text-align: center; padding: 8px 0 16px 0;">
             <div style="width: 58px; height: 58px; margin: 0 auto 12px auto; border-radius: 14px; background: linear-gradient(135deg, #9f1d21 0%, #c2410c 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(159, 29, 33, 0.30);">
-                <span style="color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: -0.05em;">Ei</span>
+                <span style="color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: -0.05em;">Aj</span>
             </div>
-            <div style="font-size: 1.5rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em;">Sign in to Ei Workspace</div>
-            <div style="font-size: 0.9rem; color: #64748b; margin-top: 4px;">Unified access for Ajwine Board, User Portal, and Admin Portal</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em;">Sign in to Ajwine</div>
+            <div style="font-size: 0.9rem; color: #64748b; margin-top: 4px;">Unified access for Agile Board, User Portal, and Admin Management</div>
         </div>
         """, unsafe_allow_html=True)
 
         with st.form("ei_login_form", clear_on_submit=False):
             in_ident = st.text_input("User ID or Work Email", placeholder="e.g. admin or name@ei.study")
             in_pwd = st.text_input("Password", type="password", placeholder="Enter your password")
-            submitted = st.form_submit_button("Sign In to Workspace", type="primary", use_container_width=True)
+            submitted = st.form_submit_button("Sign In to Ajwine", type="primary", use_container_width=True)
 
         if submitted:
             ident_norm = in_ident.strip().lower()
@@ -1417,7 +1481,7 @@ def render_portal_login(destination="Ei Workspace"):
                 else:
                     st.error("Account not found. Please check your User ID or Work Email.")
 
-        st.caption("Use your User ID (e.g. `admin`), corporate email, and password. Administrators have full user management privileges.")
+        st.caption("Use your User ID (e.g. `admin`), corporate email, and password. Access unlocks Agile Board, personal User Portal, and Admin Management according to your account privileges.")
 
 
 # --- SIDEBAR ---
@@ -1449,8 +1513,8 @@ with st.sidebar:
             go_to(NAV_APPS)
     else:
         st.caption("You are browsing as a guest.")
-        if st.button("Sign In", type="primary", use_container_width=True, key="sb_signin_btn"):
-            go_to(NAV_PORTAL)
+        if st.button("Sign In to Ajwine", type="primary", use_container_width=True, key="sb_signin_btn"):
+            go_to(NAV_AJWINE)
 
     st.markdown("---")
     try:
@@ -1494,21 +1558,21 @@ with top_hdr_c2:
             st.markdown(f"Team: **{u_info.get('team', 'Not assigned')}**")
             st.markdown(f"Email: `{u_info.get('email', '')}`")
             st.divider()
+            if st.button("Open Agile Board", use_container_width=True, key="hdr_profile_board"):
+                go_to(NAV_AJWINE, ajwine_module=AJWINE_MOD_BOARD)
             if st.button("Open My User Portal", use_container_width=True, key="hdr_profile_portal"):
-                go_to(NAV_PORTAL)
-            if st.button("Open Ajwine Board", use_container_width=True, key="hdr_profile_ajwine"):
-                go_to(NAV_AJWINE)
+                go_to(NAV_AJWINE, ajwine_module=AJWINE_MOD_PORTAL)
             if st.session_state.admin_auth:
                 if st.button("Open Admin Portal (User Management)", use_container_width=True, key="hdr_profile_admin"):
-                    go_to(NAV_ADMIN)
+                    go_to(NAV_AJWINE, ajwine_module=AJWINE_MOD_ADMIN)
             if st.button("Sign Out", use_container_width=True, key="hdr_profile_signout"):
                 _end_session()
                 go_to(NAV_APPS)
     else:
-        if st.button("Sign In", type="primary", use_container_width=True, key="hdr_signin_btn"):
-            go_to(NAV_PORTAL)
+        if st.button("Sign In to Ajwine", type="primary", use_container_width=True, key="hdr_signin_btn"):
+            go_to(NAV_AJWINE)
 
-# Primary navigation (same five destinations as the sidebar)
+# Primary navigation (same destinations as the sidebar)
 nav_tab_cols = st.columns(len(MAIN_NAV_OPTIONS))
 for h_idx, h_opt in enumerate(MAIN_NAV_OPTIONS):
     is_h_active = (st.session_state.nav_page == h_opt)
@@ -1836,23 +1900,36 @@ elif page == NAV_APPS and apps_view == APPS_VIEW_GUIDES:
 
         with f_sec1:
             with st.container(border=True):
-                st.markdown("#### 1. Navigation")
+                st.markdown("#### 1. Unified Navigation")
                 st.markdown("""
-                The top bar and the sidebar always show the same five destinations. Use whichever is closer:
-                - **Apps & Guides**: Browse, search and launch every live tool. Switch to the **How to Use** tab for step-by-step manuals.
+                The workspace header and sidebar feature three streamlined destinations:
+                - **Apps & Guides**: Browse, search and launch live tools. Switch to the **How to Use** tab for step-by-step operating manuals.
                 - **Create Request**: Submit new user stories, bug reports, marketing campaigns, or analytics requests.
-                - **Ajwine Board**: Full agile suite (Kanban, backlog, roadmaps, and delivery metrics). Sign-in required.
-                - **User Portal**: Personal workspace for team members (my tasks, timesheets, email credentials).
-                - **Admin Portal**: Governance, user management, and platform analytics. Administrators only.
+                - **Ajwine**: Unified workspace containing **Agile Board & Workflows**, **User Portal**, and **Admin Portal** under one single sign-in.
 
-                Your profile menu (top right) shows your department and team, and holds **Sign Out**.
+                Your profile menu (top right) displays your role, team, and quick navigation links.
                 """)
 
             with st.container(border=True):
-                st.markdown("#### 2. Ajwine Agile Suite Views")
+                st.markdown("#### 2. Story Point Calculation & Fibonacci Scale")
+                st.markdown("""
+                Story points estimate the relative effort, complexity, and risk of a task:
+                - **1 pt (~1-2 hrs)**: Minor typo, quick styling tweak, configuration flag update.
+                - **2 pts (~2-4 hrs)**: Small, well-understood routine task, minor component update.
+                - **3 pts (~4-8 hrs / 1 day)**: Medium task, standard feature or bug fix with normal tests.
+                - **5 pts (~2-3 days)**: Large task, multiple components, API/webhook integration.
+                - **8 pts (~4-5 days / 1 sprint week)**: Very large task, high complexity or architectural risk.
+                - **13 pts (~2+ weeks)**: Epic scale; must be broken down into subtasks before sprint.
+
+                **Calculation Rule:** `Estimated Work Hours ≈ Story Points × 2`
+                **Scoring Formula:** `Effort (1-3) + Complexity (1-3) + Uncertainty/Risk (1-3)` mapped to the Fibonacci scale.
+                """)
+
+            with st.container(border=True):
+                st.markdown("#### 3. Ajwine Agile Suite Views")
                 st.markdown("""
                 - **Interactive Kanban Board**: Visual 5-column delivery pipeline (`Backlog`, `To Do`, `In Progress`, `In Review`, `Done`).
-                - **Backlog & Planning**: Groom stories, assign story points (1, 2, 3, 5, 8), and plan upcoming sprints.
+                - **Backlog & Planning**: Groom stories, assign story points, and plan upcoming sprints.
                 - **Epics & Milestone Roadmap**: Track high-level strategic initiatives (e.g. ASSET Talent Search 2026 Scale).
                 - **Team Performance & Reports**: Cross-team delivery matrix across all 6 functional teams, tracking SLA compliance and capacity.
                 - **Agile Velocity & Workload**: Visual charts for story point burnup, issue distribution, and member allocation.
@@ -1935,11 +2012,12 @@ elif page == "Create Issue / Request":
             component = st.selectbox("Component / Module", COMPONENTS_LIST, index=0)
 
         st.subheader("3. Planning, Estimates & Roadmap")
+        render_story_point_help_box("How are Story Points calculated? (Fibonacci Guide & Reference)", expanded=False)
         col_est1, col_est2, col_est3, col_est4 = st.columns(4)
         with col_est1:
-            story_points = st.selectbox("Story Points (Effort)", [1, 2, 3, 5, 8, 13], index=1, help="Fibonacci estimation of complexity")
+            story_points = st.selectbox("Story Points (Effort)", [1, 2, 3, 5, 8, 13], index=1, help=STORY_POINT_HELP_TEXT)
         with col_est2:
-            estimated_hours = st.number_input("Estimated Hours", min_value=0.5, max_value=200.0, value=float(story_points * 2), step=0.5)
+            estimated_hours = st.number_input("Estimated Hours", min_value=0.5, max_value=200.0, value=float(story_points * 2), step=0.5, help="Baseline calculation: Estimated Hours = Story Points × 2")
         with col_est3:
             sprint = st.selectbox("Target Sprint / Milestone", DEFAULT_SPRINTS, index=0)
         with col_est4:
@@ -2073,20 +2151,11 @@ elif page == "Create Issue / Request":
                 st.error("Please fill in Reporter Name, Email, Summary, Requirements, and Description.")
 
 # ==========================================
-# PAGE 4: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
+# MODULE 1: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
 # ==========================================
-elif page == "Ajwine Agile Board & Workflows":
-    # Enforce Authentication to Access Ajwine Agile Board & Workflows
-    if not st.session_state.user_auth and not st.session_state.admin_auth:
-        render_portal_login("Ajwine Agile Board")
-        st.stop()
-        
+def render_ajwine_board(tickets, users, user_names):
     st.header("Ajwine Agile Board & Workflows")
     st.caption("Interactive Kanban workflow, sprint velocity, roadmap milestones, time logs, and standup reporting.")
-    
-    tickets = load_data(TICKET_JSON)
-    users = load_data(USERS_JSON)
-    user_names = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
     
     # TOP ACTION BAR: QUICK ADD ISSUE DIALOG
     tb_c1, tb_c2 = st.columns([3.5, 1])
@@ -2101,7 +2170,7 @@ elif page == "Ajwine Agile Board & Workflows":
                     q_pri = st.selectbox("Priority", list(AJWINE_PRIORITIES.keys()), index=2)
                 with q_col2:
                     q_ass = st.selectbox("Assignee", ["Unassigned"] + user_names)
-                    q_pts = st.selectbox("Points", [1, 2, 3, 5, 8], index=1)
+                    q_pts = st.selectbox("Points", [1, 2, 3, 5, 8, 13], index=1, help=STORY_POINT_HELP_TEXT)
                 with q_col3:
                     q_team = st.selectbox("Team", TEAMS_LIST, index=0)
                     q_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=0)
@@ -2590,6 +2659,7 @@ elif page == "Ajwine Agile Board & Workflows":
             
             st.divider()
             st.markdown("#### Quick Sprint Planner & Issue Estimator")
+            render_story_point_help_box("Story Point Calculation & Estimation Reference", expanded=False)
             b_sel_id = st.selectbox("Select Issue to Plan / Estimate", [t['id'] for t in backlog_items], key="plan_sel")
             target_t = next(t for t in tickets if t['id'] == b_sel_id)
             
@@ -2597,9 +2667,9 @@ elif page == "Ajwine Agile Board & Workflows":
             with col_pl1:
                 new_sp = st.selectbox("Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(target_t.get('sprint', 'Backlog')) if target_t.get('sprint') in DEFAULT_SPRINTS else 0)
             with col_pl2:
-                new_pts = st.selectbox("Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(int(target_t.get('story_points', 2))) if str(target_t.get('story_points', 2)).isdigit() and int(target_t.get('story_points', 2)) in [1, 2, 3, 5, 8, 13] else 1)
+                new_pts = st.selectbox("Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(int(target_t.get('story_points', 2))) if str(target_t.get('story_points', 2)).isdigit() and int(target_t.get('story_points', 2)) in [1, 2, 3, 5, 8, 13] else 1, help=STORY_POINT_HELP_TEXT)
             with col_pl3:
-                new_eh = st.number_input("Est. Hours", min_value=0.5, max_value=200.0, value=float(target_t.get('estimated_hours', 4.0)), step=0.5)
+                new_eh = st.number_input("Est. Hours", min_value=0.5, max_value=200.0, value=float(target_t.get('estimated_hours', 4.0)), step=0.5, help="Baseline: Estimated Hours = Story Points × 2")
             with col_pl4:
                 new_ass = st.selectbox("Assignee", ["Unassigned"] + user_names, index=(["Unassigned"] + user_names).index(target_t.get('assigned_to')) if target_t.get('assigned_to') in (["Unassigned"] + user_names) else 0)
             with col_pl5:
@@ -2774,6 +2844,7 @@ Filter Scope: {sel_report_team}
     elif active_sub == "Agile Velocity & Workload":
         st.subheader("Agile Insights, Velocity & Workload")
         st.caption("Sprint burndown, issue distribution, story point allocation, and team velocity.")
+        render_story_point_help_box("How Story Points Drive Velocity & Workload (Fibonacci Reference)", expanded=False)
         
         if tickets:
             df_all = pd.DataFrame([
@@ -2905,13 +2976,12 @@ Filter Scope: {sel_report_team}
         st.dataframe(wf_rules, use_container_width=True, hide_index=True)
 
 # ==========================================
-# PAGE 4: USER PORTAL (AJWINE INTEGRATED)
+# MODULE 2: USER PORTAL (AJWINE INTEGRATED)
 # ==========================================
-elif page == "User Portal":
-    users = load_data(USERS_JSON)
-    
+def render_user_portal(tickets, users):
     if not st.session_state.user_auth:
-        render_portal_login("User Portal")
+        st.info("Please sign into Ajwine to view your personal portal.")
+        return
     else:
         current_user = st.session_state.user_auth
         matched = next((u for u in users if u.get('id') == current_user.get('id') or u.get('name') == current_user.get('name')), current_user)
@@ -2928,9 +2998,9 @@ elif page == "User Portal":
             auth_badge = "Email Sender Configured" if user_email_pwd else "Using System Sender (Add Email Pwd in Profile)"
             st.caption(f"{current_user.get('role', 'Team Member')}  |  {current_user.get('department', 'General')}  |  {current_user.get('team', 'No team assigned')}  |  {auth_badge}")
         with c_head2:
-            if st.button("Sign Out", use_container_width=True, key="portal_signout_btn"):
-                _end_session()
-                go_to(NAV_APPS)
+            if st.button("Switch to Agile Board", use_container_width=True, key="portal_to_board_btn"):
+                st.session_state.ajwine_module = AJWINE_MOD_BOARD
+                st.rerun()
 
         tickets = load_data(TICKET_JSON)
         
@@ -3254,28 +3324,26 @@ elif page == "User Portal":
                 st.info("No tickets logged in the workspace.")
 
 # ==========================================
-# PAGE 5: ADMIN PORTAL (WITH USER MANAGEMENT & NOTIFICATION CONTROLS)
+# MODULE 3: ADMIN PORTAL (WITH USER MANAGEMENT & NOTIFICATION CONTROLS)
 # ==========================================
-else:
+def render_admin_portal(tickets, users, user_names):
     if not st.session_state.admin_auth:
-        if st.session_state.user_auth:
-            u_info = st.session_state.user_auth if isinstance(st.session_state.user_auth, dict) else {}
-            u_name = u_info.get('name', 'Current User')
-            u_role = u_info.get('role', 'Team Member')
-            st.warning(
-                f"Administrator Access Required. You are currently signed in as {u_name} ({u_role}). "
-                "User creation and governance require an Administrator account (such as Admin ID: admin)."
-            )
-            col_admin_a, col_admin_b = st.columns([1, 1])
-            with col_admin_a:
-                if st.button("Continue in User Portal", type="primary", use_container_width=True, key="admin_denied_to_portal"):
-                    go_to(NAV_PORTAL)
-            with col_admin_b:
-                if st.button("Sign in with Admin ID", type="secondary", use_container_width=True, key="admin_denied_relogin"):
-                    _end_session()
-                    st.rerun()
-        else:
-            render_portal_login("Admin Portal")
+        u_info = st.session_state.user_auth if isinstance(st.session_state.user_auth, dict) else {}
+        u_name = u_info.get('name', 'Current User')
+        u_role = u_info.get('role', 'Team Member')
+        st.warning(
+            f"Administrator Access Required. You are currently signed into Ajwine as {u_name} ({u_role}). "
+            "User creation and governance require an Administrator account (such as Admin ID: admin)."
+        )
+        col_admin_a, col_admin_b = st.columns([1, 1])
+        with col_admin_a:
+            if st.button("Continue in Agile Board", type="primary", use_container_width=True, key="admin_denied_to_board"):
+                st.session_state.ajwine_module = AJWINE_MOD_BOARD
+                st.rerun()
+        with col_admin_b:
+            if st.button("Sign in with Admin ID", type="secondary", use_container_width=True, key="admin_denied_relogin"):
+                _end_session()
+                st.rerun()
     else:
         tab_tickets, tab_leader, tab_users, tab_port = st.tabs([
             "Manage Issues & Triage", "Leaderboard & Workload", "User Management", "Manage Directory"
@@ -3371,7 +3439,7 @@ else:
                         new_assigned = st.selectbox("Assignee", user_list, index=assign_idx)
                     with col_u4:
                         curr_sp = current_t.get('story_points', 2)
-                        new_sp_val = st.selectbox("Story Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(curr_sp) if curr_sp in [1, 2, 3, 5, 8, 13] else 1)
+                        new_sp_val = st.selectbox("Story Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(curr_sp) if curr_sp in [1, 2, 3, 5, 8, 13] else 1, help=STORY_POINT_HELP_TEXT)
                         
                     col_r1, col_r2, col_r3 = st.columns(3)
                     with col_r1:
@@ -3772,3 +3840,70 @@ else:
                                     save_data(directory, DIRECTORY_JSON)
                                 st.success(f"Deleted '{selected_app}' from the directory.")
                                 st.rerun()
+
+# ==========================================
+# PAGE 3: AJWINE WORKSPACE (AGILE BOARD, USER PORTAL & ADMIN PORTAL INTEGRATED)
+# ==========================================
+if page == NAV_AJWINE:
+    if not st.session_state.user_auth and not st.session_state.admin_auth:
+        render_portal_login("Ajwine")
+        st.stop()
+
+    current_u = st.session_state.user_auth or {}
+    cur_name = current_u.get('name', 'User')
+    cur_role = current_u.get('role', 'Team Member')
+    cur_dept = current_u.get('department', 'General')
+    auth_pill = "Administrator" if st.session_state.admin_auth else cur_role
+
+    st.markdown(f"""
+    <div style="background: linear-gradient(135deg, #ffffff 0%, #fff7f7 100%); border: 1px solid #fee2e2; border-left: 4px solid #9f1d21; border-radius: 8px; padding: 12px 18px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: #1e293b; letter-spacing: -0.01em;">Ajwine Workspace</div>
+            <div style="font-size: 0.82rem; color: #64748b;">Unified workspace for Agile delivery, personal workspace, and team governance</div>
+        </div>
+        <div style="font-size: 0.82rem; color: #475569; background: #ffffff; padding: 5px 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
+            Signed in as <strong style="color: #9f1d21;">{cur_name}</strong> ({auth_pill}) &bull; <span style="color: #64748b;">{cur_dept}</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Integrated 3-Module Navigation tabs inside Ajwine
+    aj_mod_cols = st.columns([1.6, 1.3, 1.3, 1.8])
+    with aj_mod_cols[0]:
+        is_mod_b = (st.session_state.ajwine_module == AJWINE_MOD_BOARD)
+        if st.button("Agile Board & Workflows", key="ajmod_btn_board", type="primary" if is_mod_b else "secondary", use_container_width=True):
+            if not is_mod_b:
+                st.session_state.ajwine_module = AJWINE_MOD_BOARD
+                st.rerun()
+    with aj_mod_cols[1]:
+        is_mod_p = (st.session_state.ajwine_module == AJWINE_MOD_PORTAL)
+        if st.button("My User Portal", key="ajmod_btn_portal", type="primary" if is_mod_p else "secondary", use_container_width=True):
+            if not is_mod_p:
+                st.session_state.ajwine_module = AJWINE_MOD_PORTAL
+                st.rerun()
+    with aj_mod_cols[2]:
+        is_mod_a = (st.session_state.ajwine_module == AJWINE_MOD_ADMIN)
+        if st.button("Admin Portal", key="ajmod_btn_admin", type="primary" if is_mod_a else "secondary", use_container_width=True):
+            if not is_mod_a:
+                st.session_state.ajwine_module = AJWINE_MOD_ADMIN
+                st.rerun()
+    with aj_mod_cols[3]:
+        if st.button("Sign Out from Ajwine", key="ajmod_btn_signout", type="secondary", use_container_width=True):
+            _end_session()
+            go_to(NAV_APPS)
+
+    st.markdown("<div style='height: 1px; background-color: #e2e8f0; margin: 8px 0 16px 0;'></div>", unsafe_allow_html=True)
+
+    tickets = load_data(TICKET_JSON)
+    users = load_data(USERS_JSON)
+    user_names = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
+
+    if st.session_state.ajwine_module == AJWINE_MOD_BOARD:
+        render_ajwine_board(tickets, users, user_names)
+    elif st.session_state.ajwine_module == AJWINE_MOD_PORTAL:
+        render_user_portal(tickets, users)
+    elif st.session_state.ajwine_module == AJWINE_MOD_ADMIN:
+        render_admin_portal(tickets, users, user_names)
+
+elif page not in MAIN_NAV_OPTIONS:
+    go_to(NAV_APPS)
