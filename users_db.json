@@ -3,9 +3,55 @@
         "id": "USR-1001",
         "name": "Vijeta",
         "email": "vijeta@ei.study",
-        "role": "Administrator & Lead",
+        "role": "Administrator",
+        "department": "Technology & Product Engineering",
+        "team": "Core Engineering & Platform Team",
         "portal_password": "user123",
         "email_password": "heJWieEXqymE",
+        "status": "Active"
+    },
+    {
+        "id": "USR-1002",
+        "name": "Arun Kumar",
+        "email": "arun.kumar@ei.study",
+        "role": "Administrator",
+        "department": "Executive Leadership & Administration",
+        "team": "Operations Leadership Team",
+        "portal_password": "admin123",
+        "email_password": "",
+        "status": "Active"
+    },
+    {
+        "id": "USR-1003",
+        "name": "Priya Sharma",
+        "email": "priya.sharma@ei.study",
+        "role": "Department Head",
+        "department": "Assessment, Research & Pedagogy",
+        "team": "ASSET Talent Search (ATS) Team",
+        "portal_password": "user123",
+        "email_password": "",
+        "status": "Active"
+    },
+    {
+        "id": "USR-1004",
+        "name": "Rohan Verma",
+        "email": "rohan.verma@ei.study",
+        "role": "Manager",
+        "department": "Growth, Marketing & Digital Campaigns",
+        "team": "Campaigns & Content Strategy Team",
+        "portal_password": "user123",
+        "email_password": "",
+        "status": "Active"
+    },
+    {
+        "id": "USR-1005",
+        "name": "Neha Patel",
+        "email": "neha.patel@ei.study",
+        "role": "Team Lead",
+        "department": "School Operations & Client Success",
+        "team": "School Relationship Management Team",
+        "portal_password": "user123",
+        "email_password": "",
         "status": "Active"
     }
 ]

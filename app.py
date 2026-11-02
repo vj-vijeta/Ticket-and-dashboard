@@ -33,19 +33,54 @@ except Exception:
     st.error("Secrets not found! Please configure your Streamlit Secrets in the Cloud Dashboard or .streamlit/secrets.toml.")
     st.stop()
 
-EI_MAROON = "#7B113A"
-EI_MAROON_LIGHT = "#901A3E"
-EI_MAROON_DARK = "#550B27"
+EI_MAROON = "#9f1d21"
+EI_MAROON_LIGHT = "#fdf2f2"
+EI_MAROON_DARK = "#7a1418"
 COLOR_BRAND = EI_MAROON
 
-TEAMS_LIST = [
-    "Technology & Engineering Team",
-    "ATS Team (Talent Search)",
-    "Skill Book & Analytics Team",
-    "Marketing & Campaigns Team",
-    "School Operations Team",
-    "Commercial & Partnerships Team"
+DEPARTMENTS_LIST = [
+    "Technology & Product Engineering",
+    "Assessment, Research & Pedagogy",
+    "Growth, Marketing & Digital Campaigns",
+    "School Operations & Client Success",
+    "Commercial, Partnerships & Sales",
+    "Executive Leadership & Administration"
 ]
+
+DEPARTMENT_TEAMS_MAP = {
+    "Technology & Product Engineering": [
+        "Core Engineering & Platform Team",
+        "Data Engineering & SQL Analytics Team",
+        "Frontend & UI/UX Design Team"
+    ],
+    "Assessment, Research & Pedagogy": [
+        "ASSET Talent Search (ATS) Team",
+        "Skill Book & Learning Analytics Team",
+        "Item Development & Psychometrics Team"
+    ],
+    "Growth, Marketing & Digital Campaigns": [
+        "Campaigns & Content Strategy Team",
+        "Digital Marketing & Broadcast Team",
+        "Creative Design & Media Team"
+    ],
+    "School Operations & Client Success": [
+        "School Relationship Management Team",
+        "Test Administration & Logistics Team",
+        "Customer Support & Resolution Team"
+    ],
+    "Commercial, Partnerships & Sales": [
+        "Institutional Partnerships Team",
+        "Enterprise Sales & Revenue Team",
+        "Account Strategy & Expansion Team"
+    ],
+    "Executive Leadership & Administration": [
+        "Operations Leadership Team",
+        "Finance & Resource Governance Team"
+    ]
+}
+
+# Aggregate list of all teams across departments
+TEAMS_LIST = [team for sublist in DEPARTMENT_TEAMS_MAP.values() for team in sublist]
 TICKET_JSON = "tickets_db.json"
 DIRECTORY_JSON = "directory_db.json"
 USERS_JSON = "users_db.json"
@@ -154,15 +189,61 @@ def get_mongo_client():
 def get_db():
     return get_mongo_client()[MONGO_DB_NAME]
 
-# --- DEFAULT SEED USERS ---
+# --- DEFAULT SEED USERS (MULTIPLE ADMINS & DEPARTMENTS) ---
 DEFAULT_USERS = [
     {
         "id": "USR-1001",
         "name": "Vijeta",
         "email": "vijeta@ei.study",
-        "role": "Administrator & Lead",
+        "role": "Administrator",
+        "department": "Technology & Product Engineering",
+        "team": "Core Engineering & Platform Team",
         "portal_password": "user123",
         "email_password": SENDER_PWD,
+        "status": "Active"
+    },
+    {
+        "id": "USR-1002",
+        "name": "Arun Kumar",
+        "email": "arun.kumar@ei.study",
+        "role": "Administrator",
+        "department": "Executive Leadership & Administration",
+        "team": "Operations Leadership Team",
+        "portal_password": "admin123",
+        "email_password": "",
+        "status": "Active"
+    },
+    {
+        "id": "USR-1003",
+        "name": "Priya Sharma",
+        "email": "priya.sharma@ei.study",
+        "role": "Department Head",
+        "department": "Assessment, Research & Pedagogy",
+        "team": "ASSET Talent Search (ATS) Team",
+        "portal_password": "user123",
+        "email_password": "",
+        "status": "Active"
+    },
+    {
+        "id": "USR-1004",
+        "name": "Rohan Verma",
+        "email": "rohan.verma@ei.study",
+        "role": "Manager",
+        "department": "Growth, Marketing & Digital Campaigns",
+        "team": "Campaigns & Content Strategy Team",
+        "portal_password": "user123",
+        "email_password": "",
+        "status": "Active"
+    },
+    {
+        "id": "USR-1005",
+        "name": "Neha Patel",
+        "email": "neha.patel@ei.study",
+        "role": "Team Lead",
+        "department": "School Operations & Client Success",
+        "team": "School Relationship Management Team",
+        "portal_password": "user123",
+        "email_password": "",
         "status": "Active"
     }
 ]
@@ -714,7 +795,7 @@ with st.sidebar:
     st.markdown("<div style='font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px;'>Ei Workspace</div>", unsafe_allow_html=True)
     st.caption("Enterprise Workflow & Analytics")
 
-# Professional Light Theme Palette Variables
+# Professional Light Theme Palette Variables (Ei Brand Maroon #9f1d21)
 bg_app = "#f8fafc"
 bg_card = "#ffffff"
 bg_sidebar = "#ffffff"
@@ -722,9 +803,9 @@ bg_subtle = "#f1f5f9"
 text_main = "#0f172a"
 text_muted = "#64748b"
 border_col = "#e2e8f0"
-brand_col = "#7B113A"
-accent_hover = "#550B27"
-badge_bg = "#f1f5f9"
+brand_col = "#9f1d21"
+accent_hover = "#7a1418"
+badge_bg = "#fdf2f2"
 card_shadow = "0 1px 3px rgba(0,0,0,0.05)"
 
 # Responsive Professional CSS Alerts (Ei Maroon Header/Footer)
@@ -746,7 +827,7 @@ st.markdown(f"""
             left: 0;
             width: 100%;
             height: 5px;
-            background-color: #7B113A !important; /* Ei Maroon */
+            background-color: #9f1d21 !important; /* Ei Maroon */
             z-index: 999999;
         }}
         
@@ -756,7 +837,7 @@ st.markdown(f"""
             bottom: 0;
             left: 0;
             width: 100%;
-            background-color: #7B113A !important; /* Ei Maroon */
+            background-color: #9f1d21 !important; /* Ei Maroon */
             color: #FFFFFF !important;
             text-align: center;
             padding: 8px 0;
@@ -764,7 +845,7 @@ st.markdown(f"""
             font-size: 13px;
             font-weight: 600;
             letter-spacing: 0.3px;
-            border-top: 1px solid #550B27;
+            border-top: 1px solid #7a1418;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.18);
         }}
         .ei-footer-banner strong, .ei-footer-banner span {{
@@ -825,7 +906,7 @@ st.markdown(f"""
         div[data-testid="stAlert"] {{
             background-color: {bg_card} !important;
             border: 1px solid {border_col} !important;
-            border-left: 4px solid #7B113A !important;
+            border-left: 4px solid #9f1d21 !important;
         }}
         div[data-testid="stAlert"] p, 
         div[data-testid="stAlert"] span, 
@@ -900,7 +981,32 @@ st.markdown(f"""
             color: {text_main} !important;
         }}
         
-        /* Buttons */
+        /* Native Streamlit Tabs Styled in #9f1d21 */
+        button[data-baseweb="tab"] {{
+            font-weight: 600 !important;
+            font-size: 0.92rem !important;
+            color: #64748b !important;
+            padding: 8px 18px !important;
+            border-radius: 6px 6px 0 0 !important;
+            transition: all 0.15s ease !important;
+        }}
+        button[data-baseweb="tab"]:hover {{
+            color: #9f1d21 !important;
+            background-color: #fdf2f2 !important;
+        }}
+        button[data-baseweb="tab"][aria-selected="true"] {{
+            color: #9f1d21 !important;
+            border-bottom: 3px solid #9f1d21 !important;
+            font-weight: 700 !important;
+        }}
+        div[data-baseweb="tab-highlight"] {{
+            background-color: #9f1d21 !important;
+        }}
+        div[data-baseweb="tab-border"] {{
+            background-color: #e2e8f0 !important;
+        }}
+        
+        /* Buttons & Tab Navigation Buttons */
         div.stButton > button {{
             border-radius: 6px !important;
             border: 1px solid {border_col} !important;
@@ -911,17 +1017,30 @@ st.markdown(f"""
             transition: all 0.15s ease-in-out !important;
         }}
         div.stButton > button:hover {{
-            border-color: #7B113A !important;
-            color: #7B113A !important;
+            border-color: #9f1d21 !important;
+            color: #9f1d21 !important;
+            background-color: #fdf2f2 !important;
         }}
         div.stButton > button[kind="primary"] {{
-            background-color: #7B113A !important;
+            background-color: #9f1d21 !important;
             color: #ffffff !important;
-            border-color: #7B113A !important;
+            border-color: #9f1d21 !important;
+            box-shadow: 0 1px 3px rgba(159, 29, 33, 0.25) !important;
         }}
         div.stButton > button[kind="primary"]:hover {{
-            background-color: #550B27 !important;
-            border-color: #550B27 !important;
+            background-color: #7a1418 !important;
+            border-color: #7a1418 !important;
+            color: #ffffff !important;
+        }}
+        div.stButton > button[kind="secondary"] {{
+            background-color: #ffffff !important;
+            color: #334155 !important;
+            border-color: #e2e8f0 !important;
+        }}
+        div.stButton > button[kind="secondary"]:hover {{
+            border-color: #9f1d21 !important;
+            color: #9f1d21 !important;
+            background-color: #fdf2f2 !important;
         }}
         
         /* Clean Custom Cards */
@@ -935,7 +1054,7 @@ st.markdown(f"""
             transition: border-color 0.15s ease;
         }}
         .ajwine-card:hover {{
-            border-color: #7B113A;
+            border-color: #9f1d21;
         }}
         
         /* Clean Minimalist Badges */
@@ -1002,7 +1121,7 @@ st.markdown(f"""
         
         .comment-bubble {{
             background-color: {bg_subtle};
-            border-left: 3px solid #7B113A;
+            border-left: 3px solid #9f1d21;
             padding: 8px 12px;
             border-radius: 4px;
             margin-bottom: 8px;
@@ -1012,7 +1131,7 @@ st.markdown(f"""
         
         .swimlane-header {{
             background-color: {bg_subtle};
-            border-left: 4px solid #7B113A;
+            border-left: 4px solid #9f1d21;
             padding: 8px 14px;
             border-radius: 4px;
             font-weight: 700;
@@ -1020,7 +1139,7 @@ st.markdown(f"""
             font-size: 0.98rem;
             color: {text_main};
             border: 1px solid {border_col};
-            border-left: 4px solid #7B113A;
+            border-left: 4px solid #9f1d21;
         }}
         
                 /* Segmented Navigation Control Bar (Linear / Jira style in Ei Maroon) */
@@ -1047,7 +1166,7 @@ st.markdown(f"""
             background-color: var(--bg-subtle, #f1f5f9) !important;
         }}
         div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {{
-            background-color: #7B113A !important; /* Ei Maroon */
+            background-color: #9f1d21 !important; /* Ei Maroon */
             color: #ffffff !important;
         }}
         div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p,
@@ -1116,10 +1235,173 @@ if "nav_page" not in st.session_state:
 if st.session_state.nav_page not in MAIN_NAV_OPTIONS:
     st.session_state.nav_page = "App & Dashboard Directory"
 
+# --- UNIFIED COMMON ENTERPRISE LOGIN COMPONENT ---
+def render_common_login(destination_name="Enterprise Area", require_admin=False):
+    """
+    Common Enterprise Login (SSO) shared across User Portal, Admin Portal,
+    and Ajwine Agile Board & Workflows. Supports department selection, user profiles,
+    email authentication, and multiple administrators.
+    """
+    st.markdown(f"""
+    <div style="background-color: #fdf2f2; border: 1px solid #fecaca; border-left: 5px solid #9f1d21; border-radius: 8px; padding: 18px 22px; margin-bottom: 24px;">
+        <div style="font-size: 1.15rem; font-weight: 800; color: #9f1d21; margin-bottom: 4px; letter-spacing: -0.01em;">
+            Ei Enterprise Authentication
+        </div>
+        <div style="font-size: 0.88rem; color: #475569; line-height: 1.5;">
+            <strong>{destination_name}</strong> requires an active enterprise session. Sign in below using your corporate profile or master credentials.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    users = load_data(USERS_JSON)
+    active_users = [u for u in users if u.get('status', 'Active') == 'Active']
+    
+    col_l1, col_l2 = st.columns([1.3, 1.0])
+    with col_l1:
+        with st.container(border=True):
+            st.markdown("##### Single Sign-On Portal")
+            
+            tab_method_select, tab_method_email = st.tabs(["Select User Profile", "Direct Email Login"])
+            
+            with tab_method_select:
+                user_labels = [
+                    f"{u.get('name')} | {u.get('role', 'Member')} ({u.get('department', 'General')})"
+                    for u in active_users
+                ]
+                if not user_labels:
+                    st.warning("No active users found. Authenticate using Administrator master key.")
+                    sel_user_idx = None
+                else:
+                    sel_user_idx = st.selectbox("Select Your User Account", range(len(user_labels)), format_func=lambda i: user_labels[i], key="c_login_sel_idx")
+                
+                sel_pwd = st.text_input("Account Password", type="password", key="c_login_sel_pwd")
+                
+                if st.button("Sign In to Workspace", type="primary", use_container_width=True, key="c_login_sel_btn"):
+                    if sel_user_idx is not None and sel_user_idx < len(active_users):
+                        u_match = active_users[sel_user_idx]
+                        exp_pwd = u_match.get('portal_password') or u_match.get('password', '')
+                        is_pwd_ok = (sel_pwd == exp_pwd) or (sel_pwd == ADMIN_PASSWORD and (u_match.get('role') == 'Administrator' or not exp_pwd))
+                        
+                        if is_pwd_ok:
+                            if require_admin and u_match.get('role') != 'Administrator' and not u_match.get('is_admin'):
+                                st.error(f"Access Denied: Account '{u_match.get('name')}' has role '{u_match.get('role')}'. Administrator privileges are required.")
+                            else:
+                                st.session_state.user_auth = u_match
+                                st.session_state.admin_auth = (u_match.get('role') == 'Administrator' or u_match.get('is_admin', False))
+                                st.success(f"Welcome back, {u_match.get('name')}!")
+                                st.rerun()
+                        else:
+                            st.error("Invalid credentials. Please verify your password.")
+                    elif sel_pwd == ADMIN_PASSWORD:
+                        admin_user = next((u for u in active_users if u.get('role') == 'Administrator'), {
+                            "id": "USR-ADMIN",
+                            "name": "Administrator",
+                            "email": SENDER_EMAIL,
+                            "department": "Executive Leadership",
+                            "team": "Operations",
+                            "role": "Administrator",
+                            "status": "Active"
+                        })
+                        st.session_state.user_auth = admin_user
+                        st.session_state.admin_auth = True
+                        st.success("Master Administrator access granted.")
+                        st.rerun()
+                    else:
+                        st.error("Authentication failed. Invalid password.")
+            
+            with tab_method_email:
+                in_email = st.text_input("Corporate Email Address", placeholder="name@ei.study", key="c_login_in_email").strip()
+                in_pwd = st.text_input("Password", type="password", key="c_login_in_pwd")
+                
+                if st.button("Authenticate with Email", type="primary", use_container_width=True, key="c_login_email_btn"):
+                    u_match = next((u for u in active_users if u.get('email', '').strip().lower() == in_email.lower()), None)
+                    if u_match:
+                        exp_pwd = u_match.get('portal_password') or u_match.get('password', '')
+                        is_pwd_ok = (in_pwd == exp_pwd) or (in_pwd == ADMIN_PASSWORD and u_match.get('role') == 'Administrator')
+                        if is_pwd_ok:
+                            if require_admin and u_match.get('role') != 'Administrator' and not u_match.get('is_admin'):
+                                st.error(f"Access Denied: Account role '{u_match.get('role')}' is not an Administrator.")
+                            else:
+                                st.session_state.user_auth = u_match
+                                st.session_state.admin_auth = (u_match.get('role') == 'Administrator' or u_match.get('is_admin', False))
+                                st.success(f"Welcome back, {u_match.get('name')}!")
+                                st.rerun()
+                        else:
+                            st.error("Invalid password.")
+                    elif in_pwd == ADMIN_PASSWORD:
+                        admin_user = next((u for u in active_users if u.get('role') == 'Administrator'), {
+                            "id": "USR-ADMIN",
+                            "name": "Administrator",
+                            "email": SENDER_EMAIL,
+                            "department": "Executive Leadership",
+                            "team": "Operations",
+                            "role": "Administrator",
+                            "status": "Active"
+                        })
+                        st.session_state.user_auth = admin_user
+                        st.session_state.admin_auth = True
+                        st.success("Master Administrator access granted.")
+                        st.rerun()
+                    else:
+                        st.error("Account not found. Please verify your email or use profile selection.")
+                        
+    with col_l2:
+        st.markdown(f"""
+        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; font-size: 0.88rem; color: #475569;">
+            <div style="font-weight: 700; color: #1e293b; margin-bottom: 10px; font-size: 0.95rem;">
+                Ei Unified Session (SSO)
+            </div>
+            <div style="line-height: 1.6; margin-bottom: 12px;">
+                Logging in here provides seamless access across all enterprise workspace tools:
+            </div>
+            <ul style="padding-left: 18px; margin-bottom: 12px; line-height: 1.6;">
+                <li><strong>Ajwine Agile Board:</strong> Live Kanban board, sprints, roadmaps, and personal work tracking.</li>
+                <li><strong>User Portal:</strong> Dedicated personal dashboard, time logging, task reassignment, and reports.</li>
+                <li><strong>Admin Portal:</strong> User administration, issue triage, and multi-department governance for Administrators.</li>
+            </ul>
+            <div style="border-top: 1px solid #f1f5f9; padding-top: 10px; font-size: 0.78rem; color: #64748b;">
+                Multi-Department Architecture: Switch teams and access permissions cleanly with zero session friction.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
 # --- SIDEBAR (METRICS, SYSTEM STATUS & AUTH) ---
 with st.sidebar:
-    st.markdown("<div style='font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; color: #7B113A;'>Ei Workspace</div>", unsafe_allow_html=True)
+    st.markdown("<div style='font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; color: #9f1d21;'>Ei Workspace</div>", unsafe_allow_html=True)
     st.caption("Enterprise Workflow & Analytics")
+    st.markdown("---")
+    
+    # VERTICAL TAB NAVIGATION
+    st.markdown("<div style='font-size: 0.76rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;'>Workspace Navigation</div>", unsafe_allow_html=True)
+    for v_idx, v_opt in enumerate(MAIN_NAV_OPTIONS):
+        is_v_active = (st.session_state.nav_page == v_opt)
+        if st.button(v_opt, key=f"sb_vtab_{v_idx}", type="primary" if is_v_active else "secondary", use_container_width=True):
+            if not is_v_active:
+                st.session_state.nav_page = v_opt
+                st.rerun()
+
+    st.markdown("---")
+    
+    # Session Status Indicators
+    if st.session_state.user_auth:
+        u_info = st.session_state.user_auth
+        st.markdown(f"""
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #9f1d21; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px;">
+            <div style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">{u_info.get('name', 'User')}</div>
+            <div style="font-size: 0.75rem; color: #64748b;">{u_info.get('role', 'Member')} | {u_info.get('department', 'General')}</div>
+            <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">{u_info.get('email', '')}</div>
+        </div>
+        """, unsafe_allow_html=True)
+        if st.button("Sign Out", use_container_width=True, key="sb_signout_btn"):
+            st.session_state.user_auth = None
+            st.session_state.admin_auth = False
+            st.rerun()
+    else:
+        st.caption("Guest Session. Sign in for personal workflows and team privileges.")
+        if st.button("Sign In (SSO)", type="primary", use_container_width=True, key="sb_signin_btn"):
+            st.session_state.nav_page = "User Portal"
+            st.rerun()
+
     st.markdown("---")
     
     # Database Status Indicator
@@ -1134,65 +1416,28 @@ with st.sidebar:
         st.warning("Local Cache Mode")
         st.caption("Syncing with Local JSON Backups")
 
-    st.markdown("---")
-    
-    # Quick Navigation Shortcuts
-    st.markdown("##### Quick Actions")
-    sb_c1, sb_c2 = st.columns(2)
-    with sb_c1:
-        if st.button("New Issue", use_container_width=True, key="sb_quick_issue_btn"):
-            st.session_state.nav_page = "Create Issue / Request"
-            st.rerun()
-    with sb_c2:
-        if st.button("How to Use", use_container_width=True, key="sb_quick_manuals_btn"):
-            st.session_state.nav_page = "How to Use"
-            st.rerun()
-
-    st.markdown("---")
-
-    # Session Status Indicators
-    if st.session_state.admin_auth:
-        st.success("Admin Session Active")
-        st.caption("Role: Administrator")
-        if st.button("Logout Admin", use_container_width=True, key="sb_admin_logout_btn"):
-            st.session_state.admin_auth = False
-            st.rerun()
-
-    if st.session_state.user_auth:
-        u_info = st.session_state.user_auth
-        st.info(f"User: **{u_info.get('name', 'User')}**\n\nEmail: `{u_info.get('email', '')}`")
-        if st.button("Logout User", use_container_width=True, key="sb_user_logout_btn"):
-            st.session_state.user_auth = None
-            st.rerun()
-
-    if not st.session_state.admin_auth and not st.session_state.user_auth:
-        st.caption("Guest Session. Log in via User Portal or Admin Portal for team privileges.")
-
-# --- TOP HORIZONTAL WORKSPACE NAVIGATION BAR ---
-top_h_c1, top_h_c2 = st.columns([1.2, 4.8])
-with top_h_c1:
+# --- TOP HORIZONTAL WORKSPACE NAVIGATION BAR (TABS) ---
+top_brand_col, _ = st.columns([2, 5])
+with top_brand_col:
     st.markdown("""
-    <div style="padding: 4px 0;">
-        <span style="font-size: 1.25rem; font-weight: 800; color: #7B113A; letter-spacing: -0.02em;">Ei Workspace</span>
-        <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Enterprise Suite</div>
+    <div style="padding: 2px 0 6px 0;">
+        <span style="font-size: 1.25rem; font-weight: 800; color: #9f1d21; letter-spacing: -0.02em;">Ei Workspace</span>
+        <span style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-left: 8px;">Enterprise Suite</span>
     </div>
     """, unsafe_allow_html=True)
-with top_h_c2:
-    current_nav_idx = MAIN_NAV_OPTIONS.index(st.session_state.nav_page) if st.session_state.nav_page in MAIN_NAV_OPTIONS else 0
-    top_nav_sel = st.radio(
-        "Workspace Navigation",
-        MAIN_NAV_OPTIONS,
-        index=current_nav_idx,
-        horizontal=True,
-        key="horizontal_workspace_nav",
-        label_visibility="collapsed"
-    )
-    if top_nav_sel != st.session_state.nav_page:
-        st.session_state.nav_page = top_nav_sel
-        st.rerun()
+
+# 6 Clean Horizontal Tab Buttons (Synchronized with Vertical Navigation)
+h_tab_cols = st.columns(len(MAIN_NAV_OPTIONS))
+for h_idx, h_opt in enumerate(MAIN_NAV_OPTIONS):
+    is_h_active = (st.session_state.nav_page == h_opt)
+    with h_tab_cols[h_idx]:
+        if st.button(h_opt, key=f"top_htab_{h_idx}", type="primary" if is_h_active else "secondary", use_container_width=True):
+            if not is_h_active:
+                st.session_state.nav_page = h_opt
+                st.rerun()
 
 page = st.session_state.nav_page
-st.markdown("<div style='height: 1px; background-color: #e2e8f0; margin: 4px 0 16px 0;'></div>", unsafe_allow_html=True)
+st.markdown("<div style='height: 1px; background-color: #e2e8f0; margin: 10px 0 20px 0;'></div>", unsafe_allow_html=True)
 
 # ==========================================
 # PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI & SEARCH)
@@ -1705,6 +1950,11 @@ elif page == "Create Issue / Request":
 # PAGE 4: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
 # ==========================================
 elif page == "Ajwine Agile Board & Workflows":
+    # Enforce Authentication to Access Ajwine Agile Board & Workflows
+    if not st.session_state.user_auth and not st.session_state.admin_auth:
+        render_common_login("Ajwine Agile Board & Workflows")
+        st.stop()
+        
     st.header("Ajwine Agile Board & Workflows")
     st.caption("Interactive Kanban workflow, sprint velocity, roadmap milestones, time logs, and standup reporting.")
     
@@ -1781,22 +2031,16 @@ elif page == "Ajwine Agile Board & Workflows":
     if "ajwine_sub_page" not in st.session_state or st.session_state.ajwine_sub_page not in AJWINE_SUB_VIEWS:
         st.session_state.ajwine_sub_page = AJWINE_SUB_VIEWS[0]
 
-    active_sub = st.session_state.ajwine_sub_page
-
-    # Modern Segmented Control Bar at top of Agile Workspace
+    # Clean Sub-Navigation Tabs for Ajwine Agile Views (Tabs instead of radio buttons)
     st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em;'>Ajwine Agile Views:</p>", unsafe_allow_html=True)
-    current_sub_idx = AJWINE_SUB_VIEWS.index(st.session_state.ajwine_sub_page) if st.session_state.ajwine_sub_page in AJWINE_SUB_VIEWS else 0
-    top_segmented_choice = st.radio(
-        "Ajwine Agile Views",
-        AJWINE_SUB_VIEWS,
-        index=current_sub_idx,
-        horizontal=True,
-        key="top_segmented_ajwine_radio",
-        label_visibility="collapsed"
-    )
-    if top_segmented_choice != st.session_state.ajwine_sub_page:
-        st.session_state.ajwine_sub_page = top_segmented_choice
-        st.rerun()
+    aj_sub_cols = st.columns(len(AJWINE_SUB_VIEWS))
+    for s_idx, s_opt in enumerate(AJWINE_SUB_VIEWS):
+        is_s_active = (st.session_state.ajwine_sub_page == s_opt)
+        with aj_sub_cols[s_idx]:
+            if st.button(s_opt, key=f"aj_subtab_{s_idx}", type="primary" if is_s_active else "secondary", use_container_width=True):
+                if not is_s_active:
+                    st.session_state.ajwine_sub_page = s_opt
+                    st.rerun()
 
     active_sub = st.session_state.ajwine_sub_page
     st.write("")
@@ -1888,7 +2132,7 @@ elif page == "Ajwine Agile Board & Workflows":
                 <span style="font-weight: 700; color: #0f172a;">Velocity:</span> {done_board_pts}/{total_board_pts} pts ({pct_done}%) &nbsp;|&nbsp;
                 <span style="font-weight: 700; color: #0f172a;">Logged:</span> {total_logged_hrs:.1f} / {total_est_hrs:.1f}h
             </div>
-            <div style="font-size: 0.78rem; font-weight: 700; color: #7B113A; background: #fdf2f4; padding: 2px 8px; border-radius: 4px; border: 1px solid #fbcfe8;">
+            <div style="font-size: 0.78rem; font-weight: 700; color: #9f1d21; background: #fdf2f2; padding: 2px 8px; border-radius: 4px; border: 1px solid #fecaca;">
                 Ei Live Sync Active
             </div>
         </div>
@@ -2496,38 +2740,7 @@ elif page == "User Portal":
     users = load_data(USERS_JSON)
     
     if not st.session_state.user_auth:
-        st.header("User Portal Access")
-        st.caption("Log in with your team credentials to view assigned tasks, update progress, and reassign tasks.")
-        
-        col_l1, col_l2 = st.columns([1.2, 1])
-        with col_l1:
-            with st.container(border=True):
-                st.subheader("Login to Your Dashboard")
-                user_options = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
-                
-                if not user_options:
-                    st.warning("No active users found in the system. Please ask an Admin to create users in the Admin Portal.")
-                else:
-                    sel_user_name = st.selectbox("Select Your Name", user_options)
-                    entered_pwd = st.text_input("Enter Portal Password", type="password")
-                    
-                    if st.button("Log In to Portal", use_container_width=True):
-                        user_match = next((u for u in users if u.get('name') == sel_user_name), None)
-                        expected_pwd = user_match.get('portal_password') or user_match.get('password', '')
-                        if user_match and expected_pwd == entered_pwd:
-                            st.session_state.user_auth = user_match
-                            st.success(f"Welcome back, {sel_user_name}!")
-                            st.rerun()
-                        else:
-                            st.error("Incorrect password. Please verify your credentials or contact the Administrator.")
-        with col_l2:
-            st.info("""
-            **User Portal Features:**
-            - **Personal Ajwine Board:** Track assigned stories, bugs, and campaign tasks with 1-click status transitions.
-            - **Time Logs & Checklists:** Log hours worked and complete acceptance subtasks.
-            - **Personal Email Identity:** Send task confirmations directly from your own email account.
-            - **Reassign Tasks:** Seamlessly transfer tasks to colleagues with handover notes.
-            """)
+        render_common_login("User Portal")
     else:
         current_user = st.session_state.user_auth
         matched = next((u for u in users if u.get('id') == current_user.get('id') or u.get('name') == current_user.get('name')), current_user)
@@ -2874,15 +3087,7 @@ elif page == "User Portal":
 # ==========================================
 else:
     if not st.session_state.admin_auth:
-        st.subheader("Admin Access")
-        st.caption("Secure workspace authentication for Administrators.")
-        pw = st.text_input("Enter Workspace Password", type="password")
-        if st.button("Secure Login"):
-            if pw == ADMIN_PASSWORD:
-                st.session_state.admin_auth = True
-                st.rerun()
-            else:
-                st.error("Access Denied. Incorrect Password.")
+        render_common_login("Admin Portal", require_admin=True)
     else:
         tab_tickets, tab_leader, tab_users, tab_port = st.tabs([
             "Manage Issues & Triage", "Leaderboard & Workload", "User Management", "Manage Directory"
@@ -3116,45 +3321,72 @@ else:
         # --- TAB 3: USER MANAGEMENT SYSTEM ---
         with tab_users:
             st.subheader("User Management System")
-            st.caption("Manage team members, roles, passwords, and task assignment availability.")
+            st.caption("Manage team members, multi-department assignments, administrator roles, and access credentials.")
             
             active_count = sum(1 for u in users if u.get('status', 'Active') == 'Active')
             inactive_count = len(users) - active_count
+            admin_count = sum(1 for u in users if u.get('role') == 'Administrator')
             
-            u_col1, u_col2, u_col3 = st.columns(3)
-            u_col1.metric("Total Users", len(users))
-            u_col2.metric("Active Users", active_count)
-            u_col3.metric("Inactive / On Leave", inactive_count)
+            u_col1, u_col2, u_col3, u_col4 = st.columns(4)
+            u_col1.metric("Total Profiles", len(users))
+            u_col2.metric("Active Members", active_count)
+            u_col3.metric("Workspace Admins", admin_count)
+            u_col4.metric("Departments", len(DEPARTMENTS_LIST))
             
             st.divider()
-            user_mgmt_action = st.radio("Choose Action:", ["All Team Users", "Add New User", "Edit / Deactivate User"], horizontal=True)
+            tab_u_all, tab_u_add, tab_u_edit = st.tabs(["All Team Users", "Add New User", "Edit / Deactivate User"])
             
-            if user_mgmt_action == "All Team Users":
+            USER_ROLE_OPTIONS = [
+                "Administrator",
+                "Department Head",
+                "Manager",
+                "Team Lead",
+                "Senior Developer / Analyst",
+                "Data Analyst",
+                "Support Specialist",
+                "Project Manager",
+                "Member",
+                "Viewer"
+            ]
+            
+            with tab_u_all:
                 if users:
-                    df_u = pd.DataFrame(users)
-                    display_user_cols = ["id", "name", "email", "role", "status"]
+                    f_col1, f_col2 = st.columns([1.5, 1.5])
+                    with f_col1:
+                        filter_dept = st.selectbox("Filter by Department", ["All Departments"] + DEPARTMENTS_LIST, key="u_filt_dept_sel")
+                    with f_col2:
+                        filter_role = st.selectbox("Filter by Role", ["All Roles"] + USER_ROLE_OPTIONS, key="u_filt_role_sel")
+                    
+                    filtered_u = users
+                    if filter_dept != "All Departments":
+                        filtered_u = [u for u in filtered_u if u.get('department') == filter_dept]
+                    if filter_role != "All Roles":
+                        filtered_u = [u for u in filtered_u if u.get('role') == filter_role]
+                    
+                    df_u = pd.DataFrame(filtered_u)
+                    display_user_cols = ["id", "name", "email", "department", "team", "role", "status"]
                     display_user_cols = [c for c in display_user_cols if c in df_u.columns]
                     st.dataframe(df_u[display_user_cols], use_container_width=True, hide_index=True)
                 else:
                     st.info("No users registered yet.")
                     
-            elif user_mgmt_action == "Add New User":
+            with tab_u_add:
                 st.markdown("#### Create New Team Member Profile")
                 with st.form("add_user_form", clear_on_submit=True):
                     col_nu1, col_nu2 = st.columns(2)
                     with col_nu1:
                         new_u_name = st.text_input("Full Name*")
-                        new_u_email = st.text_input("User's Work Email*")
-                        new_u_role = st.selectbox(
-                            "Role / Title*",
-                            ["Developer", "Senior Developer / Analyst", "Data Analyst", "Support Specialist", "Project Manager", "Administrator & Lead", "Other"]
-                        )
+                        new_u_email = st.text_input("Corporate Work Email*")
+                        new_u_dept = st.selectbox("Department*", DEPARTMENTS_LIST, key="nu_dept_sel")
+                        dept_teams = DEPARTMENT_TEAMS_MAP.get(new_u_dept, ["General Operations Team"])
+                        new_u_team = st.selectbox("Assigned Team*", dept_teams, key="nu_team_sel")
                     with col_nu2:
-                        new_u_portal_pwd = st.text_input("Portal Login Password*", value="user123", help="Password used to sign in to User Portal.")
-                        new_u_email_pwd = st.text_input("Zoho / Email App Password (Optional)", type="password", help="User's Zoho app password for sending task notifications directly from their email address.")
+                        new_u_role = st.selectbox("Role / Privilege Level*", USER_ROLE_OPTIONS, index=4)
+                        new_u_portal_pwd = st.text_input("Portal Password*", value="user123", help="Password used to sign in to User Portal and Workspace SSO.")
+                        new_u_email_pwd = st.text_input("Zoho / Email App Password (Optional)", type="password", help="User's Zoho app password for sending task notifications directly.")
                         new_u_status = st.selectbox("Initial Status", ["Active", "Inactive"])
                     
-                    if st.form_submit_button("Create User & Save", use_container_width=True):
+                    if st.form_submit_button("Create User & Save", type="primary", use_container_width=True):
                         if new_u_name.strip() and "@" in new_u_email and new_u_portal_pwd.strip():
                             if any(u.get('name', '').lower() == new_u_name.strip().lower() for u in users):
                                 st.error(f"A user named '{new_u_name}' already exists.")
@@ -3166,6 +3398,8 @@ else:
                                     "id": new_uid,
                                     "name": new_u_name.strip(),
                                     "email": new_u_email.strip(),
+                                    "department": new_u_dept,
+                                    "team": new_u_team,
                                     "role": new_u_role,
                                     "portal_password": new_u_portal_pwd.strip(),
                                     "email_password": new_u_email_pwd.strip(),
@@ -3178,21 +3412,21 @@ else:
                                 send_mail(
                                     new_u_email.strip(),
                                     "Welcome to Ei Workspace Portal",
-                                    f"Hi {new_u_name},\n\nYour user profile has been created in the Ei Workspace App.\n\nRole: {new_u_role}\nYour Portal Login Password: {new_u_portal_pwd}\nYour Email Address: {new_u_email.strip()}\n\nYou can log in to the User Portal to view, update, and reassign tasks.\n\nBest regards,\nWorkspace Administrator",
+                                    f"Hi {new_u_name},\n\nYour user profile has been created in the Ei Workspace App.\n\nDepartment: {new_u_dept}\nTeam: {new_u_team}\nRole: {new_u_role}\nYour Portal Login Password: {new_u_portal_pwd}\nYour Email Address: {new_u_email.strip()}\n\nYou can log in to the Workspace to view, update, and reassign tasks.\n\nBest regards,\nWorkspace Administrator",
                                     from_email=SENDER_EMAIL,
                                     from_pwd=SENDER_PWD
                                 )
-                                st.success(f"User **{new_u_name}** ({new_uid}) created successfully! Welcome email dispatched.")
+                                st.success(f"User **{new_u_name}** ({new_uid}) created successfully with role **{new_u_role}**! Welcome email dispatched.")
                                 st.rerun()
                         else:
                             st.error("Please fill in all mandatory fields with a valid email.")
                             
-            elif user_mgmt_action == "Edit / Deactivate User":
+            with tab_u_edit:
                 if not users:
                     st.info("No users to edit.")
                 else:
-                    user_select_names = [f"{u.get('name')} ({u.get('email')})" for u in users]
-                    selected_u_label = st.selectbox("Select User to Edit", user_select_names)
+                    user_select_names = [f"{u.get('name')} | {u.get('role', 'Member')} ({u.get('department', 'General')})" for u in users]
+                    selected_u_label = st.selectbox("Select User to Edit", user_select_names, key="edit_u_selector")
                     sel_idx = user_select_names.index(selected_u_label)
                     target_u = users[sel_idx]
                     
@@ -3201,12 +3435,21 @@ else:
                         col_eu1, col_eu2 = st.columns(2)
                         with col_eu1:
                             edit_name = st.text_input("Full Name*", value=target_u.get('name', ''))
-                            edit_email = st.text_input("User's Work Email*", value=target_u.get('email', ''))
-                            role_list = ["Developer", "Senior Developer / Analyst", "Data Analyst", "Support Specialist", "Project Manager", "Administrator & Lead", "Other"]
-                            curr_role = target_u.get('role', 'Developer')
-                            r_idx = role_list.index(curr_role) if curr_role in role_list else 0
-                            edit_role = st.selectbox("Role / Title", role_list, index=r_idx)
+                            edit_email = st.text_input("Corporate Work Email*", value=target_u.get('email', ''))
+                            
+                            curr_dept = target_u.get('department', DEPARTMENTS_LIST[0])
+                            dept_idx = DEPARTMENTS_LIST.index(curr_dept) if curr_dept in DEPARTMENTS_LIST else 0
+                            edit_dept = st.selectbox("Department", DEPARTMENTS_LIST, index=dept_idx, key="eu_dept_sel")
+                            
+                            curr_teams = DEPARTMENT_TEAMS_MAP.get(edit_dept, ["General"])
+                            curr_team = target_u.get('team', curr_teams[0])
+                            team_idx = curr_teams.index(curr_team) if curr_team in curr_teams else 0
+                            edit_team = st.selectbox("Team", curr_teams, index=team_idx, key="eu_team_sel")
                         with col_eu2:
+                            curr_role = target_u.get('role', 'Member')
+                            r_idx = USER_ROLE_OPTIONS.index(curr_role) if curr_role in USER_ROLE_OPTIONS else 0
+                            edit_role = st.selectbox("Role / Privilege Level", USER_ROLE_OPTIONS, index=r_idx, key="eu_role_sel")
+                            
                             edit_portal_pwd = st.text_input("User Portal Password*", value=target_u.get('portal_password') or target_u.get('password', 'user123'), type="password")
                             edit_email_pwd = st.text_input("Zoho / Email App Password", value=target_u.get('email_password', ''), type="password")
                             status_list = ["Active", "Inactive"]
@@ -3216,15 +3459,17 @@ else:
                         
                         col_btn1, col_btn2 = st.columns(2)
                         with col_btn1:
-                            save_u_btn = st.form_submit_button("Update User Profile")
+                            save_u_btn = st.form_submit_button("Update User Profile", type="primary", use_container_width=True)
                         with col_btn2:
-                            del_u_btn = st.form_submit_button("Delete User")
+                            del_u_btn = st.form_submit_button("Delete User", use_container_width=True)
                             
                         if save_u_btn:
                             if edit_name.strip() and "@" in edit_email and edit_portal_pwd.strip():
                                 old_user_name = target_u.get('name')
                                 target_u['name'] = edit_name.strip()
                                 target_u['email'] = edit_email.strip()
+                                target_u['department'] = edit_dept
+                                target_u['team'] = edit_team
                                 target_u['role'] = edit_role
                                 target_u['portal_password'] = edit_portal_pwd.strip()
                                 target_u['email_password'] = edit_email_pwd.strip()
@@ -3239,7 +3484,7 @@ else:
                                 with st.spinner("Saving user changes..."):
                                     save_data(users, USERS_JSON)
                                     
-                                st.success(f"Profile for **{edit_name}** updated successfully!")
+                                st.success(f"Profile for **{edit_name}** updated successfully with role **{edit_role}**!")
                                 st.rerun()
                             else:
                                 st.error("Please fill in valid Name, Email, and Password.")
@@ -3263,11 +3508,11 @@ else:
         # --- TAB 4: MANAGE DIRECTORY ---
         with tab_port:
             st.subheader("Manage App & Dashboard Directory")
-            dir_action = st.radio("Choose Action:", ["Publish New Application", "Edit / Delete Existing"], horizontal=True)
+            tab_dir_pub, tab_dir_edit = st.tabs(["Publish New Application", "Edit / Delete Existing"])
             
             directory = load_data(DIRECTORY_JSON)
             
-            if dir_action == "Publish New Application":
+            with tab_dir_pub:
                 with st.form("directory_form", clear_on_submit=True):
                     p_title = st.text_input("Name*")
                     p_type = st.selectbox("Category", ["Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"])
@@ -3275,7 +3520,7 @@ else:
                     p_desc = st.text_area("Short Description*")
                     p_usage = st.text_area("Usage Instructions")
                     
-                    if st.form_submit_button("Publish to Directory"):
+                    if st.form_submit_button("Publish to Directory", type="primary", use_container_width=True):
                         if p_title and p_desc:
                             directory.append({"title": p_title, "type": p_type, "url": p_url, "description": p_desc, "usage": p_usage})
                             with st.spinner("Committing to GitHub..."):
@@ -3284,7 +3529,7 @@ else:
                         else:
                             st.error("Name and Description are required.")
                             
-            elif dir_action == "Edit / Delete Existing":
+            with tab_dir_edit:
                 if not directory:
                     st.info("The directory is currently empty.")
                 else:
