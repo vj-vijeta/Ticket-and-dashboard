@@ -28,5 +28,54 @@
         "assigned_history": [],
         "assigned_to": "Unassigned",
         "due_date": ""
+    },
+    {
+        "id": "EI-3981",
+        "summary": "[Poster & Creative Graphic Design] Design 3 social banners for ASSET campaign launch",
+        "issue_type": "Campaign",
+        "name": "Priya Tester",
+        "email": "priya.tester@ei.study",
+        "type": "Poster & Creative Graphic Design",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "https://figma.com/test-asset",
+        "requirements": "Design 3 social banners for ASSET campaign launch",
+        "description": "We need high resolution banners in 1080x1080 and 1920x1080 for Instagram and LinkedIn.",
+        "assigned_to": "Unassigned",
+        "story_points": 2,
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Backlog",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Campaigns & Content Strategy Team",
+        "component": "Marketing & Creative Campaigns",
+        "labels": [
+            "support-request",
+            "poster-&-creative-graphic-design"
+        ],
+        "due_date": "",
+        "status": "Backlog",
+        "resolution": "",
+        "subtasks": [],
+        "comments": [
+            {
+                "author": "Priya Tester",
+                "timestamp": "2026-11-02 17:04",
+                "text": "Support request submitted for Poster & Creative Graphic Design."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "Backlog",
+                "assigned_to": "Unassigned",
+                "by": "Priya Tester",
+                "timestamp": "2026-11-02 17:04",
+                "note": "Support request submitted (Poster & Creative Graphic Design)"
+            }
+        ],
+        "timestamp": "2026-11-02 17:04"
     }
 ]

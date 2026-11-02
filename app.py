@@ -1968,187 +1968,398 @@ elif page == NAV_APPS and apps_view == APPS_VIEW_GUIDES:
 # ==========================================
 # PAGE 2: CREATE ISSUE / REQUEST (AJWINE ENGINE)
 # ==========================================
-elif page == "Create Issue / Request":
-    st.header("Create Ajwine Issue or Support Request")
-    st.caption("Submit user stories, bug reports, marketing campaigns, posters, or analytics dashboard requests.")
+elif page == NAV_CREATE:
+    st.header("Create Request or Issue")
+    st.caption("Submit a quick support request or create a detailed agile engineering issue.")
     
     users = load_data(USERS_JSON)
     active_users = [u['name'] for u in users if u.get('status', 'Active') == 'Active']
     assign_options = ["Unassigned"] + active_users
-    
-    with st.form("ajwine_issue_form", clear_on_submit=False):
-        st.subheader("1. Reporter Details")
-        col_rep1, col_rep2 = st.columns(2)
-        with col_rep1:
-            name = st.text_input("Reporter Name*")
-        with col_rep2:
-            email = st.text_input("Reporter Work Email*")
-            
-        st.subheader("2. Work Item & Classification")
-        col_ji1, col_ji2, col_ji3 = st.columns([1.2, 1.8, 1.2])
-        with col_ji1:
-            issue_type = st.selectbox(
-                "Issue Type*",
-                list(AJWINE_ISSUE_TYPES.keys()),
-                index=0,
-                format_func=lambda x: f"{AJWINE_ISSUE_TYPES[x]['icon']} {x}"
+
+    tab_req, tab_iss = st.tabs([
+        "Submit a Request (Simple & Direct)",
+        "Create an Issue (Full Agile Planning)"
+    ])
+
+    # ----------------------------------------------------
+    # TAB 1: SIMPLE SUPPORT REQUEST
+    # ----------------------------------------------------
+    with tab_req:
+        st.markdown("""
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #0284c7; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px;">
+            <div style="font-weight: 700; color: #0f172a; font-size: 0.95rem;">Simple Support Request</div>
+            <div style="font-size: 0.82rem; color: #64748b;">Submit requests for creative design, content, email campaigns, dashboard modifications, or operational help.</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        req_default_name = st.session_state.user_auth.get('name', '') if st.session_state.user_auth else ""
+        req_default_email = st.session_state.user_auth.get('email', '') if st.session_state.user_auth else ""
+
+        with st.form("simple_request_form", clear_on_submit=False):
+            st.subheader("1. Requester Details")
+            c_req1, c_req2 = st.columns(2)
+            with c_req1:
+                req_name = st.text_input("Your Name*", value=req_default_name, placeholder="Enter your full name")
+            with c_req2:
+                req_email = st.text_input("Your Work Email*", value=req_default_email, placeholder="e.g. name@ei.study")
+
+            st.subheader("2. Request Context & Assignment")
+            c_ctx1, c_ctx2, c_ctx3 = st.columns([1.5, 1.2, 1.3])
+            with c_ctx1:
+                req_support_type = st.selectbox("Type of Support Needed*", SUPPORT_TYPES, index=0)
+            with c_ctx2:
+                req_priority = st.selectbox("Initial Priority*", list(AJWINE_PRIORITIES.keys()), index=2)
+            with c_ctx3:
+                req_assign_to = st.selectbox("Assign To*", assign_options, index=0)
+
+            req_url = st.text_input(
+                "Reference Asset / Design / Application URL (If any)",
+                placeholder="https://drive.google.com/..., https://figma.com/..., etc."
             )
-        with col_ji2:
-            summary = st.text_input(
-                "Summary / Issue Headline*",
-                placeholder="e.g., Build ASSET Student Performance Visualizer or Launch Admissions WhatsApp Campaign"
+
+            st.subheader("3. Details")
+            req_requirements = st.text_area(
+                "Specific Requirements*",
+                placeholder="e.g., Target audience, key messaging, dimensions, visual style, copy requirements, or dashboard metrics...",
+                height=110
             )
-        with col_ji3:
-            urgency = st.selectbox("Priority*", list(AJWINE_PRIORITIES.keys()), index=2, format_func=lambda x: f"{AJWINE_PRIORITIES[x]['icon']} {x}")
+            req_desc = st.text_area(
+                "Detailed Description / Use Case*",
+                placeholder="Explain the background, deliverables required, deadlines, context, or why this request is needed...",
+                height=110
+            )
+
+            st.subheader("4. Notification Preferences (Decide Who Receives Email)")
+            st.caption("Choose exactly who receives email notifications for this request:")
+            c_nt1, c_nt2, c_nt3 = st.columns(3)
+            with c_nt1:
+                req_notify_user = st.checkbox("Notify Requester (You)", value=True, key="req_notif_user")
+            with c_nt2:
+                req_notify_assignee = st.checkbox("Notify Assigned Person", value=True, key="req_notif_assignee")
+            with c_nt3:
+                req_notify_admin = st.checkbox("Notify Admin", value=True, key="req_notif_admin")
+
+            req_cc = st.text_input(
+                "Additional CC Recipients (Optional, comma-separated email addresses)",
+                placeholder="colleague1@ei.study, manager@ei.study",
+                key="req_cc_input"
+            )
+
+            submit_req_btn = st.form_submit_button("Submit Request", type="primary", use_container_width=True)
+
+            if submit_req_btn:
+                if req_name.strip() and "@" in req_email and req_requirements.strip() and req_desc.strip():
+                    t_id = generate_short_id(prefix="EI")
+                    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+                    # Derive a clean headline summary from requirements or support type
+                    first_line = req_requirements.strip().split("\n")[0].strip()
+                    if len(first_line) > 75:
+                        first_line = first_line[:72].rstrip() + "..."
+                    req_summary = f"[{req_support_type}] {first_line}" if first_line else f"[{req_support_type}] Request by {req_name.strip()}"
+
+                    # Determine issue type
+                    if any(k in req_support_type for k in ["Bug", "Error"]):
+                        i_type = "Bug"
+                    elif any(k in req_support_type for k in ["Poster", "Creative", "Content", "Copywriting", "Campaign", "Video", "Social", "WhatsApp", "Email"]):
+                        i_type = "Campaign"
+                    else:
+                        i_type = "Task"
+
+                    # Determine team & component
+                    if any(k in req_support_type for k in ["Poster", "Creative", "Content", "Copywriting", "Campaign", "Video", "Social", "WhatsApp", "Email Campaign"]):
+                        assigned_team = "Campaigns & Content Strategy Team"
+                        comp = "Marketing & Creative Campaigns"
+                    elif any(k in req_support_type for k in ["Dashboard", "SQL", "Data Extraction", "Bug", "Architecture"]):
+                        assigned_team = "Core Engineering & Platform Team"
+                        comp = "Data & Analytics Pipeline"
+                    else:
+                        assigned_team = "General Operations"
+                        comp = "General"
+
+                    sp_pts = 5 if req_priority == "Critical" else (3 if req_priority == "High" else 2)
+                    sp_hours = float(sp_pts * 2)
+                    sprint_val = "Sprint 1 - Q4 Launch" if req_assign_to != "Unassigned" else "Backlog"
+                    status_val = "To Do" if req_assign_to != "Unassigned" else "Backlog"
+
+                    tickets = load_data(TICKET_JSON)
+
+                    new_req_ticket = {
+                        "id": t_id,
+                        "summary": req_summary,
+                        "issue_type": i_type,
+                        "name": req_name.strip(),
+                        "email": req_email.strip(),
+                        "type": req_support_type,
+                        "priority": AJWINE_PRIORITIES[req_priority]["level"],
+                        "priority_str": req_priority,
+                        "url": req_url.strip(),
+                        "requirements": req_requirements.strip(),
+                        "description": req_desc.strip(),
+                        "assigned_to": req_assign_to,
+                        "story_points": sp_pts,
+                        "estimated_hours": sp_hours,
+                        "logged_hours": 0.0,
+                        "work_logs": [],
+                        "blocked_by": "",
+                        "sprint": sprint_val,
+                        "epic": DEFAULT_EPICS[0],
+                        "team": assigned_team,
+                        "component": comp,
+                        "labels": ["support-request", req_support_type.lower().replace(" ", "-")],
+                        "due_date": "",
+                        "status": status_val,
+                        "resolution": "",
+                        "subtasks": [],
+                        "comments": [
+                            {
+                                "author": req_name.strip(),
+                                "timestamp": now_str,
+                                "text": f"Support request submitted for {req_support_type}."
+                            }
+                        ],
+                        "assigned_history": [
+                            {
+                                "from_status": "Created",
+                                "to_status": status_val,
+                                "assigned_to": req_assign_to,
+                                "by": req_name.strip(),
+                                "timestamp": now_str,
+                                "note": f"Support request submitted ({req_support_type})"
+                            }
+                        ],
+                        "timestamp": now_str
+                    }
+
+                    tickets.append(new_req_ticket)
+                    with st.spinner("Submitting request to workspace..."):
+                        save_data(tickets, TICKET_JSON)
+
+                    assigned_user_obj = get_user_by_name(req_assign_to, users) if req_assign_to != "Unassigned" else None
+                    conf_from_email = assigned_user_obj.get('email') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_EMAIL
+                    conf_from_pwd = assigned_user_obj.get('email_password', '') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_PWD
+
+                    if req_notify_user:
+                        user_body = (
+                            f"Hi {req_name.strip()},\n\n"
+                            f"Your support request [{t_id}] \"{req_summary}\" has been successfully received.\n\n"
+                            f"Type of Support: {req_support_type}\n"
+                            f"Priority: {req_priority}\n"
+                            f"Assigned To: {req_assign_to}\n\n"
+                            f"Specific Requirements:\n{req_requirements.strip()}\n\n"
+                            f"Track this request anytime in the Ajwine Workspace under ID: {t_id}.\n\nBest regards,\nEi Workspace Team"
+                        )
+                        send_mail(req_email.strip(), f"Request Received: [{t_id}] {req_summary}", user_body, cc_emails=req_cc, from_email=conf_from_email, from_pwd=conf_from_pwd)
+
+                    if req_notify_assignee and assigned_user_obj and assigned_user_obj.get('email'):
+                        assignee_body = (
+                            f"Hi {req_assign_to},\n\n"
+                            f"A new support request [{t_id}] \"{req_summary}\" has been assigned to you by {req_name.strip()}.\n\n"
+                            f"Type of Support: {req_support_type}\n"
+                            f"Priority: {req_priority}\n\n"
+                            f"Specific Requirements:\n{req_requirements.strip()}\n\n"
+                            f"Detailed Description:\n{req_desc.strip()}\n\n"
+                            f"Please visit your User Portal or Ajwine Board to begin."
+                        )
+                        send_mail(assigned_user_obj.get('email'), f"New Assignment: [{t_id}] {req_summary}", assignee_body, cc_emails=req_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+
+                    if req_notify_admin:
+                        admin_body = (
+                            f"New Support Request Submitted: [{t_id}] {req_summary}\n"
+                            f"Requester: {req_name.strip()} ({req_email.strip()})\n"
+                            f"Type: {req_support_type} | Priority: {req_priority} | Assigned To: {req_assign_to}"
+                        )
+                        send_mail(SENDER_EMAIL, f"Request Alert: [{t_id}] {req_summary}", admin_body, cc_emails=req_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+
+                    st.success(f"Request **[{t_id}] {req_summary}** successfully submitted and routed to **{req_assign_to}**!")
+                    st.info(f"Your tracking key is **{t_id}**. You can monitor progress on the Ajwine Board anytime.")
+                else:
+                    st.error("Please fill in all required fields: Your Name, Your Work Email, Specific Requirements, and Detailed Description.")
+
+    # ----------------------------------------------------
+    # TAB 2: FULL AGILE ISSUE (CURRENT SYSTEM)
+    # ----------------------------------------------------
+    with tab_iss:
+        st.markdown("""
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #9f1d21; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px;">
+            <div style="font-weight: 700; color: #0f172a; font-size: 0.95rem;">Full Agile Issue (Engineering & Sprints)</div>
+            <div style="font-size: 0.82rem; color: #64748b;">Use this form for software bugs, user stories, technical architecture tasks, and sprint-planned roadmap milestones.</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        with st.form("ajwine_issue_form", clear_on_submit=False):
+            st.subheader("1. Reporter Details")
+            col_rep1, col_rep2 = st.columns(2)
+            with col_rep1:
+                name = st.text_input("Reporter Name*", value=req_default_name)
+            with col_rep2:
+                email = st.text_input("Reporter Work Email*", value=req_default_email)
+                
+            st.subheader("2. Work Item & Classification")
+            col_ji1, col_ji2, col_ji3 = st.columns([1.2, 1.8, 1.2])
+            with col_ji1:
+                issue_type = st.selectbox(
+                    "Issue Type*",
+                    list(AJWINE_ISSUE_TYPES.keys()),
+                    index=0,
+                    format_func=lambda x: f"{AJWINE_ISSUE_TYPES[x]['icon']} {x}"
+                )
+            with col_ji2:
+                summary = st.text_input(
+                    "Summary / Issue Headline*",
+                    placeholder="e.g., Build ASSET Student Performance Visualizer or Launch Admissions WhatsApp Campaign"
+                )
+            with col_ji3:
+                urgency = st.selectbox("Priority*", list(AJWINE_PRIORITIES.keys()), index=2, format_func=lambda x: f"{AJWINE_PRIORITIES[x]['icon']} {x}")
+                
+            col_ctx1, col_ctx2, col_ctx3, col_ctx4 = st.columns(4)
+            with col_ctx1:
+                req_type = st.selectbox("Support Category*", SUPPORT_TYPES)
+            with col_ctx2:
+                assigned_to = st.selectbox("Assignee*", options=assign_options, index=0)
+            with col_ctx3:
+                assigned_team = st.selectbox("Assign to Team*", TEAMS_LIST, index=0)
+            with col_ctx4:
+                component = st.selectbox("Component / Module", COMPONENTS_LIST, index=0)
+
+            st.subheader("3. Planning, Estimates & Roadmap")
+            render_story_point_help_box("How are Story Points calculated? (Fibonacci Guide & Reference)", expanded=False)
+            col_est1, col_est2, col_est3, col_est4 = st.columns(4)
+            with col_est1:
+                story_points = st.selectbox("Story Points (Effort)", [1, 2, 3, 5, 8, 13], index=1, help=STORY_POINT_HELP_TEXT)
+            with col_est2:
+                estimated_hours = st.number_input("Estimated Hours", min_value=0.5, max_value=200.0, value=float(story_points * 2), step=0.5, help="Baseline calculation: Estimated Hours = Story Points × 2")
+            with col_est3:
+                sprint = st.selectbox("Target Sprint / Milestone", DEFAULT_SPRINTS, index=0)
+            with col_est4:
+                epic_val = st.selectbox("Linked Epic / Roadmap Goal", DEFAULT_EPICS, index=0)
+
+            col_pl1, col_pl2 = st.columns(2)
+            with col_pl1:
+                due_date = st.date_input("Target Due Date (Optional)", value=None)
+            with col_pl2:
+                blocked_by_input = st.text_input("Blocked by / Dependency Issue Key (Optional)", placeholder="e.g., EI-3615")
+
+            labels_str = st.text_input("Labels / Tags (Comma-separated)", placeholder="e.g., campaign, q4, urgent, frontend, sql")
+            url = st.text_input("Reference Asset / Design / Application URL", placeholder="https://drive.google.com/..., https://figma.com/..., etc.")
             
-        col_ctx1, col_ctx2, col_ctx3, col_ctx4 = st.columns(4)
-        with col_ctx1:
-            req_type = st.selectbox("Support Category*", SUPPORT_TYPES)
-        with col_ctx2:
-            assigned_to = st.selectbox("Assignee*", options=assign_options, index=0)
-        with col_ctx3:
-            assigned_team = st.selectbox("Assign to Team*", TEAMS_LIST, index=0)
-        with col_ctx4:
-            component = st.selectbox("Component / Module", COMPONENTS_LIST, index=0)
-
-        st.subheader("3. Planning, Estimates & Roadmap")
-        render_story_point_help_box("How are Story Points calculated? (Fibonacci Guide & Reference)", expanded=False)
-        col_est1, col_est2, col_est3, col_est4 = st.columns(4)
-        with col_est1:
-            story_points = st.selectbox("Story Points (Effort)", [1, 2, 3, 5, 8, 13], index=1, help=STORY_POINT_HELP_TEXT)
-        with col_est2:
-            estimated_hours = st.number_input("Estimated Hours", min_value=0.5, max_value=200.0, value=float(story_points * 2), step=0.5, help="Baseline calculation: Estimated Hours = Story Points × 2")
-        with col_est3:
-            sprint = st.selectbox("Target Sprint / Milestone", DEFAULT_SPRINTS, index=0)
-        with col_est4:
-            epic_val = st.selectbox("Linked Epic / Roadmap Goal", DEFAULT_EPICS, index=0)
-
-        col_pl1, col_pl2 = st.columns(2)
-        with col_pl1:
-            due_date = st.date_input("Target Due Date (Optional)", value=None)
-        with col_pl2:
-            blocked_by_input = st.text_input("Blocked by / Dependency Issue Key (Optional)", placeholder="e.g., EI-3615")
-
-        labels_str = st.text_input("Labels / Tags (Comma-separated)", placeholder="e.g., campaign, q4, urgent, frontend, sql")
-        url = st.text_input("Reference Asset / Design / Application URL", placeholder="https://drive.google.com/..., https://figma.com/..., etc.")
-        
-        st.subheader("4. Details & Acceptance Criteria")
-        requirements = st.text_area(
-            "Specific Requirements / Deliverables*",
-            placeholder="e.g., Target audience, key copy, dimensions, metrics, expected charts, or acceptance criteria...",
-            height=100
-        )
-        desc = st.text_area(
-            "Detailed Description / Context*",
-            placeholder="Explain why this request is needed, background context, or user story: 'As a user, I want... so that...'",
-            height=100
-        )
-        
-        st.subheader("5. Notification Preferences")
-        c_n1, c_n2, c_n3 = st.columns(3)
-        with c_n1:
-            send_to_requester = st.checkbox("Notify Reporter (You)", value=True)
-        with c_n2:
-            send_to_assignee = st.checkbox("Notify Assignee", value=True)
-        with c_n3:
-            send_to_admin = st.checkbox("Notify Admin", value=True)
-        extra_cc = st.text_input("Additional CC Recipients (Comma-separated)", placeholder="colleague@ei.study")
-        
-        submit_issue_btn = st.form_submit_button("Create Issue in Ajwine Engine", use_container_width=True)
-        
-        if submit_issue_btn:
-            if name and "@" in email and summary and requirements and desc:
-                t_id = generate_short_id(prefix="EI")
-                now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-                
-                parsed_labels = [l.strip() for l in labels_str.split(",") if l.strip()]
-                due_date_str = due_date.strftime("%Y-%m-%d") if due_date else ""
-                
-                tickets = load_data(TICKET_JSON)
-                
-                new_ticket = {
-                    "id": t_id,
-                    "summary": summary.strip(),
-                    "issue_type": issue_type,
-                    "name": name.strip(),
-                    "email": email.strip(),
-                    "type": req_type,
-                    "priority": AJWINE_PRIORITIES[urgency]["level"],
-                    "priority_str": urgency,
-                    "url": url.strip(),
-                    "requirements": requirements.strip(),
-                    "description": desc.strip(),
-                    "assigned_to": assigned_to,
-                    "story_points": story_points,
-                    "estimated_hours": float(estimated_hours),
-                    "logged_hours": 0.0,
-                    "work_logs": [],
-                    "blocked_by": blocked_by_input.strip(),
-                    "sprint": sprint,
-                    "epic": epic_val,
-                    "team": assigned_team,
-                    "component": component,
-                    "labels": parsed_labels,
-                    "due_date": due_date_str,
-                    "status": "To Do" if sprint != "Backlog" else "Backlog",
-                    "resolution": "",
-                    "subtasks": [],
-                    "comments": [
-                        {
-                            "author": name,
-                            "timestamp": now_str,
-                            "text": f"Issue created and categorized as {issue_type} under {component} (Epic: {epic_val})."
-                        }
-                    ],
-                    "assigned_history": [
-                        {
-                            "from_status": "Created",
-                            "to_status": "To Do" if sprint != "Backlog" else "Backlog",
-                            "assigned_to": assigned_to,
-                            "by": name,
-                            "timestamp": now_str,
-                            "note": f"Initial issue creation ({issue_type})"
-                        }
-                    ],
-                    "timestamp": now_str
-                }
-                
-                tickets.append(new_ticket)
-                with st.spinner("Persisting issue to Ajwine database..."):
-                    save_data(tickets, TICKET_JSON)
+            st.subheader("4. Details & Acceptance Criteria")
+            requirements = st.text_area(
+                "Specific Requirements / Deliverables*",
+                placeholder="e.g., Target audience, key copy, dimensions, metrics, expected charts, or acceptance criteria...",
+                height=100
+            )
+            desc = st.text_area(
+                "Detailed Description / Context*",
+                placeholder="Explain why this request is needed, background context, or user story: 'As a user, I want... so that...'",
+                height=100
+            )
+            
+            st.subheader("5. Notification Preferences")
+            c_n1, c_n2, c_n3 = st.columns(3)
+            with c_n1:
+                send_to_requester = st.checkbox("Notify Reporter (You)", value=True, key="iss_notif_req")
+            with c_n2:
+                send_to_assignee = st.checkbox("Notify Assignee", value=True, key="iss_notif_ass")
+            with c_n3:
+                send_to_admin = st.checkbox("Notify Admin", value=True, key="iss_notif_adm")
+            extra_cc = st.text_input("Additional CC Recipients (Comma-separated)", placeholder="colleague@ei.study", key="iss_extra_cc")
+            
+            submit_issue_btn = st.form_submit_button("Create Issue in Ajwine Engine", use_container_width=True)
+            
+            if submit_issue_btn:
+                if name and "@" in email and summary and requirements and desc:
+                    t_id = generate_short_id(prefix="EI")
+                    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
                     
-                assigned_user_obj = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
-                conf_from_email = assigned_user_obj.get('email') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_EMAIL
-                conf_from_pwd = assigned_user_obj.get('email_password', '') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_PWD
-                
-                if send_to_requester:
-                    reporter_body = (
-                        f"Hi {name},\n\n"
-                        f"Your issue [{t_id}] \"{summary}\" has been successfully created in Ei Workspace Ajwine Engine.\n\n"
-                        f"Issue Type: {issue_type}\nPriority: {urgency}\nAssigned To: {assigned_to}\nSprint: {sprint}\n\n"
-                        f"Requirements:\n{requirements}\n\n"
-                        f"Track this issue on the Ajwine Kanban Board anytime.\n\nBest regards,\nEi Workspace Team"
-                    )
-                    send_mail(email, f"Issue Created: [{t_id}] {summary}", reporter_body, cc_emails=extra_cc, from_email=conf_from_email, from_pwd=conf_from_pwd)
+                    parsed_labels = [l.strip() for l in labels_str.split(",") if l.strip()]
+                    due_date_str = due_date.strftime("%Y-%m-%d") if due_date else ""
                     
-                if send_to_assignee and assigned_user_obj and assigned_user_obj.get('email'):
-                    assignee_body = (
-                        f"Hi {assigned_to},\n\n"
-                        f"A new {issue_type} [{t_id}] \"{summary}\" has been assigned to you by {name}.\n\n"
-                        f"Priority: {urgency} | Story Points: {story_points} | Sprint: {sprint}\n\n"
-                        f"Description & Requirements:\n{requirements}\n\n"
-                        f"Please visit your Ajwine Board or User Portal to begin work."
-                    )
-                    send_mail(assigned_user_obj.get('email'), f"New Assignment: [{t_id}] {summary}", assignee_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                    tickets = load_data(TICKET_JSON)
                     
-                if send_to_admin:
-                    admin_body = f"New Ajwine Issue Logged: [{t_id}] {summary}\nType: {issue_type} | Priority: {urgency} | Reporter: {name} | Assignee: {assigned_to}\nSprint: {sprint}"
-                    send_mail(SENDER_EMAIL, f"Issue Alert: [{t_id}] {summary}", admin_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                    new_ticket = {
+                        "id": t_id,
+                        "summary": summary.strip(),
+                        "issue_type": issue_type,
+                        "name": name.strip(),
+                        "email": email.strip(),
+                        "type": req_type,
+                        "priority": AJWINE_PRIORITIES[urgency]["level"],
+                        "priority_str": urgency,
+                        "url": url.strip(),
+                        "requirements": requirements.strip(),
+                        "description": desc.strip(),
+                        "assigned_to": assigned_to,
+                        "story_points": story_points,
+                        "estimated_hours": float(estimated_hours),
+                        "logged_hours": 0.0,
+                        "work_logs": [],
+                        "blocked_by": blocked_by_input.strip(),
+                        "sprint": sprint,
+                        "epic": epic_val,
+                        "team": assigned_team,
+                        "component": component,
+                        "labels": parsed_labels,
+                        "due_date": due_date_str,
+                        "status": "To Do" if sprint != "Backlog" else "Backlog",
+                        "resolution": "",
+                        "subtasks": [],
+                        "comments": [
+                            {
+                                "author": name,
+                                "timestamp": now_str,
+                                "text": f"Issue created and categorized as {issue_type} under {component} (Epic: {epic_val})."
+                            }
+                        ],
+                        "assigned_history": [
+                            {
+                                "from_status": "Created",
+                                "to_status": "To Do" if sprint != "Backlog" else "Backlog",
+                                "assigned_to": assigned_to,
+                                "by": name,
+                                "timestamp": now_str,
+                                "note": f"Initial issue creation ({issue_type})"
+                            }
+                        ],
+                        "timestamp": now_str
+                    }
                     
-                st.success(f"Issue **[{t_id}] {summary}** successfully created and routed to **{assigned_to}**!")
-                # st.balloons() removed for clean UI
-            else:
-                st.error("Please fill in Reporter Name, Email, Summary, Requirements, and Description.")
+                    tickets.append(new_ticket)
+                    with st.spinner("Persisting issue to Ajwine database..."):
+                        save_data(tickets, TICKET_JSON)
+                        
+                    assigned_user_obj = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
+                    conf_from_email = assigned_user_obj.get('email') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_EMAIL
+                    conf_from_pwd = assigned_user_obj.get('email_password', '') if (assigned_user_obj and assigned_user_obj.get('email')) else SENDER_PWD
+                    
+                    if send_to_requester:
+                        reporter_body = (
+                            f"Hi {name},\n\n"
+                            f"Your issue [{t_id}] \"{summary}\" has been successfully created in Ei Workspace Ajwine Engine.\n\n"
+                            f"Issue Type: {issue_type}\nPriority: {urgency}\nAssigned To: {assigned_to}\nSprint: {sprint}\n\n"
+                            f"Requirements:\n{requirements}\n\n"
+                            f"Track this issue on the Ajwine Kanban Board anytime.\n\nBest regards,\nEi Workspace Team"
+                        )
+                        send_mail(email, f"Issue Created: [{t_id}] {summary}", reporter_body, cc_emails=extra_cc, from_email=conf_from_email, from_pwd=conf_from_pwd)
+                        
+                    if send_to_assignee and assigned_user_obj and assigned_user_obj.get('email'):
+                        assignee_body = (
+                            f"Hi {assigned_to},\n\n"
+                            f"A new {issue_type} [{t_id}] \"{summary}\" has been assigned to you by {name}.\n\n"
+                            f"Priority: {urgency} | Story Points: {story_points} | Sprint: {sprint}\n\n"
+                            f"Description & Requirements:\n{requirements}\n\n"
+                            f"Please visit your Ajwine Board or User Portal to begin work."
+                        )
+                        send_mail(assigned_user_obj.get('email'), f"New Assignment: [{t_id}] {summary}", assignee_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                        
+                    if send_to_admin:
+                        admin_body = f"New Ajwine Issue Logged: [{t_id}] {summary}\nType: {issue_type} | Priority: {urgency} | Reporter: {name} | Assignee: {assigned_to}\nSprint: {sprint}"
+                        send_mail(SENDER_EMAIL, f"Issue Alert: [{t_id}] {summary}", admin_body, cc_emails=extra_cc, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
+                        
+                    st.success(f"Issue **[{t_id}] {summary}** successfully created and routed to **{assigned_to}**!")
+                    # st.balloons() removed for clean UI
+                else:
+                    st.error("Please fill in Reporter Name, Email, Summary, Requirements, and Description.")
 
 # ==========================================
 # MODULE 1: AJWINE BOARD & WORKFLOWS (AGILE ENGINE)
