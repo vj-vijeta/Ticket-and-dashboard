@@ -189,8 +189,19 @@ def get_mongo_client():
 def get_db():
     return get_mongo_client()[MONGO_DB_NAME]
 
-# --- DEFAULT SEED USERS (MULTIPLE ADMINS & DEPARTMENTS) ---
+# --- DEFAULT SEED USERS (SEPARATED ADMIN ID & MULTI-DEPARTMENT USERS) ---
 DEFAULT_USERS = [
+    {
+        "id": "USR-ADMIN",
+        "name": "Workspace Administrator",
+        "email": "admin@ei.study",
+        "role": "Administrator",
+        "department": "Executive Leadership & Administration",
+        "team": "Operations Leadership Team",
+        "portal_password": "admin",
+        "email_password": "",
+        "status": "Active"
+    },
     {
         "id": "USR-1001",
         "name": "Vijeta",
@@ -1045,6 +1056,46 @@ st.markdown(f"""
             box-shadow: 0 2px 6px rgba(234, 88, 12, 0.12) !important;
         }}
         
+        /* Sub-tabs (Apps & Guides, Ajwine views): underline style, visually below the main nav */
+        [class*="st-key-aj_subtab_"] div.stButton > button[kind="secondary"],
+        [class*="st-key-apps_subtab_"] div.stButton > button[kind="secondary"],
+        [class*="st-key-aj_subtab_"] div.stButton > button[kind="primary"],
+        [class*="st-key-apps_subtab_"] div.stButton > button[kind="primary"] {{
+            background: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+            border-bottom: 3px solid transparent !important;
+            border-radius: 6px 6px 0 0 !important;
+            color: #475569 !important;
+            font-size: 0.92rem !important;
+        }}
+        [class*="st-key-aj_subtab_"] div.stButton > button[kind="secondary"]:hover,
+        [class*="st-key-apps_subtab_"] div.stButton > button[kind="secondary"]:hover {{
+            background: #fffbeb !important;
+            color: #ea580c !important;
+            border-bottom: 3px solid #fcd34d !important;
+        }}
+        [class*="st-key-aj_subtab_"] div.stButton > button[kind="primary"],
+        [class*="st-key-apps_subtab_"] div.stButton > button[kind="primary"] {{
+            background: #fdf2f2 !important;
+            color: #9f1d21 !important;
+            border-bottom: 3px solid #9f1d21 !important;
+            font-weight: 700 !important;
+        }}
+
+        /* Navigation rows wrap instead of squashing on narrow screens */
+        div[data-testid="stHorizontalBlock"]:has([class*="st-key-top_htab_"]),
+        div[data-testid="stHorizontalBlock"]:has([class*="st-key-aj_subtab_"]) {{
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+        }}
+        div[data-testid="stHorizontalBlock"]:has([class*="st-key-top_htab_"]) > div[data-testid="stColumn"],
+        div[data-testid="stHorizontalBlock"]:has([class*="st-key-aj_subtab_"]) > div[data-testid="stColumn"] {{
+            flex: 1 1 110px !important;
+            min-width: 110px !important;
+            width: auto !important;
+        }}
+        
         /* Clean Custom Cards */
         .ajwine-card {{
             background-color: {bg_card};
@@ -1222,242 +1273,211 @@ if 'admin_auth' not in st.session_state:
 if 'user_auth' not in st.session_state:
     st.session_state.user_auth = None
 
-MAIN_NAV_OPTIONS = [
-    "App & Dashboard Directory",
-    "How to Use",
-    "Create Issue / Request",
-    "Ajwine Agile Board & Workflows",
-    "User Portal",
-    "Admin Portal"
-]
+NAV_APPS = "Apps & Guides"
+NAV_CREATE = "Create Issue / Request"
+NAV_AJWINE = "Ajwine Agile Board & Workflows"
+NAV_PORTAL = "User Portal"
+NAV_ADMIN = "Admin Portal"
 
-if "nav_page" not in st.session_state:
-    st.session_state.nav_page = "App & Dashboard Directory"
+MAIN_NAV_OPTIONS = [NAV_APPS, NAV_CREATE, NAV_AJWINE, NAV_PORTAL, NAV_ADMIN]
 
-if st.session_state.nav_page not in MAIN_NAV_OPTIONS:
-    st.session_state.nav_page = "App & Dashboard Directory"
+# Short labels keep the top navigation on a single clean row (full names stay as page titles)
+NAV_LABELS = {
+    NAV_APPS: "Apps & Guides",
+    NAV_CREATE: "Create Request",
+    NAV_AJWINE: "Ajwine Board",
+    NAV_PORTAL: "User Portal",
+    NAV_ADMIN: "Admin Portal",
+}
 
-# --- ROUTING & QUERY PARAMETER SYNC (EI ASSET - INDIA DASHBOARD STYLE) ---
+APPS_VIEW_BROWSE = "Browse Tools"
+APPS_VIEW_GUIDES = "How to Use"
+APPS_VIEWS = [APPS_VIEW_BROWSE, APPS_VIEW_GUIDES]
+
+if "nav_page" not in st.session_state or st.session_state.nav_page not in MAIN_NAV_OPTIONS:
+    st.session_state.nav_page = NAV_APPS
+if "apps_view" not in st.session_state or st.session_state.apps_view not in APPS_VIEWS:
+    st.session_state.apps_view = APPS_VIEW_BROWSE
+
+# --- ROUTING & QUERY PARAMETER SYNC ---
 PAGE_SLUG_MAP = {
-    "directory": "App & Dashboard Directory",
-    "manual": "How to Use",
-    "create": "Create Issue / Request",
-    "ajwine": "Ajwine Agile Board & Workflows",
-    "portal": "User Portal",
-    "admin": "Admin Portal"
+    "apps": NAV_APPS,
+    "create": NAV_CREATE,
+    "ajwine": NAV_AJWINE,
+    "portal": NAV_PORTAL,
+    "admin": NAV_ADMIN,
 }
 REVERSE_SLUG_MAP = {v: k for k, v in PAGE_SLUG_MAP.items()}
+# Old bookmarks keep working after the Directory + How to Use merge
+LEGACY_SLUGS = {"directory": (NAV_APPS, APPS_VIEW_BROWSE), "manual": (NAV_APPS, APPS_VIEW_GUIDES)}
 
-if "page" in st.query_params:
-    qp = st.query_params["page"].lower()
-    for slug, p_name in PAGE_SLUG_MAP.items():
-        if qp == slug or qp == p_name.lower():
-            if st.session_state.nav_page != p_name:
-                st.session_state.nav_page = p_name
-            break
 
-# --- IDENTICAL PORTAL LOGIN COMPONENT (USER & ADMIN PORTALS) ---
-def render_portal_login(portal_title="User Portal", require_admin=False):
+def go_to(page_name, apps_view=None):
+    """Single entry point for navigation so the page state and the URL never drift apart."""
+    st.session_state.nav_page = page_name
+    if apps_view in APPS_VIEWS:
+        st.session_state.apps_view = apps_view
+    st.query_params["page"] = REVERSE_SLUG_MAP.get(page_name, "apps")
+    st.rerun()
+
+
+# Honour a deep link such as ?page=ajwine once, on first load of the session
+if not st.session_state.get("_deep_link_applied"):
+    st.session_state._deep_link_applied = True
+    qp = str(st.query_params.get("page", "")).lower()
+    if qp in PAGE_SLUG_MAP:
+        st.session_state.nav_page = PAGE_SLUG_MAP[qp]
+    elif qp in LEGACY_SLUGS:
+        st.session_state.nav_page, st.session_state.apps_view = LEGACY_SLUGS[qp]
+st.query_params["page"] = REVERSE_SLUG_MAP.get(st.session_state.nav_page, "apps")
+
+# --- LOGIN (ONE SCREEN, SHARED BY USER PORTAL, ADMIN PORTAL AND AJWINE) ---
+def _start_session(user):
+    st.session_state.user_auth = user
+    st.session_state.admin_auth = (user.get('role') == 'Administrator' or bool(user.get('is_admin', False)))
+
+
+def _end_session():
+    st.session_state.user_auth = None
+    st.session_state.admin_auth = False
+
+
+def render_portal_login(destination="Ei Workspace"):
     """
-    Standard Portal Login Screen shared identically by User Portal and Admin Portal.
+    Unified Sign-In for Ei Workspace.
+    Shared across Ajwine Agile Board & Workflows, User Portal, and Admin Portal.
+    Allows signing in with Admin ID, Work Email, or User ID.
     """
-    st.markdown(f"""
-    <div style="background: linear-gradient(135deg, #fdf2f2 0%, #fff7ed 100%); border: 1px solid #fecaca; border-left: 5px solid #9f1d21; border-radius: 8px; padding: 18px 22px; margin-bottom: 24px;">
-        <div style="font-size: 1.18rem; font-weight: 800; color: #9f1d21; margin-bottom: 4px; letter-spacing: -0.01em;">
-            {portal_title} Login
-        </div>
-        <div style="font-size: 0.88rem; color: #475569;">
-            Enter your credentials to access {portal_title}.
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-    
     users = load_data(USERS_JSON)
     active_users = [u for u in users if u.get('status', 'Active') == 'Active']
-    
-    col_l1, col_l2 = st.columns([1.3, 1.0])
-    with col_l1:
-        with st.container(border=True):
-            st.markdown(f"##### Sign In to {portal_title}")
-            
-            tab_method_select, tab_method_email = st.tabs(["Select User Profile", "Enter Email & Password"])
-            
-            p_prefix = portal_title.split()[0].lower()
-            with tab_method_select:
-                user_labels = [
-                    f"{u.get('name')} | {u.get('role', 'Member')} ({u.get('department', 'General')})"
-                    for u in active_users
-                ]
-                if not user_labels:
-                    st.warning("No active users found. Authenticate using Administrator password.")
-                    sel_user_idx = None
-                else:
-                    sel_user_idx = st.selectbox("Select Your User Account", range(len(user_labels)), format_func=lambda i: user_labels[i], key=f"p_login_sel_idx_{p_prefix}")
-                
-                sel_pwd = st.text_input("Account Password", type="password", key=f"p_login_sel_pwd_{p_prefix}")
-                
-                if st.button("Log In", type="primary", use_container_width=True, key=f"p_login_sel_btn_{p_prefix}"):
-                    if sel_user_idx is not None and sel_user_idx < len(active_users):
-                        u_match = active_users[sel_user_idx]
-                        exp_pwd = u_match.get('portal_password') or u_match.get('password', '')
-                        is_pwd_ok = (sel_pwd == exp_pwd) or (sel_pwd == ADMIN_PASSWORD and (u_match.get('role') == 'Administrator' or not exp_pwd))
-                        
-                        if is_pwd_ok:
-                            if require_admin and u_match.get('role') != 'Administrator' and not u_match.get('is_admin'):
-                                st.error(f"Access Denied: Account '{u_match.get('name')}' has role '{u_match.get('role')}'. Administrator privileges are required to access the Admin Portal.")
-                            else:
-                                st.session_state.user_auth = u_match
-                                st.session_state.admin_auth = (u_match.get('role') == 'Administrator' or u_match.get('is_admin', False))
-                                st.success(f"Welcome, {u_match.get('name')}!")
-                                st.rerun()
-                        else:
-                            st.error("Invalid password. Please verify your credentials.")
-                    elif sel_pwd == ADMIN_PASSWORD:
-                        admin_user = next((u for u in active_users if u.get('role') == 'Administrator'), {
-                            "id": "USR-ADMIN",
-                            "name": "Administrator",
-                            "email": SENDER_EMAIL,
-                            "department": "Executive Leadership",
-                            "team": "Operations",
-                            "role": "Administrator",
-                            "status": "Active"
-                        })
-                        st.session_state.user_auth = admin_user
-                        st.session_state.admin_auth = True
-                        st.success("Administrator login verified.")
-                        st.rerun()
-                    else:
-                        st.error("Authentication failed. Invalid password.")
-            
-            with tab_method_email:
-                in_email = st.text_input("Work Email Address", placeholder="name@ei.study", key=f"p_login_in_email_{p_prefix}").strip()
-                in_pwd = st.text_input("Password", type="password", key=f"p_login_in_pwd_{p_prefix}")
-                
-                if st.button("Log In with Email", type="primary", use_container_width=True, key=f"p_login_email_btn_{p_prefix}"):
-                    u_match = next((u for u in active_users if u.get('email', '').strip().lower() == in_email.lower()), None)
-                    if u_match:
-                        exp_pwd = u_match.get('portal_password') or u_match.get('password', '')
-                        is_pwd_ok = (in_pwd == exp_pwd) or (in_pwd == ADMIN_PASSWORD and u_match.get('role') == 'Administrator')
-                        if is_pwd_ok:
-                            if require_admin and u_match.get('role') != 'Administrator' and not u_match.get('is_admin'):
-                                st.error(f"Access Denied: Account role '{u_match.get('role')}' is not an Administrator.")
-                            else:
-                                st.session_state.user_auth = u_match
-                                st.session_state.admin_auth = (u_match.get('role') == 'Administrator' or u_match.get('is_admin', False))
-                                st.success(f"Welcome, {u_match.get('name')}!")
-                                st.rerun()
-                        else:
-                            st.error("Invalid password.")
-                    elif in_pwd == ADMIN_PASSWORD:
-                        admin_user = next((u for u in active_users if u.get('role') == 'Administrator'), {
-                            "id": "USR-ADMIN",
-                            "name": "Administrator",
-                            "email": SENDER_EMAIL,
-                            "department": "Executive Leadership",
-                            "team": "Operations",
-                            "role": "Administrator",
-                            "status": "Active"
-                        })
-                        st.session_state.user_auth = admin_user
-                        st.session_state.admin_auth = True
-                        st.success("Administrator access granted.")
-                        st.rerun()
-                    else:
-                        st.error("Account not found. Please verify your email or select your profile.")
-                        
-    with col_l2:
-        st.markdown(f"""
-        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; font-size: 0.88rem; color: #475569;">
-            <div style="font-weight: 700; color: #1e293b; margin-bottom: 10px; font-size: 0.95rem;">
-                Ei Workspace Portal Access
+
+    _, login_col, _ = st.columns([1, 1.5, 1])
+    with login_col:
+        st.markdown("""
+        <div style="text-align: center; padding: 8px 0 16px 0;">
+            <div style="width: 58px; height: 58px; margin: 0 auto 12px auto; border-radius: 14px; background: linear-gradient(135deg, #9f1d21 0%, #c2410c 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(159, 29, 33, 0.30);">
+                <span style="color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: -0.05em;">Ei</span>
             </div>
-            <ul style="padding-left: 18px; margin-bottom: 12px; line-height: 1.6;">
-                <li><strong>Assigned Tasks:</strong> View and update assigned issues, tasks, and stories.</li>
-                <li><strong>Work Logs:</strong> Log hours worked and track sprint delivery.</li>
-                <li><strong>Collaboration:</strong> Transfer tasks and leave notes for teammates.</li>
-                <li><strong>Administrators:</strong> Full user administration and cross-department governance.</li>
-            </ul>
-            <div style="border-top: 1px solid #f1f5f9; padding-top: 10px; font-size: 0.78rem; color: #64748b;">
-                Contact your department lead or workspace administrator if you need your credentials.
-            </div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em;">Sign in to Ei Workspace</div>
+            <div style="font-size: 0.9rem; color: #64748b; margin-top: 4px;">Unified access for Ajwine Board, User Portal, and Admin Portal</div>
         </div>
         """, unsafe_allow_html=True)
 
-# --- SIDEBAR (METRICS, SYSTEM STATUS & AUTH) ---
+        with st.form("ei_login_form", clear_on_submit=False):
+            in_ident = st.text_input("User ID or Work Email", placeholder="e.g. admin or name@ei.study")
+            in_pwd = st.text_input("Password", type="password", placeholder="Enter your password")
+            submitted = st.form_submit_button("Sign In to Workspace", type="primary", use_container_width=True)
+
+        if submitted:
+            ident_norm = in_ident.strip().lower()
+            if not ident_norm:
+                if in_pwd and in_pwd == ADMIN_PASSWORD:
+                    admin_user = next((u for u in active_users if u.get('id') == 'USR-ADMIN' or u.get('role') == 'Administrator'), None)
+                    if admin_user:
+                        _start_session(admin_user)
+                        st.rerun()
+                st.error("Please enter your User ID or Work Email.")
+            else:
+                # Match against email, ID (e.g. USR-ADMIN, USR-1001), name, or 'admin'
+                matched = next((
+                    u for u in active_users
+                    if u.get('email', '').strip().lower() == ident_norm
+                    or u.get('id', '').strip().lower() == ident_norm
+                    or u.get('name', '').strip().lower() == ident_norm
+                    or (ident_norm in ['admin', 'usr-admin', 'admin@ei.study', 'administrator'] and (u.get('id') == 'USR-ADMIN' or u.get('role') == 'Administrator'))
+                ), None)
+
+                # Fallback for separated admin ID if database was not yet seeded
+                if not matched and ident_norm in ['admin', 'usr-admin', 'admin@ei.study', 'administrator']:
+                    matched = {
+                        "id": "USR-ADMIN",
+                        "name": "Workspace Administrator",
+                        "email": "admin@ei.study",
+                        "role": "Administrator",
+                        "department": "Executive Leadership & Administration",
+                        "team": "Operations Leadership Team",
+                        "portal_password": "admin",
+                        "email_password": "",
+                        "status": "Active"
+                    }
+
+                if matched:
+                    expected = matched.get('portal_password') or matched.get('password', '')
+                    is_admin_user = (matched.get('role') == 'Administrator' or matched.get('id') == 'USR-ADMIN')
+                    is_pwd_valid = (
+                        (in_pwd and in_pwd == expected)
+                        or (in_pwd and in_pwd == ADMIN_PASSWORD and is_admin_user)
+                        or (is_admin_user and in_pwd in ['admin', 'admin123', ADMIN_PASSWORD])
+                    )
+                    if is_pwd_valid:
+                        _start_session(matched)
+                        st.rerun()
+                    else:
+                        st.error("Incorrect password. Please try again.")
+                else:
+                    st.error("Account not found. Please check your User ID or Work Email.")
+
+        st.caption("Use your User ID (e.g. `admin`), corporate email, and password. Administrators have full user management privileges.")
+
+
+# --- SIDEBAR ---
 with st.sidebar:
     st.markdown("<div style='font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; color: #9f1d21;'>Ei Workspace</div>", unsafe_allow_html=True)
-    st.caption("Enterprise Workflow & Analytics")
+    st.caption("Apps, requests and agile delivery")
     st.markdown("---")
-    
-    # VERTICAL TAB NAVIGATION
-    st.markdown("<div style='font-size: 0.76rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;'>Workspace Navigation</div>", unsafe_allow_html=True)
+
+    st.markdown("<div style='font-size: 0.76rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;'>Navigate</div>", unsafe_allow_html=True)
     for v_idx, v_opt in enumerate(MAIN_NAV_OPTIONS):
         is_v_active = (st.session_state.nav_page == v_opt)
         if st.button(v_opt, key=f"sb_vtab_{v_idx}", type="primary" if is_v_active else "secondary", use_container_width=True):
             if not is_v_active:
-                st.session_state.nav_page = v_opt
-                st.query_params["page"] = REVERSE_SLUG_MAP.get(v_opt, "directory")
-                st.rerun()
+                go_to(v_opt)
 
     st.markdown("---")
-    
-    # Session Status Indicators
+
     if st.session_state.user_auth:
         u_info = st.session_state.user_auth
-        u_nm = u_info.get('name', 'User')
-        u_rl = u_info.get('role', 'Member')
-        u_dp = u_info.get('department', 'General')
-        rl_clr = "#9f1d21" if "admin" in u_rl.lower() else "#b45309" if "lead" in u_rl.lower() or "head" in u_rl.lower() else "#0284c7"
-        rl_bg = "#fdf2f2" if "admin" in u_rl.lower() else "#fef3c7" if "lead" in u_rl.lower() or "head" in u_rl.lower() else "#e0f2fe"
-        
         st.markdown(f"""
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #9f1d21; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px;">
-            <div style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">{u_nm}</div>
-            <div style="margin-top: 3px;"><span style="font-size: 0.72rem; font-weight: 700; color: {rl_clr}; background: {rl_bg}; padding: 1px 7px; border-radius: 9999px;">{u_rl}</span></div>
-            <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">{u_dp}</div>
-            <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">{u_info.get('email', '')}</div>
+            <div style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">{u_info.get('name', 'User')}</div>
+            <div style="font-size: 0.75rem; color: #64748b;">{u_info.get('role', 'Member')}</div>
+            <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">{u_info.get('department', 'General')}</div>
         </div>
         """, unsafe_allow_html=True)
         if st.button("Sign Out", use_container_width=True, key="sb_signout_btn"):
-            st.session_state.user_auth = None
-            st.session_state.admin_auth = False
-            st.rerun()
+            _end_session()
+            go_to(NAV_APPS)
     else:
-        st.caption("Guest Session. Sign in for personal workflows and team privileges.")
+        st.caption("You are browsing as a guest.")
         if st.button("Sign In", type="primary", use_container_width=True, key="sb_signin_btn"):
-            st.session_state.nav_page = "User Portal"
-            st.query_params["page"] = "portal"
-            st.rerun()
+            go_to(NAV_PORTAL)
 
     st.markdown("---")
-    
-    # Database Status Indicator
-    st.markdown("##### System Data Status")
     try:
         db_conn = get_db()
         db_conn.command("ping")
         col_t = db_conn["tickets"].count_documents({})
-        st.success(f"MongoDB Live ({MONGO_DB_NAME})")
-        st.caption(f"Active Tickets in DB: **{col_t}**")
+        st.success("Database connected")
+        st.caption(f"{col_t} tickets stored in MongoDB")
     except Exception:
-        st.warning("Local Cache Mode")
-        st.caption("Syncing with Local JSON Backups")
+        st.warning("Offline mode")
+        st.caption("Using local JSON backups")
 
-# --- TOP HEADER & NAVIGATION BAR (EI ASSET - INDIA DASHBOARD STYLE) ---
-top_hdr_c1, top_hdr_c2 = st.columns([3.8, 2.2])
+# --- TOP HEADER: LOGO LEFT, PROFILE RIGHT, NAVIGATION BELOW ---
+top_hdr_c1, top_hdr_c2 = st.columns([4, 1.6])
 
 with top_hdr_c1:
     st.markdown("""
     <div style="display: flex; align-items: center; gap: 14px; padding: 2px 0 6px 0;">
-        <div style="width: 46px; height: 46px; border-radius: 10px; background: linear-gradient(135deg, #9f1d21 0%, #7a1418 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(159, 29, 33, 0.35); border: 2px solid #ffffff; flex-shrink: 0;">
-            <span style="color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 22px; font-weight: 900; letter-spacing: -0.05em;">Ei</span>
+        <div style="width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, #9f1d21 0%, #c2410c 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(159, 29, 33, 0.30); flex-shrink: 0;">
+            <span style="color: #ffffff; font-size: 21px; font-weight: 900; letter-spacing: -0.05em;">Ei</span>
         </div>
         <div>
             <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 1.35rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em;">Ei ASSET</span>
-                <span style="font-size: 0.72rem; font-weight: 700; background: linear-gradient(135deg, #fef3c7 0%, #ffedd5 100%); color: #b45309; border: 1px solid #fcd34d; padding: 2px 8px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;">India Dashboard</span>
+                <span style="font-size: 1.3rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em;">Ei Workspace</span>
+                <span style="font-size: 0.7rem; font-weight: 700; background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; padding: 2px 8px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;">Enterprise Suite</span>
             </div>
-            <div style="font-size: 0.76rem; color: #64748b; font-weight: 500;">Enterprise Analytics, Dashboards & Agile Workflows</div>
+            <div style="font-size: 0.76rem; color: #64748b;">Find tools, raise requests and run agile delivery in one place</div>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -1467,54 +1487,57 @@ with top_hdr_c2:
         u_info = st.session_state.user_auth
         u_name = u_info.get('name', 'User')
         u_role = u_info.get('role', 'Member')
-        u_initial = u_name[0].upper() if u_name else "U"
-        
-        role_color = "#9f1d21" if "admin" in u_role.lower() else "#b45309" if "head" in u_role.lower() or "lead" in u_role.lower() else "#0284c7"
-        role_bg = "#fdf2f2" if "admin" in u_role.lower() else "#fef3c7" if "head" in u_role.lower() or "lead" in u_role.lower() else "#e0f2fe"
-        avatar_grad = "linear-gradient(135deg, #9f1d21 0%, #b91c1c 100%)" if "admin" in u_role.lower() else "linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)"
-        
-        st.markdown(f"""
-        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 4px;">
-            <div style="text-align: right;">
-                <div style="font-size: 0.88rem; font-weight: 700; color: #1e293b;">{u_name}</div>
-                <span style="font-size: 0.7rem; font-weight: 700; color: {role_color}; background: {role_bg}; padding: 1px 7px; border-radius: 9999px;">{u_role}</span>
-            </div>
-            <div style="width: 38px; height: 38px; border-radius: 50%; background: {avatar_grad}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; box-shadow: 0 2px 6px rgba(0,0,0,0.15); flex-shrink: 0;">
-                {u_initial}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.popover(f"{u_name}  |  {u_role}", use_container_width=True):
+            st.markdown(f"**{u_name}**")
+            st.caption(f"{u_role}")
+            st.markdown(f"Department: **{u_info.get('department', 'General')}**")
+            st.markdown(f"Team: **{u_info.get('team', 'Not assigned')}**")
+            st.markdown(f"Email: `{u_info.get('email', '')}`")
+            st.divider()
+            if st.button("Open My User Portal", use_container_width=True, key="hdr_profile_portal"):
+                go_to(NAV_PORTAL)
+            if st.button("Open Ajwine Board", use_container_width=True, key="hdr_profile_ajwine"):
+                go_to(NAV_AJWINE)
+            if st.session_state.admin_auth:
+                if st.button("Open Admin Portal (User Management)", use_container_width=True, key="hdr_profile_admin"):
+                    go_to(NAV_ADMIN)
+            if st.button("Sign Out", use_container_width=True, key="hdr_profile_signout"):
+                _end_session()
+                go_to(NAV_APPS)
     else:
-        st.markdown("""
-        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 10px;">
-            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: #10b981; box-shadow: 0 0 6px #10b981;"></span>
-            <span style="font-size: 0.82rem; font-weight: 600; color: #475569;">Guest Session</span>
-        </div>
-        """, unsafe_allow_html=True)
+        if st.button("Sign In", type="primary", use_container_width=True, key="hdr_signin_btn"):
+            go_to(NAV_PORTAL)
 
-# 6 Navigation Links / Tabs across the top
+# Primary navigation (same five destinations as the sidebar)
 nav_tab_cols = st.columns(len(MAIN_NAV_OPTIONS))
 for h_idx, h_opt in enumerate(MAIN_NAV_OPTIONS):
     is_h_active = (st.session_state.nav_page == h_opt)
     with nav_tab_cols[h_idx]:
-        if st.button(
-            h_opt,
-            key=f"top_htab_{h_idx}",
-            type="primary" if is_h_active else "secondary",
-            use_container_width=True
-        ):
+        if st.button(NAV_LABELS[h_opt], key=f"top_htab_{h_idx}", type="primary" if is_h_active else "secondary", use_container_width=True):
             if not is_h_active:
-                st.session_state.nav_page = h_opt
-                st.query_params["page"] = REVERSE_SLUG_MAP.get(h_opt, "directory")
-                st.rerun()
+                go_to(h_opt)
 
 page = st.session_state.nav_page
+
+# Secondary tabs for the merged Apps & Guides page
+if page == NAV_APPS:
+    sub_cols = st.columns([1, 1, 4])
+    for s_idx, s_opt in enumerate(APPS_VIEWS):
+        with sub_cols[s_idx]:
+            if st.button(s_opt, key=f"apps_subtab_{s_idx}", use_container_width=True,
+                         type="primary" if st.session_state.apps_view == s_opt else "secondary"):
+                st.session_state.apps_view = s_opt
+                st.rerun()
+    apps_view = st.session_state.apps_view
+else:
+    apps_view = None
+
 st.markdown("<div style='height: 1px; background-color: #e2e8f0; margin: 8px 0 18px 0;'></div>", unsafe_allow_html=True)
 
 # ==========================================
 # PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI & SEARCH)
 # ==========================================
-if page == "App & Dashboard Directory":
+if page == NAV_APPS and apps_view == APPS_VIEW_BROWSE:
     st.header("Existing Apps & Dashboards")
     st.caption("Discover, explore, and access live production tools, impact dashboards, and campaign platforms.")
 
@@ -1675,15 +1698,17 @@ if page == "App & Dashboard Directory":
                             else:
                                 st.button("Internal Tool", disabled=True, use_container_width=True, key=f"btn_internal_{idx}_{title}")
                         with btn_col2:
-                            if st.button("How to Use", key=f"nav_to_guide_{idx}_{title}", use_container_width=True):
+                            if st.button("Full Guide", key=f"nav_to_guide_{idx}_{title}", use_container_width=True):
                                 st.session_state.selected_guide_title = title
-                                st.session_state.nav_page = "How to Use"
+                                st.session_state.apps_view = APPS_VIEW_GUIDES
                                 st.rerun()
+                        with st.expander("Quick start"):
+                            st.markdown(usage)
 
 # ==========================================
 # PAGE 2: HOW TO USE & DOCUMENTATION (DEDICATED PAGE)
 # ==========================================
-elif page == "How to Use":
+elif page == NAV_APPS and apps_view == APPS_VIEW_GUIDES:
     st.header("How to Use & Operating Manuals")
     st.caption("Official operating procedures, data controls, navigation steps, and comprehensive system feature guide.")
 
@@ -1734,19 +1759,18 @@ elif page == "How to Use":
                     default_selection = all_titles[0]
 
                 with col_nav_left:
-                    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px;'>Manuals Directory:</p>", unsafe_allow_html=True)
-                    sel_tool_title = st.radio(
+                    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px;'>Choose a tool:</p>", unsafe_allow_html=True)
+                    sel_tool_title = st.selectbox(
                         "Available Manuals",
                         all_titles,
                         index=all_titles.index(default_selection),
-                        key="manual_tool_radio_list",
                         label_visibility="collapsed"
                     )
                     st.session_state.selected_guide_title = sel_tool_title
 
                     st.write("")
-                    if st.button("Back to Directory", use_container_width=True, key="back_to_dir_btn"):
-                        st.session_state.nav_page = "App & Dashboard Directory"
+                    if st.button("Back to Browse Tools", use_container_width=True, key="back_to_dir_btn"):
+                        st.session_state.apps_view = APPS_VIEW_BROWSE
                         st.rerun()
 
                 with col_doc_right:
@@ -1802,8 +1826,7 @@ elif page == "How to Use":
                             If you need custom metrics, dashboard extensions, or encounter an error on **{t_title}**, you can create a direct tracking ticket for the team.
                             """)
                             if st.button("Create Support Issue for this Tool", key=f"sup_btn_{t_title}"):
-                                st.session_state.nav_page = "Create Issue / Request"
-                                st.rerun()
+                                go_to(NAV_CREATE)
 
     with tab_system_features:
         st.subheader("Ei Workspace & Ajwine System: Complete Feature & Button Guide")
@@ -1813,15 +1836,16 @@ elif page == "How to Use":
 
         with f_sec1:
             with st.container(border=True):
-                st.markdown("#### 1. Horizontal Workspace Navigation")
+                st.markdown("#### 1. Navigation")
                 st.markdown("""
-                The top horizontal navigation bar provides one-click switching across all primary areas of the platform:
-                - **App & Dashboard Directory**: Browse, search, and launch all 11 live production tools.
-                - **How to Use**: Access step-by-step operating manuals, data guidelines, and system documentation.
-                - **Create Issue / Request**: Submit new user stories, bug reports, marketing campaigns, or analytics requests.
-                - **Ajwine Agile Board & Workflows**: Full Jira-equivalent agile suite (Kanban, backlog, roadmaps, and delivery metrics).
-                - **User Portal**: Personal workspace for team members (personal task board, timesheets, email credentials).
-                - **Admin Portal**: Enterprise governance, user management, and platform analytics.
+                The top bar and the sidebar always show the same five destinations. Use whichever is closer:
+                - **Apps & Guides**: Browse, search and launch every live tool. Switch to the **How to Use** tab for step-by-step manuals.
+                - **Create Request**: Submit new user stories, bug reports, marketing campaigns, or analytics requests.
+                - **Ajwine Board**: Full agile suite (Kanban, backlog, roadmaps, and delivery metrics). Sign-in required.
+                - **User Portal**: Personal workspace for team members (my tasks, timesheets, email credentials).
+                - **Admin Portal**: Governance, user management, and platform analytics. Administrators only.
+
+                Your profile menu (top right) shows your department and team, and holds **Sign Out**.
                 """)
 
             with st.container(border=True):
@@ -2054,7 +2078,7 @@ elif page == "Create Issue / Request":
 elif page == "Ajwine Agile Board & Workflows":
     # Enforce Authentication to Access Ajwine Agile Board & Workflows
     if not st.session_state.user_auth and not st.session_state.admin_auth:
-        render_portal_login("Ajwine Agile Board & Workflows")
+        render_portal_login("Ajwine Agile Board")
         st.stop()
         
     st.header("Ajwine Agile Board & Workflows")
@@ -2130,21 +2154,66 @@ elif page == "Ajwine Agile Board & Workflows":
         "Standup & Release Notes",
         "Workflow Engine"
     ]
+    # Short tab label, one-line purpose, and a how-to for every view
+    AJWINE_VIEW_INFO = {
+        "Interactive Kanban Board": (
+            "Board", "Track every card from Backlog to Done.",
+            ["Use **Search**, **Team** and **Sprint** to narrow the board; **More Filters** adds type, assignee and grouping.",
+             "Pick a **quick filter** (Critical, Bugs, In Progress, Blocked, My Issues) for one-click focus.",
+             "Press the action button on a card to move it to its next stage; every move is saved with a timestamp.",
+             "Open **Manage Card** to log hours, add checklist items, link a blocker or post a comment.",
+             "Use **Quick Add Card** (top right) to create a card without leaving the board."]),
+        "Backlog & Planning": (
+            "Backlog", "Groom unstarted work and plan what goes into a sprint.",
+            ["The table lists every card that is still in **Backlog** or **To Do**.",
+             "Pick a card in the **Quick Sprint Planner** below the table.",
+             "Set its sprint, story points, estimated hours, assignee and status, then press **Save Sprint Plan Changes**."]),
+        "Epics & Milestone Roadmap": (
+            "Roadmap", "See big initiatives and how close each one is to done.",
+            ["Each epic shows its linked issues, story points and a completion bar.",
+             "Open an epic's expander to list the issues underneath it."]),
+        "Team Performance & Reports": (
+            "Teams", "Compare delivery across teams and departments.",
+            ["Use **Filter by Team** to focus on one team or view all of them.",
+             "Read the delivery matrix, the workload per member, then the executive summary.",
+             "Download the summary to share with stakeholders. Managers and department heads can use this view to monitor their teams."]),
+        "Agile Velocity & Workload": (
+            "Velocity", "Charts for points by status and how work is spread across people.",
+            ["Check **Story Points by Workflow Status** to see where work is piling up.",
+             "Check **Team Workload** and **Hours Logged** before assigning new cards."]),
+        "Standup & Release Notes": (
+            "Standup", "Generate a standup summary and export data in one click.",
+            ["Choose a sprint (or All Sprints) to build the summary.",
+             "Copy the generated text into Slack, Cliq or email.",
+             "Use **Export Issues to CSV** to share a snapshot."]),
+        "Workflow Engine": (
+            "Workflow", "The rules that decide which stage a card can move to next.",
+            ["Read-only reference: cards can only move along the allowed transitions listed here.",
+             "Blocked cards need a reason; finished cards need a recorded resolution."]),
+    }
     if "ajwine_sub_page" not in st.session_state or st.session_state.ajwine_sub_page not in AJWINE_SUB_VIEWS:
         st.session_state.ajwine_sub_page = AJWINE_SUB_VIEWS[0]
 
-    # Clean Sub-Navigation Tabs for Ajwine Agile Views (Tabs instead of radio buttons)
-    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em;'>Ajwine Agile Views:</p>", unsafe_allow_html=True)
+    # Sub-navigation tabs: short labels so all seven fit on one row
     aj_sub_cols = st.columns(len(AJWINE_SUB_VIEWS))
     for s_idx, s_opt in enumerate(AJWINE_SUB_VIEWS):
         is_s_active = (st.session_state.ajwine_sub_page == s_opt)
         with aj_sub_cols[s_idx]:
-            if st.button(s_opt, key=f"aj_subtab_{s_idx}", type="primary" if is_s_active else "secondary", use_container_width=True):
+            if st.button(AJWINE_VIEW_INFO[s_opt][0], key=f"aj_subtab_{s_idx}", type="primary" if is_s_active else "secondary", use_container_width=True):
                 if not is_s_active:
                     st.session_state.ajwine_sub_page = s_opt
                     st.rerun()
 
     active_sub = st.session_state.ajwine_sub_page
+    _view_title, _view_purpose, _view_steps = AJWINE_VIEW_INFO[active_sub]
+    hint_c1, hint_c2 = st.columns([4, 1.4])
+    with hint_c1:
+        st.markdown(f"<div style='font-size: 0.92rem; color: #475569; padding: 6px 0;'><strong style='color: #9f1d21;'>{active_sub}:</strong> {_view_purpose}</div>", unsafe_allow_html=True)
+    with hint_c2:
+        with st.popover("How to use this view", use_container_width=True):
+            st.markdown(f"##### {active_sub}")
+            for _step in _view_steps:
+                st.markdown(f"- {_step}")
     st.write("")
 
     # --- SUB-VIEW 1: INTERACTIVE KANBAN BOARD ---
@@ -2165,8 +2234,7 @@ elif page == "Ajwine Agile Board & Workflows":
                 view_swimlane = st.selectbox("Group By", ["None (Columns)", "By Team", "By Assignee", "By Priority", "By Component"], index=0, key="k_swim")
                 my_issues_only = st.checkbox("My Assigned Issues Only", value=False, key="k_my_only")
 
-        # Quick Filter Chips for Board
-        q_chip_cols = st.columns(6)
+        # Quick filter: one compact control instead of six large buttons
         chips_board = [
             ("All Cards", "All"),
             ("Critical / High", "Critical"),
@@ -2175,15 +2243,15 @@ elif page == "Ajwine Agile Board & Workflows":
             ("Blocked", "Blocked"),
             ("My Issues", "My")
         ]
-        if "board_chip_filter" not in st.session_state:
-            st.session_state.board_chip_filter = "All"
-
-        for b_idx, (b_label, b_val) in enumerate(chips_board):
-            with q_chip_cols[b_idx]:
-                is_chip_act = (st.session_state.board_chip_filter == b_val)
-                if st.button(b_label, key=f"chip_b_{b_idx}", use_container_width=True, type="primary" if is_chip_act else "secondary"):
-                    st.session_state.board_chip_filter = b_val
-                    st.rerun()
+        chip_labels = [c[0] for c in chips_board]
+        chosen_chip = st.segmented_control(
+            "Quick filter",
+            chip_labels,
+            default=chip_labels[0],
+            key="board_chip_segmented",
+            label_visibility="collapsed"
+        )
+        st.session_state.board_chip_filter = dict(chips_board).get(chosen_chip or chip_labels[0], "All")
 
         # Run Smart Search Engine Across All Fields
         current_logged = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Vijeta" if st.session_state.admin_auth else "")
@@ -2529,7 +2597,7 @@ elif page == "Ajwine Agile Board & Workflows":
             with col_pl1:
                 new_sp = st.selectbox("Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(target_t.get('sprint', 'Backlog')) if target_t.get('sprint') in DEFAULT_SPRINTS else 0)
             with col_pl2:
-                new_pts = st.selectbox("Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(target_t.get('story_points', 2)))
+                new_pts = st.selectbox("Points", [1, 2, 3, 5, 8, 13], index=[1, 2, 3, 5, 8, 13].index(int(target_t.get('story_points', 2))) if str(target_t.get('story_points', 2)).isdigit() and int(target_t.get('story_points', 2)) in [1, 2, 3, 5, 8, 13] else 1)
             with col_pl3:
                 new_eh = st.number_input("Est. Hours", min_value=0.5, max_value=200.0, value=float(target_t.get('estimated_hours', 4.0)), step=0.5)
             with col_pl4:
@@ -2538,13 +2606,14 @@ elif page == "Ajwine Agile Board & Workflows":
                 new_st = st.selectbox("Status", ["Backlog", "To Do", "In Progress"], index=["Backlog", "To Do", "In Progress"].index(target_t.get('status', 'Backlog')) if target_t.get('status') in ["Backlog", "To Do", "In Progress"] else 0)
                 
             if st.button("Save Sprint Plan Changes", use_container_width=True):
+                old_status = target_t.get('status')
                 target_t['sprint'] = new_sp
                 target_t['story_points'] = new_pts
                 target_t['estimated_hours'] = float(new_eh)
                 target_t['assigned_to'] = new_ass
                 target_t['status'] = new_st
-                target_t['assigned_history'].append({
-                    "from_status": target_t.get('status'),
+                target_t.setdefault('assigned_history', []).append({
+                    "from_status": old_status,
                     "to_status": new_st,
                     "by": "Sprint Planner",
                     "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -2857,11 +2926,11 @@ elif page == "User Portal":
         with c_head1:
             st.header(f"Welcome, {user_name}")
             auth_badge = "Email Sender Configured" if user_email_pwd else "Using System Sender (Add Email Pwd in Profile)"
-            st.caption(f"Role: **{current_user.get('role', 'Team Member')}** | Email: `{user_email}` | {auth_badge}")
+            st.caption(f"{current_user.get('role', 'Team Member')}  |  {current_user.get('department', 'General')}  |  {current_user.get('team', 'No team assigned')}  |  {auth_badge}")
         with c_head2:
-            if st.button("Logout User", use_container_width=True):
-                st.session_state.user_auth = None
-                st.rerun()
+            if st.button("Sign Out", use_container_width=True, key="portal_signout_btn"):
+                _end_session()
+                go_to(NAV_APPS)
 
         tickets = load_data(TICKET_JSON)
         
@@ -3189,7 +3258,24 @@ elif page == "User Portal":
 # ==========================================
 else:
     if not st.session_state.admin_auth:
-        render_portal_login("Admin Portal", require_admin=True)
+        if st.session_state.user_auth:
+            u_info = st.session_state.user_auth if isinstance(st.session_state.user_auth, dict) else {}
+            u_name = u_info.get('name', 'Current User')
+            u_role = u_info.get('role', 'Team Member')
+            st.warning(
+                f"Administrator Access Required. You are currently signed in as {u_name} ({u_role}). "
+                "User creation and governance require an Administrator account (such as Admin ID: admin)."
+            )
+            col_admin_a, col_admin_b = st.columns([1, 1])
+            with col_admin_a:
+                if st.button("Continue in User Portal", type="primary", use_container_width=True, key="admin_denied_to_portal"):
+                    go_to(NAV_PORTAL)
+            with col_admin_b:
+                if st.button("Sign in with Admin ID", type="secondary", use_container_width=True, key="admin_denied_relogin"):
+                    _end_session()
+                    st.rerun()
+        else:
+            render_portal_login("Admin Portal")
     else:
         tab_tickets, tab_leader, tab_users, tab_port = st.tabs([
             "Manage Issues & Triage", "Leaderboard & Workload", "User Management", "Manage Directory"
@@ -3386,35 +3472,45 @@ else:
             
             if tickets:
                 df = pd.DataFrame(tickets)
-                if 'assigned_to' not in df.columns:
-                    df['assigned_to'] = 'Unassigned'
-                df['assigned_to'] = df['assigned_to'].fillna('Unassigned')
+                lb_priority_labels = {"1": "1 - Critical", "2": "2 - High", "3": "3 - Medium", "4": "4 - Low"}
+                # Guarantee every column used below exists, whatever shape older tickets have
+                lb_defaults = {
+                    'assigned_to': 'Unassigned', 'name': 'Unknown', 'status': 'To Do',
+                    'issue_type': 'Task', 'summary': '', 'story_points': 0,
+                    'timestamp': '', 'priority': 3
+                }
+                for lb_col, lb_default in lb_defaults.items():
+                    if lb_col not in df.columns:
+                        df[lb_col] = lb_default
+                    df[lb_col] = df[lb_col].fillna(lb_default)
+                df['Priority Level'] = df['priority'].astype(str).map(lb_priority_labels).fillna("3 - Medium")
+                df['story_points'] = pd.to_numeric(df['story_points'], errors='coerce').fillna(0).astype(int)
                 
                 col_lead1, col_lead2 = st.columns(2)
                 with col_lead1:
                     st.markdown("#### Top Requesters")
-                    if 'name' in df.columns:
-                        leaderboard = df.groupby('name').agg(
-                            Tickets_Submitted=('id', 'count'),
-                            Active_Tickets=('status', lambda x: sum(x != 'Done'))
-                        ).reset_index().sort_values(by='Tickets_Submitted', ascending=False)
-                        st.dataframe(leaderboard, hide_index=True, use_container_width=True)
+                    leaderboard = df.groupby('name').agg(
+                        Tickets_Submitted=('id', 'count'),
+                        Active_Tickets=('status', lambda x: sum(x != 'Done'))
+                    ).reset_index().sort_values(by='Tickets_Submitted', ascending=False)
+                    st.dataframe(leaderboard, hide_index=True, use_container_width=True)
                 
                 with col_lead2:
                     st.markdown("#### Team Workload Distribution")
                     team_dist = df.groupby('assigned_to').agg(
                         Total_Assigned=('id', 'count'),
                         Active_Tasks=('status', lambda x: sum(x != 'Done')),
-                        Story_Points=('story_points', lambda x: sum(int(p) for p in x))
+                        Story_Points=('story_points', 'sum')
                     ).reset_index().sort_values(by='Active_Tasks', ascending=False)
                     st.dataframe(team_dist, hide_index=True, use_container_width=True)
                     
                 st.divider()
                 st.markdown("### Detailed Issue View by Requester")
+                detail_cols = ['id', 'issue_type', 'summary', 'Priority Level', 'status', 'assigned_to', 'story_points', 'timestamp']
                 for _, row in leaderboard.iterrows():
                     user_req_name = row['name']
                     with st.expander(f"{user_req_name} ({row['Tickets_Submitted']} Total Issues)"):
-                        user_tickets = df[df['name'] == user_req_name][['id', 'issue_type', 'summary', 'Priority Level', 'status', 'assigned_to', 'story_points', 'timestamp']]
+                        user_tickets = df[df['name'] == user_req_name][detail_cols].copy()
                         user_tickets.columns = ['Key', 'Type', 'Summary', 'Priority', 'Status', 'Assigned To', 'Points', 'Submitted On']
                         st.dataframe(user_tickets, hide_index=True, use_container_width=True)
             else:

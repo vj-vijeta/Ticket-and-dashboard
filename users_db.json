@@ -1,5 +1,16 @@
 [
     {
+        "id": "USR-ADMIN",
+        "name": "Workspace Administrator",
+        "email": "admin@ei.study",
+        "role": "Administrator",
+        "department": "Executive Leadership & Administration",
+        "team": "Operations Leadership Team",
+        "portal_password": "admin",
+        "email_password": "",
+        "status": "Active"
+    },
+    {
         "id": "USR-1001",
         "name": "Vijeta",
         "email": "vijeta@ei.study",
