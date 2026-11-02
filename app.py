@@ -820,15 +820,16 @@ st.markdown(f"""
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }}
         
-        /* Official Ei Maroon Header Banner */
+        /* Cheerful Ei Gradient Header Banner */
         .ei-header-banner {{
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 5px;
-            background-color: #9f1d21 !important; /* Ei Maroon */
+            background: linear-gradient(90deg, #9f1d21 0%, #c2410c 25%, #f59e0b 50%, #0d9488 75%, #0284c7 100%) !important;
             z-index: 999999;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.12);
         }}
         
         /* Official Ei Maroon Footer Banner */
@@ -1022,13 +1023,13 @@ st.markdown(f"""
             background-color: #fdf2f2 !important;
         }}
         div.stButton > button[kind="primary"] {{
-            background-color: #9f1d21 !important;
+            background: linear-gradient(135deg, #9f1d21 0%, #b91c1c 100%) !important;
             color: #ffffff !important;
             border-color: #9f1d21 !important;
-            box-shadow: 0 1px 3px rgba(159, 29, 33, 0.25) !important;
+            box-shadow: 0 2px 6px rgba(159, 29, 33, 0.28) !important;
         }}
         div.stButton > button[kind="primary"]:hover {{
-            background-color: #7a1418 !important;
+            background: linear-gradient(135deg, #7a1418 0%, #9f1d21 100%) !important;
             border-color: #7a1418 !important;
             color: #ffffff !important;
         }}
@@ -1038,9 +1039,10 @@ st.markdown(f"""
             border-color: #e2e8f0 !important;
         }}
         div.stButton > button[kind="secondary"]:hover {{
-            border-color: #9f1d21 !important;
-            color: #9f1d21 !important;
-            background-color: #fdf2f2 !important;
+            border-color: #ea580c !important;
+            color: #ea580c !important;
+            background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%) !important;
+            box-shadow: 0 2px 6px rgba(234, 88, 12, 0.12) !important;
         }}
         
         /* Clean Custom Cards */
@@ -1235,20 +1237,37 @@ if "nav_page" not in st.session_state:
 if st.session_state.nav_page not in MAIN_NAV_OPTIONS:
     st.session_state.nav_page = "App & Dashboard Directory"
 
-# --- UNIFIED COMMON ENTERPRISE LOGIN COMPONENT ---
-def render_common_login(destination_name="Enterprise Area", require_admin=False):
+# --- ROUTING & QUERY PARAMETER SYNC (EI ASSET - INDIA DASHBOARD STYLE) ---
+PAGE_SLUG_MAP = {
+    "directory": "App & Dashboard Directory",
+    "manual": "How to Use",
+    "create": "Create Issue / Request",
+    "ajwine": "Ajwine Agile Board & Workflows",
+    "portal": "User Portal",
+    "admin": "Admin Portal"
+}
+REVERSE_SLUG_MAP = {v: k for k, v in PAGE_SLUG_MAP.items()}
+
+if "page" in st.query_params:
+    qp = st.query_params["page"].lower()
+    for slug, p_name in PAGE_SLUG_MAP.items():
+        if qp == slug or qp == p_name.lower():
+            if st.session_state.nav_page != p_name:
+                st.session_state.nav_page = p_name
+            break
+
+# --- IDENTICAL PORTAL LOGIN COMPONENT (USER & ADMIN PORTALS) ---
+def render_portal_login(portal_title="User Portal", require_admin=False):
     """
-    Common Enterprise Login (SSO) shared across User Portal, Admin Portal,
-    and Ajwine Agile Board & Workflows. Supports department selection, user profiles,
-    email authentication, and multiple administrators.
+    Standard Portal Login Screen shared identically by User Portal and Admin Portal.
     """
     st.markdown(f"""
-    <div style="background-color: #fdf2f2; border: 1px solid #fecaca; border-left: 5px solid #9f1d21; border-radius: 8px; padding: 18px 22px; margin-bottom: 24px;">
-        <div style="font-size: 1.15rem; font-weight: 800; color: #9f1d21; margin-bottom: 4px; letter-spacing: -0.01em;">
-            Ei Enterprise Authentication
+    <div style="background: linear-gradient(135deg, #fdf2f2 0%, #fff7ed 100%); border: 1px solid #fecaca; border-left: 5px solid #9f1d21; border-radius: 8px; padding: 18px 22px; margin-bottom: 24px;">
+        <div style="font-size: 1.18rem; font-weight: 800; color: #9f1d21; margin-bottom: 4px; letter-spacing: -0.01em;">
+            {portal_title} Login
         </div>
-        <div style="font-size: 0.88rem; color: #475569; line-height: 1.5;">
-            <strong>{destination_name}</strong> requires an active enterprise session. Sign in below using your corporate profile or master credentials.
+        <div style="font-size: 0.88rem; color: #475569;">
+            Enter your credentials to access {portal_title}.
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -1259,24 +1278,25 @@ def render_common_login(destination_name="Enterprise Area", require_admin=False)
     col_l1, col_l2 = st.columns([1.3, 1.0])
     with col_l1:
         with st.container(border=True):
-            st.markdown("##### Single Sign-On Portal")
+            st.markdown(f"##### Sign In to {portal_title}")
             
-            tab_method_select, tab_method_email = st.tabs(["Select User Profile", "Direct Email Login"])
+            tab_method_select, tab_method_email = st.tabs(["Select User Profile", "Enter Email & Password"])
             
+            p_prefix = portal_title.split()[0].lower()
             with tab_method_select:
                 user_labels = [
                     f"{u.get('name')} | {u.get('role', 'Member')} ({u.get('department', 'General')})"
                     for u in active_users
                 ]
                 if not user_labels:
-                    st.warning("No active users found. Authenticate using Administrator master key.")
+                    st.warning("No active users found. Authenticate using Administrator password.")
                     sel_user_idx = None
                 else:
-                    sel_user_idx = st.selectbox("Select Your User Account", range(len(user_labels)), format_func=lambda i: user_labels[i], key="c_login_sel_idx")
+                    sel_user_idx = st.selectbox("Select Your User Account", range(len(user_labels)), format_func=lambda i: user_labels[i], key=f"p_login_sel_idx_{p_prefix}")
                 
-                sel_pwd = st.text_input("Account Password", type="password", key="c_login_sel_pwd")
+                sel_pwd = st.text_input("Account Password", type="password", key=f"p_login_sel_pwd_{p_prefix}")
                 
-                if st.button("Sign In to Workspace", type="primary", use_container_width=True, key="c_login_sel_btn"):
+                if st.button("Log In", type="primary", use_container_width=True, key=f"p_login_sel_btn_{p_prefix}"):
                     if sel_user_idx is not None and sel_user_idx < len(active_users):
                         u_match = active_users[sel_user_idx]
                         exp_pwd = u_match.get('portal_password') or u_match.get('password', '')
@@ -1284,14 +1304,14 @@ def render_common_login(destination_name="Enterprise Area", require_admin=False)
                         
                         if is_pwd_ok:
                             if require_admin and u_match.get('role') != 'Administrator' and not u_match.get('is_admin'):
-                                st.error(f"Access Denied: Account '{u_match.get('name')}' has role '{u_match.get('role')}'. Administrator privileges are required.")
+                                st.error(f"Access Denied: Account '{u_match.get('name')}' has role '{u_match.get('role')}'. Administrator privileges are required to access the Admin Portal.")
                             else:
                                 st.session_state.user_auth = u_match
                                 st.session_state.admin_auth = (u_match.get('role') == 'Administrator' or u_match.get('is_admin', False))
-                                st.success(f"Welcome back, {u_match.get('name')}!")
+                                st.success(f"Welcome, {u_match.get('name')}!")
                                 st.rerun()
                         else:
-                            st.error("Invalid credentials. Please verify your password.")
+                            st.error("Invalid password. Please verify your credentials.")
                     elif sel_pwd == ADMIN_PASSWORD:
                         admin_user = next((u for u in active_users if u.get('role') == 'Administrator'), {
                             "id": "USR-ADMIN",
@@ -1304,16 +1324,16 @@ def render_common_login(destination_name="Enterprise Area", require_admin=False)
                         })
                         st.session_state.user_auth = admin_user
                         st.session_state.admin_auth = True
-                        st.success("Master Administrator access granted.")
+                        st.success("Administrator login verified.")
                         st.rerun()
                     else:
                         st.error("Authentication failed. Invalid password.")
             
             with tab_method_email:
-                in_email = st.text_input("Corporate Email Address", placeholder="name@ei.study", key="c_login_in_email").strip()
-                in_pwd = st.text_input("Password", type="password", key="c_login_in_pwd")
+                in_email = st.text_input("Work Email Address", placeholder="name@ei.study", key=f"p_login_in_email_{p_prefix}").strip()
+                in_pwd = st.text_input("Password", type="password", key=f"p_login_in_pwd_{p_prefix}")
                 
-                if st.button("Authenticate with Email", type="primary", use_container_width=True, key="c_login_email_btn"):
+                if st.button("Log In with Email", type="primary", use_container_width=True, key=f"p_login_email_btn_{p_prefix}"):
                     u_match = next((u for u in active_users if u.get('email', '').strip().lower() == in_email.lower()), None)
                     if u_match:
                         exp_pwd = u_match.get('portal_password') or u_match.get('password', '')
@@ -1324,7 +1344,7 @@ def render_common_login(destination_name="Enterprise Area", require_admin=False)
                             else:
                                 st.session_state.user_auth = u_match
                                 st.session_state.admin_auth = (u_match.get('role') == 'Administrator' or u_match.get('is_admin', False))
-                                st.success(f"Welcome back, {u_match.get('name')}!")
+                                st.success(f"Welcome, {u_match.get('name')}!")
                                 st.rerun()
                         else:
                             st.error("Invalid password.")
@@ -1340,27 +1360,25 @@ def render_common_login(destination_name="Enterprise Area", require_admin=False)
                         })
                         st.session_state.user_auth = admin_user
                         st.session_state.admin_auth = True
-                        st.success("Master Administrator access granted.")
+                        st.success("Administrator access granted.")
                         st.rerun()
                     else:
-                        st.error("Account not found. Please verify your email or use profile selection.")
+                        st.error("Account not found. Please verify your email or select your profile.")
                         
     with col_l2:
         st.markdown(f"""
         <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; font-size: 0.88rem; color: #475569;">
             <div style="font-weight: 700; color: #1e293b; margin-bottom: 10px; font-size: 0.95rem;">
-                Ei Unified Session (SSO)
-            </div>
-            <div style="line-height: 1.6; margin-bottom: 12px;">
-                Logging in here provides seamless access across all enterprise workspace tools:
+                Ei Workspace Portal Access
             </div>
             <ul style="padding-left: 18px; margin-bottom: 12px; line-height: 1.6;">
-                <li><strong>Ajwine Agile Board:</strong> Live Kanban board, sprints, roadmaps, and personal work tracking.</li>
-                <li><strong>User Portal:</strong> Dedicated personal dashboard, time logging, task reassignment, and reports.</li>
-                <li><strong>Admin Portal:</strong> User administration, issue triage, and multi-department governance for Administrators.</li>
+                <li><strong>Assigned Tasks:</strong> View and update assigned issues, tasks, and stories.</li>
+                <li><strong>Work Logs:</strong> Log hours worked and track sprint delivery.</li>
+                <li><strong>Collaboration:</strong> Transfer tasks and leave notes for teammates.</li>
+                <li><strong>Administrators:</strong> Full user administration and cross-department governance.</li>
             </ul>
             <div style="border-top: 1px solid #f1f5f9; padding-top: 10px; font-size: 0.78rem; color: #64748b;">
-                Multi-Department Architecture: Switch teams and access permissions cleanly with zero session friction.
+                Contact your department lead or workspace administrator if you need your credentials.
             </div>
         </div>
         """, unsafe_allow_html=True)
@@ -1378,6 +1396,7 @@ with st.sidebar:
         if st.button(v_opt, key=f"sb_vtab_{v_idx}", type="primary" if is_v_active else "secondary", use_container_width=True):
             if not is_v_active:
                 st.session_state.nav_page = v_opt
+                st.query_params["page"] = REVERSE_SLUG_MAP.get(v_opt, "directory")
                 st.rerun()
 
     st.markdown("---")
@@ -1385,10 +1404,17 @@ with st.sidebar:
     # Session Status Indicators
     if st.session_state.user_auth:
         u_info = st.session_state.user_auth
+        u_nm = u_info.get('name', 'User')
+        u_rl = u_info.get('role', 'Member')
+        u_dp = u_info.get('department', 'General')
+        rl_clr = "#9f1d21" if "admin" in u_rl.lower() else "#b45309" if "lead" in u_rl.lower() or "head" in u_rl.lower() else "#0284c7"
+        rl_bg = "#fdf2f2" if "admin" in u_rl.lower() else "#fef3c7" if "lead" in u_rl.lower() or "head" in u_rl.lower() else "#e0f2fe"
+        
         st.markdown(f"""
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #9f1d21; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px;">
-            <div style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">{u_info.get('name', 'User')}</div>
-            <div style="font-size: 0.75rem; color: #64748b;">{u_info.get('role', 'Member')} | {u_info.get('department', 'General')}</div>
+            <div style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">{u_nm}</div>
+            <div style="margin-top: 3px;"><span style="font-size: 0.72rem; font-weight: 700; color: {rl_clr}; background: {rl_bg}; padding: 1px 7px; border-radius: 9999px;">{u_rl}</span></div>
+            <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">{u_dp}</div>
             <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">{u_info.get('email', '')}</div>
         </div>
         """, unsafe_allow_html=True)
@@ -1398,8 +1424,9 @@ with st.sidebar:
             st.rerun()
     else:
         st.caption("Guest Session. Sign in for personal workflows and team privileges.")
-        if st.button("Sign In (SSO)", type="primary", use_container_width=True, key="sb_signin_btn"):
+        if st.button("Sign In", type="primary", use_container_width=True, key="sb_signin_btn"):
             st.session_state.nav_page = "User Portal"
+            st.query_params["page"] = "portal"
             st.rerun()
 
     st.markdown("---")
@@ -1416,28 +1443,73 @@ with st.sidebar:
         st.warning("Local Cache Mode")
         st.caption("Syncing with Local JSON Backups")
 
-# --- TOP HORIZONTAL WORKSPACE NAVIGATION BAR (TABS) ---
-top_brand_col, _ = st.columns([2, 5])
-with top_brand_col:
+# --- TOP HEADER & NAVIGATION BAR (EI ASSET - INDIA DASHBOARD STYLE) ---
+top_hdr_c1, top_hdr_c2 = st.columns([3.8, 2.2])
+
+with top_hdr_c1:
     st.markdown("""
-    <div style="padding: 2px 0 6px 0;">
-        <span style="font-size: 1.25rem; font-weight: 800; color: #9f1d21; letter-spacing: -0.02em;">Ei Workspace</span>
-        <span style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-left: 8px;">Enterprise Suite</span>
+    <div style="display: flex; align-items: center; gap: 14px; padding: 2px 0 6px 0;">
+        <div style="width: 46px; height: 46px; border-radius: 10px; background: linear-gradient(135deg, #9f1d21 0%, #7a1418 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(159, 29, 33, 0.35); border: 2px solid #ffffff; flex-shrink: 0;">
+            <span style="color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 22px; font-weight: 900; letter-spacing: -0.05em;">Ei</span>
+        </div>
+        <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 1.35rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em;">Ei ASSET</span>
+                <span style="font-size: 0.72rem; font-weight: 700; background: linear-gradient(135deg, #fef3c7 0%, #ffedd5 100%); color: #b45309; border: 1px solid #fcd34d; padding: 2px 8px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;">India Dashboard</span>
+            </div>
+            <div style="font-size: 0.76rem; color: #64748b; font-weight: 500;">Enterprise Analytics, Dashboards & Agile Workflows</div>
+        </div>
     </div>
     """, unsafe_allow_html=True)
 
-# 6 Clean Horizontal Tab Buttons (Synchronized with Vertical Navigation)
-h_tab_cols = st.columns(len(MAIN_NAV_OPTIONS))
+with top_hdr_c2:
+    if st.session_state.user_auth:
+        u_info = st.session_state.user_auth
+        u_name = u_info.get('name', 'User')
+        u_role = u_info.get('role', 'Member')
+        u_initial = u_name[0].upper() if u_name else "U"
+        
+        role_color = "#9f1d21" if "admin" in u_role.lower() else "#b45309" if "head" in u_role.lower() or "lead" in u_role.lower() else "#0284c7"
+        role_bg = "#fdf2f2" if "admin" in u_role.lower() else "#fef3c7" if "head" in u_role.lower() or "lead" in u_role.lower() else "#e0f2fe"
+        avatar_grad = "linear-gradient(135deg, #9f1d21 0%, #b91c1c 100%)" if "admin" in u_role.lower() else "linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)"
+        
+        st.markdown(f"""
+        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 4px;">
+            <div style="text-align: right;">
+                <div style="font-size: 0.88rem; font-weight: 700; color: #1e293b;">{u_name}</div>
+                <span style="font-size: 0.7rem; font-weight: 700; color: {role_color}; background: {role_bg}; padding: 1px 7px; border-radius: 9999px;">{u_role}</span>
+            </div>
+            <div style="width: 38px; height: 38px; border-radius: 50%; background: {avatar_grad}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; box-shadow: 0 2px 6px rgba(0,0,0,0.15); flex-shrink: 0;">
+                {u_initial}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        st.markdown("""
+        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 10px;">
+            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+            <span style="font-size: 0.82rem; font-weight: 600; color: #475569;">Guest Session</span>
+        </div>
+        """, unsafe_allow_html=True)
+
+# 6 Navigation Links / Tabs across the top
+nav_tab_cols = st.columns(len(MAIN_NAV_OPTIONS))
 for h_idx, h_opt in enumerate(MAIN_NAV_OPTIONS):
     is_h_active = (st.session_state.nav_page == h_opt)
-    with h_tab_cols[h_idx]:
-        if st.button(h_opt, key=f"top_htab_{h_idx}", type="primary" if is_h_active else "secondary", use_container_width=True):
+    with nav_tab_cols[h_idx]:
+        if st.button(
+            h_opt,
+            key=f"top_htab_{h_idx}",
+            type="primary" if is_h_active else "secondary",
+            use_container_width=True
+        ):
             if not is_h_active:
                 st.session_state.nav_page = h_opt
+                st.query_params["page"] = REVERSE_SLUG_MAP.get(h_opt, "directory")
                 st.rerun()
 
 page = st.session_state.nav_page
-st.markdown("<div style='height: 1px; background-color: #e2e8f0; margin: 10px 0 20px 0;'></div>", unsafe_allow_html=True)
+st.markdown("<div style='height: 1px; background-color: #e2e8f0; margin: 8px 0 18px 0;'></div>", unsafe_allow_html=True)
 
 # ==========================================
 # PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI & SEARCH)
@@ -1459,10 +1531,40 @@ if page == "App & Dashboard Directory":
         other_count = total_items - app_count - dash_count - campaign_count
 
         stat_c1, stat_c2, stat_c3, stat_c4 = st.columns(4)
-        stat_c1.metric("Total Live Tools", total_items)
-        stat_c2.metric("Applications", app_count)
-        stat_c3.metric("Analytics & Dashboards", dash_count)
-        stat_c4.metric("Campaigns & Media", campaign_count if campaign_count > 0 else other_count)
+        with stat_c1:
+            st.markdown(f"""
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #0284c7; border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.76rem; font-weight: 700; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;">Total Live Tools</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin-top: 4px;">{total_items}</div>
+                <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Active Enterprise Assets</div>
+            </div>
+            """, unsafe_allow_html=True)
+        with stat_c2:
+            st.markdown(f"""
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #10b981; border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.76rem; font-weight: 700; color: #10b981; text-transform: uppercase; letter-spacing: 0.05em;">Applications</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin-top: 4px;">{app_count}</div>
+                <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Production Web Apps</div>
+            </div>
+            """, unsafe_allow_html=True)
+        with stat_c3:
+            st.markdown(f"""
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #f59e0b; border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.76rem; font-weight: 700; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.05em;">Analytics & Dashboards</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin-top: 4px;">{dash_count}</div>
+                <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Real-Time Business Views</div>
+            </div>
+            """, unsafe_allow_html=True)
+        with stat_c4:
+            c_label = "Campaigns & Media" if campaign_count > 0 else "Other Services"
+            c_val = campaign_count if campaign_count > 0 else other_count
+            st.markdown(f"""
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #ea580c; border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.76rem; font-weight: 700; color: #ea580c; text-transform: uppercase; letter-spacing: 0.05em;">{c_label}</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin-top: 4px;">{c_val}</div>
+                <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Digital Growth Assets</div>
+            </div>
+            """, unsafe_allow_html=True)
 
         st.write("")
 
@@ -1952,7 +2054,7 @@ elif page == "Create Issue / Request":
 elif page == "Ajwine Agile Board & Workflows":
     # Enforce Authentication to Access Ajwine Agile Board & Workflows
     if not st.session_state.user_auth and not st.session_state.admin_auth:
-        render_common_login("Ajwine Agile Board & Workflows")
+        render_portal_login("Ajwine Agile Board & Workflows")
         st.stop()
         
     st.header("Ajwine Agile Board & Workflows")
@@ -2740,7 +2842,7 @@ elif page == "User Portal":
     users = load_data(USERS_JSON)
     
     if not st.session_state.user_auth:
-        render_common_login("User Portal")
+        render_portal_login("User Portal")
     else:
         current_user = st.session_state.user_auth
         matched = next((u for u in users if u.get('id') == current_user.get('id') or u.get('name') == current_user.get('name')), current_user)
@@ -3087,7 +3189,7 @@ elif page == "User Portal":
 # ==========================================
 else:
     if not st.session_state.admin_auth:
-        render_common_login("Admin Portal", require_admin=True)
+        render_portal_login("Admin Portal", require_admin=True)
     else:
         tab_tickets, tab_leader, tab_users, tab_port = st.tabs([
             "Manage Issues & Triage", "Leaderboard & Workload", "User Management", "Manage Directory"
@@ -3382,7 +3484,7 @@ else:
                         new_u_team = st.selectbox("Assigned Team*", dept_teams, key="nu_team_sel")
                     with col_nu2:
                         new_u_role = st.selectbox("Role / Privilege Level*", USER_ROLE_OPTIONS, index=4)
-                        new_u_portal_pwd = st.text_input("Portal Password*", value="user123", help="Password used to sign in to User Portal and Workspace SSO.")
+                        new_u_portal_pwd = st.text_input("Portal Password*", value="user123", help="Password used to sign in to User Portal and Workspace.")
                         new_u_email_pwd = st.text_input("Zoho / Email App Password (Optional)", type="password", help="User's Zoho app password for sending task notifications directly.")
                         new_u_status = st.selectbox("Initial Status", ["Active", "Inactive"])
                     
