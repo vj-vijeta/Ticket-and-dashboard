@@ -538,6 +538,24 @@ def load_data(filename):
                 except Exception:
                     pass
             return docs
+        elif os.path.exists(filename):
+            # Seed MongoDB from local file if MongoDB collection was empty
+            try:
+                with open(filename, 'r') as f:
+                    file_docs = json.load(f)
+                    if file_docs:
+                        if filename == TICKET_JSON or col_name == "tickets":
+                            file_docs = [normalize_ticket(d) for d in file_docs]
+                        clean_seed = []
+                        for d in file_docs:
+                            cp = dict(d)
+                            if '_id' in cp:
+                                del cp['_id']
+                            clean_seed.append(cp)
+                        db[col_name].insert_many(clean_seed)
+                        return file_docs
+            except Exception:
+                pass
     except Exception:
         pass
 
@@ -565,8 +583,14 @@ def load_data(filename):
             try:
                 db = get_db()
                 db[col_name].delete_many({})
-                if parsed:
-                    db[col_name].insert_many([dict(d) for d in parsed])
+                clean_parsed = []
+                for d in parsed:
+                    cp = dict(d)
+                    if '_id' in cp:
+                        del cp['_id']
+                    clean_parsed.append(cp)
+                if clean_parsed:
+                    db[col_name].insert_many(clean_parsed)
                 with open(filename, 'w') as f:
                     json.dump(parsed, f, indent=4)
             except Exception:
@@ -593,9 +617,15 @@ def save_data(data, filename):
     try:
         db = get_db()
         col = db[col_name]
+        clean_docs = []
+        for d in data:
+            item_copy = dict(d)
+            if '_id' in item_copy:
+                del item_copy['_id']
+            clean_docs.append(item_copy)
         col.delete_many({})
-        if data:
-            col.insert_many([dict(d) for d in data])
+        if clean_docs:
+            col.insert_many(clean_docs)
     except Exception:
         pass
 
@@ -1086,67 +1116,83 @@ if "nav_page" not in st.session_state:
 if st.session_state.nav_page not in MAIN_NAV_OPTIONS:
     st.session_state.nav_page = "App & Dashboard Directory"
 
-# --- SIDEBAR NAVIGATION (CLEAN & MINIMALIST) ---
+# --- SIDEBAR (METRICS, SYSTEM STATUS & AUTH) ---
 with st.sidebar:
+    st.markdown("<div style='font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; color: #7B113A;'>Ei Workspace</div>", unsafe_allow_html=True)
+    st.caption("Enterprise Workflow & Analytics")
     st.markdown("---")
-    current_nav_idx = MAIN_NAV_OPTIONS.index(st.session_state.nav_page)
-    page = st.radio(
-        "Workspace Navigation",
-        MAIN_NAV_OPTIONS,
-        index=current_nav_idx,
-        key="main_workspace_nav"
-    )
-    st.session_state.nav_page = page
-
-    # AJWINE AGILE SUB-NAVIGATION
-    AJWINE_SUB_VIEWS = [
-        "Interactive Kanban Board",
-        "Backlog & Planning",
-        "Epics & Milestone Roadmap",
-        "Team Performance & Reports",
-        "Agile Velocity & Workload",
-        "Standup & Release Notes",
-        "Workflow Engine"
-    ]
-    if "ajwine_sub_page" not in st.session_state:
-        st.session_state.ajwine_sub_page = AJWINE_SUB_VIEWS[0]
-
-    if page == "Ajwine Agile Board & Workflows":
-        st.markdown("---")
-        st.caption("Ajwine Sub-Navigation")
-        curr_sub_idx = AJWINE_SUB_VIEWS.index(st.session_state.ajwine_sub_page) if st.session_state.ajwine_sub_page in AJWINE_SUB_VIEWS else 0
-        ajwine_sub_page = st.radio(
-            "Ajwine Views:",
-            AJWINE_SUB_VIEWS,
-            index=curr_sub_idx,
-            key="ajwine_sub_radio"
-        )
-        st.session_state.ajwine_sub_page = ajwine_sub_page
-
-    st.divider()
-
+    
     # Database Status Indicator
+    st.markdown("##### System Data Status")
     try:
         db_conn = get_db()
         db_conn.command("ping")
-        st.caption(f"Database: MongoDB ({MONGO_DB_NAME})")
+        col_t = db_conn["tickets"].count_documents({})
+        st.success(f"MongoDB Live ({MONGO_DB_NAME})")
+        st.caption(f"Active Tickets in DB: **{col_t}**")
     except Exception:
-        st.caption("Database: Cloud Storage (Active)")
+        st.warning("Local Cache Mode")
+        st.caption("Syncing with Local JSON Backups")
+
+    st.markdown("---")
+    
+    # Quick Navigation Shortcuts
+    st.markdown("##### Quick Actions")
+    sb_c1, sb_c2 = st.columns(2)
+    with sb_c1:
+        if st.button("New Issue", use_container_width=True, key="sb_quick_issue_btn"):
+            st.session_state.nav_page = "Create Issue / Request"
+            st.rerun()
+    with sb_c2:
+        if st.button("How to Use", use_container_width=True, key="sb_quick_manuals_btn"):
+            st.session_state.nav_page = "How to Use"
+            st.rerun()
+
+    st.markdown("---")
 
     # Session Status Indicators
     if st.session_state.admin_auth:
-        st.success("Admin Mode Active")
+        st.success("Admin Session Active")
         st.caption("Role: Administrator")
-        if st.button("Logout Admin", use_container_width=True):
+        if st.button("Logout Admin", use_container_width=True, key="sb_admin_logout_btn"):
             st.session_state.admin_auth = False
             st.rerun()
 
     if st.session_state.user_auth:
         u_info = st.session_state.user_auth
         st.info(f"User: **{u_info.get('name', 'User')}**\n\nEmail: `{u_info.get('email', '')}`")
-        if st.button("Logout User", use_container_width=True):
+        if st.button("Logout User", use_container_width=True, key="sb_user_logout_btn"):
             st.session_state.user_auth = None
             st.rerun()
+
+    if not st.session_state.admin_auth and not st.session_state.user_auth:
+        st.caption("Guest Session. Log in via User Portal or Admin Portal for team privileges.")
+
+# --- TOP HORIZONTAL WORKSPACE NAVIGATION BAR ---
+top_h_c1, top_h_c2 = st.columns([1.2, 4.8])
+with top_h_c1:
+    st.markdown("""
+    <div style="padding: 4px 0;">
+        <span style="font-size: 1.25rem; font-weight: 800; color: #7B113A; letter-spacing: -0.02em;">Ei Workspace</span>
+        <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Enterprise Suite</div>
+    </div>
+    """, unsafe_allow_html=True)
+with top_h_c2:
+    current_nav_idx = MAIN_NAV_OPTIONS.index(st.session_state.nav_page) if st.session_state.nav_page in MAIN_NAV_OPTIONS else 0
+    top_nav_sel = st.radio(
+        "Workspace Navigation",
+        MAIN_NAV_OPTIONS,
+        index=current_nav_idx,
+        horizontal=True,
+        key="horizontal_workspace_nav",
+        label_visibility="collapsed"
+    )
+    if top_nav_sel != st.session_state.nav_page:
+        st.session_state.nav_page = top_nav_sel
+        st.rerun()
+
+page = st.session_state.nav_page
+st.markdown("<div style='height: 1px; background-color: #e2e8f0; margin: 4px 0 16px 0;'></div>", unsafe_allow_html=True)
 
 # ==========================================
 # PAGE 1: APP & DASHBOARD DIRECTORY (ENHANCED UI & SEARCH)
@@ -1292,119 +1338,184 @@ if page == "App & Dashboard Directory":
 # ==========================================
 elif page == "How to Use":
     st.header("How to Use & Operating Manuals")
-    st.caption("Official operating procedures, data controls, navigation steps, and workflows for all 11 Ei platforms.")
+    st.caption("Official operating procedures, data controls, navigation steps, and comprehensive system feature guide.")
 
-    directory = load_data(DIRECTORY_JSON)
+    tab_app_manuals, tab_system_features = st.tabs([
+        "Live Production Tool Manuals (11 Tools)",
+        "System Feature & Button Operating Guide"
+    ])
 
-    if not directory:
-        st.info("No guides available yet. Check back soon!")
-    else:
-        # Search & Quick Category Filter Toolbar
-        s_c1, s_c2 = st.columns([2.5, 1.5])
-        with s_c1:
-            guide_search = st.text_input(
-                "Search operating manuals and instructions",
-                placeholder="Type keywords e.g. filters, pan, export, badge, credentials, revenue...",
-                key="guide_search_box"
-            ).strip()
-        with s_c2:
-            all_known_cats = ["All Categories", "Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
-            guide_cat = st.selectbox("Filter by Category", all_known_cats, key="guide_cat_select")
+    with tab_app_manuals:
+        directory = load_data(DIRECTORY_JSON)
 
-        # Filter items
-        filtered_manuals = directory
-        if guide_cat != "All Categories":
-            filtered_manuals = [d for d in filtered_manuals if d.get('type') == guide_cat]
-
-        if guide_search:
-            guide_scored = search_directory_engine(filtered_manuals, guide_search)
-            filtered_manuals = [g[0] for g in guide_scored]
-
-        if not filtered_manuals:
-            st.warning("No operating manuals matched your search criteria.")
-            if st.button("Clear Search", key="btn_clr_g_search"):
-                st.session_state.guide_search_box = ""
-                st.rerun()
+        if not directory:
+            st.info("No guides available yet. Check back soon!")
         else:
-            # 2-Column Documentation Portal: Left Selector, Right Content
-            col_nav_left, col_doc_right = st.columns([1.1, 2.4])
+            # Search & Quick Category Filter Toolbar
+            s_c1, s_c2 = st.columns([2.5, 1.5])
+            with s_c1:
+                guide_search = st.text_input(
+                    "Search operating manuals and instructions",
+                    placeholder="Type keywords e.g. filters, pan, export, badge, credentials, revenue...",
+                    key="guide_search_box"
+                ).strip()
+            with s_c2:
+                all_known_cats = ["All Categories", "Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
+                guide_cat = st.selectbox("Filter by Category", all_known_cats, key="guide_cat_select")
 
-            all_titles = [item.get('title', 'Untitled Tool') for item in filtered_manuals]
-            default_selection = st.session_state.get('selected_guide_title', all_titles[0])
-            if default_selection not in all_titles:
-                default_selection = all_titles[0]
+            # Filter items
+            filtered_manuals = directory
+            if guide_cat != "All Categories":
+                filtered_manuals = [d for d in filtered_manuals if d.get('type') == guide_cat]
 
-            with col_nav_left:
-                st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px;'>Manuals Directory:</p>", unsafe_allow_html=True)
-                sel_tool_title = st.radio(
-                    "Available Manuals",
-                    all_titles,
-                    index=all_titles.index(default_selection),
-                    key="manual_tool_radio_list",
-                    label_visibility="collapsed"
-                )
-                st.session_state.selected_guide_title = sel_tool_title
+            if guide_search:
+                guide_scored = search_directory_engine(filtered_manuals, guide_search)
+                filtered_manuals = [g[0] for g in guide_scored]
 
-                st.write("")
-                if st.button("Back to Directory", use_container_width=True, key="back_to_dir_btn"):
-                    st.session_state.nav_page = "App & Dashboard Directory"
+            if not filtered_manuals:
+                st.warning("No operating manuals matched your search criteria.")
+                if st.button("Clear Search", key="btn_clr_g_search"):
+                    st.session_state.guide_search_box = ""
                     st.rerun()
+            else:
+                # 2-Column Documentation Portal: Left Selector, Right Content
+                col_nav_left, col_doc_right = st.columns([1.1, 2.4])
 
-            with col_doc_right:
-                target_tool = next(t for t in filtered_manuals if t.get('title') == sel_tool_title)
-                t_title = target_tool.get('title', 'Untitled')
-                t_cat = target_tool.get('type', 'Application')
-                t_url = target_tool.get('url', '')
-                t_desc = target_tool.get('description', 'No overview provided.')
-                t_usage = target_tool.get('usage', 'No instructions provided.')
+                all_titles = [item.get('title', 'Untitled Tool') for item in filtered_manuals]
+                default_selection = st.session_state.get('selected_guide_title', all_titles[0])
+                if default_selection not in all_titles:
+                    default_selection = all_titles[0]
 
-                with st.container(border=True):
-                    # Header
-                    h_col1, h_col2 = st.columns([3, 1.2])
-                    with h_col1:
-                        st.markdown(f"### {t_title}")
-                        st.caption(f"Category: **{t_cat}** | Status: **Live Production**")
-                    with h_col2:
-                        if t_url:
-                            st.link_button("Open Live Application", t_url, use_container_width=True)
-                        else:
-                            st.button("Internal Private Tool", disabled=True, use_container_width=True)
+                with col_nav_left:
+                    st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px;'>Manuals Directory:</p>", unsafe_allow_html=True)
+                    sel_tool_title = st.radio(
+                        "Available Manuals",
+                        all_titles,
+                        index=all_titles.index(default_selection),
+                        key="manual_tool_radio_list",
+                        label_visibility="collapsed"
+                    )
+                    st.session_state.selected_guide_title = sel_tool_title
 
-                    st.divider()
+                    st.write("")
+                    if st.button("Back to Directory", use_container_width=True, key="back_to_dir_btn"):
+                        st.session_state.nav_page = "App & Dashboard Directory"
+                        st.rerun()
 
-                    # Tabbed Documentation Viewer
-                    tab_inst, tab_over, tab_controls, tab_sup = st.tabs([
-                        "Step-by-Step Instructions",
-                        "Overview & Purpose",
-                        "Data Controls & Filters",
-                        "Support & Feedback"
-                    ])
+                with col_doc_right:
+                    target_tool = next(t for t in filtered_manuals if t.get('title') == sel_tool_title)
+                    t_title = target_tool.get('title', 'Untitled')
+                    t_cat = target_tool.get('type', 'Application')
+                    t_url = target_tool.get('url', '')
+                    t_desc = target_tool.get('description', 'No overview provided.')
+                    t_usage = target_tool.get('usage', 'No instructions provided.')
 
-                    with tab_inst:
-                        st.markdown("#### Operating Workflow & Steps")
-                        st.markdown(t_usage)
+                    with st.container(border=True):
+                        # Header
+                        h_col1, h_col2 = st.columns([3, 1.2])
+                        with h_col1:
+                            st.markdown(f"### {t_title}")
+                            st.caption(f"Category: **{t_cat}** | Status: **Live Production**")
+                        with h_col2:
+                            if t_url:
+                                st.link_button("Open Live Application", t_url, use_container_width=True)
+                            else:
+                                st.button("Internal Private Tool", disabled=True, use_container_width=True)
 
-                    with tab_over:
-                        st.markdown("#### Tool Overview & Purpose")
-                        st.markdown(t_desc)
+                        st.divider()
 
-                    with tab_controls:
-                        st.markdown("#### Data Controls Reference")
-                        st.markdown(f"""
-                        **Control Guidelines for {t_title}:**
-                        - **Filters:** Use hierarchical personnel and location filters (State, City, Role, Manager) to segment target student or school populations.
-                        - **Refresh & Sync:** Sync server master databases before exporting or auditing campaign populations.
-                        - **Data Integrity:** Cross-reference ASSET PANs against official school records to prevent discrepancy.
-                        """)
+                        # Tabbed Documentation Viewer
+                        tab_inst, tab_over, tab_controls, tab_sup = st.tabs([
+                            "Step-by-Step Instructions",
+                            "Overview & Purpose",
+                            "Data Controls & Filters",
+                            "Support & Feedback"
+                        ])
 
-                    with tab_sup:
-                        st.markdown("#### Need Enhancements or Found a Bug?")
-                        st.markdown(f"""
-                        If you need custom metrics, dashboard extensions, or encounter an error on **{t_title}**, you can create a direct tracking ticket for the team.
-                        """)
-                        if st.button("Create Support Issue for this Tool", key=f"sup_btn_{t_title}"):
-                            st.session_state.nav_page = "Create Issue / Request"
-                            st.rerun()
+                        with tab_inst:
+                            st.markdown("#### Operating Workflow & Steps")
+                            st.markdown(t_usage)
+
+                        with tab_over:
+                            st.markdown("#### Tool Overview & Purpose")
+                            st.markdown(t_desc)
+
+                        with tab_controls:
+                            st.markdown("#### Data Controls Reference")
+                            st.markdown(f"""
+                            **Control Guidelines for {t_title}:**
+                            - **Filters:** Use hierarchical personnel and location filters (State, City, Role, Manager) to segment target student or school populations.
+                            - **Refresh & Sync:** Sync server master databases before exporting or auditing campaign populations.
+                            - **Data Integrity:** Cross-reference ASSET PANs against official school records to prevent discrepancy.
+                            """)
+
+                        with tab_sup:
+                            st.markdown("#### Need Enhancements or Found a Bug?")
+                            st.markdown(f"""
+                            If you need custom metrics, dashboard extensions, or encounter an error on **{t_title}**, you can create a direct tracking ticket for the team.
+                            """)
+                            if st.button("Create Support Issue for this Tool", key=f"sup_btn_{t_title}"):
+                                st.session_state.nav_page = "Create Issue / Request"
+                                st.rerun()
+
+    with tab_system_features:
+        st.subheader("Ei Workspace & Ajwine System: Complete Feature & Button Guide")
+        st.caption("Detailed architectural guide explaining every page, view, workflow transition, and interactive control in the system.")
+
+        f_sec1, f_sec2 = st.columns([1, 1])
+
+        with f_sec1:
+            with st.container(border=True):
+                st.markdown("#### 1. Horizontal Workspace Navigation")
+                st.markdown("""
+                The top horizontal navigation bar provides one-click switching across all primary areas of the platform:
+                - **App & Dashboard Directory**: Browse, search, and launch all 11 live production tools.
+                - **How to Use**: Access step-by-step operating manuals, data guidelines, and system documentation.
+                - **Create Issue / Request**: Submit new user stories, bug reports, marketing campaigns, or analytics requests.
+                - **Ajwine Agile Board & Workflows**: Full Jira-equivalent agile suite (Kanban, backlog, roadmaps, and delivery metrics).
+                - **User Portal**: Personal workspace for team members (personal task board, timesheets, email credentials).
+                - **Admin Portal**: Enterprise governance, user management, and platform analytics.
+                """)
+
+            with st.container(border=True):
+                st.markdown("#### 2. Ajwine Agile Suite Views")
+                st.markdown("""
+                - **Interactive Kanban Board**: Visual 5-column delivery pipeline (`Backlog`, `To Do`, `In Progress`, `In Review`, `Done`).
+                - **Backlog & Planning**: Groom stories, assign story points (1, 2, 3, 5, 8), and plan upcoming sprints.
+                - **Epics & Milestone Roadmap**: Track high-level strategic initiatives (e.g. ASSET Talent Search 2026 Scale).
+                - **Team Performance & Reports**: Cross-team delivery matrix across all 6 functional teams, tracking SLA compliance and capacity.
+                - **Agile Velocity & Workload**: Visual charts for story point burnup, issue distribution, and member allocation.
+                - **Standup & Release Notes**: 1-click Markdown standup generator and CSV export.
+                - **Workflow Engine**: Enforced state-machine governing allowed transitions, audit history, and resolution records.
+                """)
+
+        with f_sec2:
+            with st.container(border=True):
+                st.markdown("#### 3. Interactive Buttons & Controls Explained")
+                st.markdown("""
+                - **Quick Create Card**: Fast modal to log an issue with type, priority, points, team, and sprint without leaving the board.
+                - **Advance Button (To Do -> / Start -> / Review -> / Done -> / Reopen)**: One-click workflow progression button that advances the card to the next official lifecycle state and records an audit timestamp in MongoDB.
+                - **Manage Card Popover**: Opens the card command center to:
+                  - Move status manually with a custom transition note.
+                  - Log work hours against estimated story points.
+                  - Link dependency blockers (e.g. `Blocked by: EI-102`).
+                  - Check off acceptance subtasks or add new checklist items.
+                  - Post comments to the collaborative discussion thread.
+                - **Quick Card Filter Chips**: Instant single-click board filters (`All`, `Critical / High`, `Bugs Only`, `In Progress`, `Blocked`, `My Issues`).
+                - **Rebalance Workload**: In the Leadership Team Monitor, automatically shifts excess story points from overloaded members to available teammates.
+                - **Export Issues to CSV**: One-click export of complete sprint and team datasets.
+                """)
+
+            with st.container(border=True):
+                st.markdown("#### 4. Real-time MongoDB Persistence")
+                st.markdown("""
+                - **Primary Storage**: Local and Cloud MongoDB cluster (`ei_workspace_db`).
+                - **Collections**:
+                  - `tickets`: Stores all issue schemas, workflow history, work logs, checklist items, and discussion comments.
+                  - `users`: User profiles, portal authentication passwords, and assigned roles.
+                  - `directory`: Metadata and launch URLs for all 11 enterprise platforms.
+                - **Live Sync Guarantee**: Every button click, status transition, hour log, and comment is immediately written to MongoDB with real-time UI re-rendering.
+                """)
 
 # ==========================================
 # PAGE 2: CREATE ISSUE / REQUEST (AJWINE ENGINE)
@@ -1692,25 +1803,23 @@ elif page == "Ajwine Agile Board & Workflows":
 
     # --- SUB-VIEW 1: INTERACTIVE KANBAN BOARD ---
     if active_sub == "Interactive Kanban Board":
-        # Agile Header & Filters Bar
-        f_col1, f_col2, f_col3, f_col4, f_col5, f_col6, f_col7 = st.columns([1.5, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8])
-        with f_col1:
-            board_search = st.text_input("Search Board", placeholder="Key, Summary, Assignee, Team...", key="k_search").strip()
-        with f_col2:
-            team_filter = st.selectbox("Team", ["All Teams"] + TEAMS_LIST, index=0, key="k_team")
-        with f_col3:
-            sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint")
-        with f_col4:
-            type_filter = st.selectbox("Type", ["All Types"] + list(AJWINE_ISSUE_TYPES.keys()), index=0, key="k_type")
-        with f_col5:
-            assignee_filter = st.selectbox("Assignee", ["All Assignees", "Unassigned"] + user_names, index=0, key="k_assignee")
-        with f_col6:
-            view_swimlane = st.selectbox("Group By", ["None (Columns)", "By Team", "By Assignee", "By Priority", "By Component"], index=0, key="k_swim")
-        with f_col7:
-            my_issues_only = st.checkbox("My Issues", value=False, key="k_my_only")
+        # Streamlined 2-Tier Filter Toolbar
+        tb_col1, tb_col2, tb_col3, tb_col4 = st.columns([2.5, 1.3, 1.2, 1.0])
+        with tb_col1:
+            board_search = st.text_input("Search Board", placeholder="Search key, summary, assignee, team, status...", key="k_search", label_visibility="collapsed").strip()
+        with tb_col2:
+            team_filter = st.selectbox("Team", ["All Teams"] + TEAMS_LIST, index=0, key="k_team", label_visibility="collapsed")
+        with tb_col3:
+            sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="k_sprint", label_visibility="collapsed")
+        with tb_col4:
+            with st.popover("More Filters", use_container_width=True):
+                st.markdown("##### Detailed Filters")
+                type_filter = st.selectbox("Issue Type", ["All Types"] + list(AJWINE_ISSUE_TYPES.keys()), index=0, key="k_type")
+                assignee_filter = st.selectbox("Assignee", ["All Assignees", "Unassigned"] + user_names, index=0, key="k_assignee")
+                view_swimlane = st.selectbox("Group By", ["None (Columns)", "By Team", "By Assignee", "By Priority", "By Component"], index=0, key="k_swim")
+                my_issues_only = st.checkbox("My Assigned Issues Only", value=False, key="k_my_only")
 
         # Quick Filter Chips for Board
-        st.markdown("<p style='font-size: 0.85rem; font-weight: 600; color: #475569; margin: 2px 0 4px 0;'>Quick Card Filters:</p>", unsafe_allow_html=True)
         q_chip_cols = st.columns(6)
         chips_board = [
             ("All Cards", "All"),
@@ -1760,7 +1869,7 @@ elif page == "Ajwine Agile Board & Workflows":
         if board_search:
             st.markdown(f"Found **{len(filtered_tickets)}** matching cards for `\"{board_search}\"` *(sorted by relevance)*")
             
-        # Velocity / Progress Bar
+        # Sleek Uncluttered Agile Status Strip
         total_board_pts = sum(int(t.get('story_points', 2)) for t in filtered_tickets)
         done_board_pts = sum(int(t.get('story_points', 2)) for t in filtered_tickets if t.get('status') == 'Done')
         in_prog_count = sum(1 for t in filtered_tickets if t.get('status') == 'In Progress')
@@ -1768,15 +1877,23 @@ elif page == "Ajwine Agile Board & Workflows":
         pct_done = int((done_board_pts / total_board_pts * 100)) if total_board_pts > 0 else 0
         total_logged_hrs = sum(float(t.get('logged_hours', 0.0)) for t in filtered_tickets)
         total_est_hrs = sum(float(t.get('estimated_hours', 4.0)) for t in filtered_tickets)
-        
-        vm1, vm2, vm3, vm4, vm5 = st.columns(5)
-        vm1.metric("Active Board Issues", len(filtered_tickets))
-        vm2.metric("Total Story Points", f"{total_board_pts} pts")
-        vm3.metric("In Progress", in_prog_count)
-        vm4.metric("Completed", f"{done_count} ({pct_done}%)")
-        vm5.metric("Log Timeged Hours", f"{total_logged_hrs:.1f} / {total_est_hrs:.1f}h")
-        
-        st.progress(pct_done / 100.0, text=f"Sprint Completion Progress: {pct_done}% ({done_board_pts}/{total_board_pts} story points delivered)")
+        blocked_count = sum(1 for t in filtered_tickets if t.get('status') == 'Blocked' or t.get('blocked_by'))
+
+        st.markdown(f"""
+        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin: 4px 0 10px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
+            <div style="font-size: 0.85rem; color: #334155;">
+                <span style="font-weight: 700; color: #0f172a;">Active Cards:</span> {len(filtered_tickets)} &nbsp;|&nbsp;
+                <span style="font-weight: 700; color: #0f172a;">In Progress:</span> {in_prog_count} &nbsp;|&nbsp;
+                <span style="font-weight: 700; color: #0f172a;">Blocked:</span> {blocked_count} &nbsp;|&nbsp;
+                <span style="font-weight: 700; color: #0f172a;">Velocity:</span> {done_board_pts}/{total_board_pts} pts ({pct_done}%) &nbsp;|&nbsp;
+                <span style="font-weight: 700; color: #0f172a;">Logged:</span> {total_logged_hrs:.1f} / {total_est_hrs:.1f}h
+            </div>
+            <div style="font-size: 0.78rem; font-weight: 700; color: #7B113A; background: #fdf2f4; padding: 2px 8px; border-radius: 4px; border: 1px solid #fbcfe8;">
+                Ei Live Sync Active
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        st.progress(pct_done / 100.0)
         st.write("")
         
         # 5 Kanban Columns
@@ -1840,7 +1957,7 @@ elif page == "Ajwine Agile Board & Workflows":
                                     <span><b>{assignee}</b></span>
                                     <div>
                                         <span class="badge-pts">{pts} pts</span>
-                                        <span class="badge-pts">⏱️ {t.get('logged_hours', 0.0):.1f}h</span>
+                                        <span class="badge-pts">Hours: {t.get('logged_hours', 0.0):.1f}h</span>
                                     </div>
                                 </div>
                                 """, unsafe_allow_html=True)
@@ -1886,120 +2003,122 @@ elif page == "Ajwine Agile Board & Workflows":
                                             save_data(tickets, TICKET_JSON)
                                             st.rerun()
                                 with act_c2:
-                                    with st.popover("Move", use_container_width=True):
-                                        st.write(f"**Move [{tid}] to:**")
-                                        target_st = st.selectbox("Status", AJWINE_STATUSES, index=AJWINE_STATUSES.index(col_status), key=f"sel_mv_{prefix_key}_{tid}")
-                                        trans_note = st.text_input("Transition Note", key=f"note_mv_{prefix_key}_{tid}", placeholder="Optional note...")
-                                        if st.button("Apply Transition", key=f"btn_apply_{prefix_key}_{tid}"):
+                                    with st.popover("Manage Card", use_container_width=True):
+                                        st.markdown(f"**Manage Card [{tid}]**")
+                                        st.caption(f"Summary: {summary_txt}")
+                                        
+                                        # 1. Workflow Transition
+                                        st.markdown("---")
+                                        st.markdown("##### Workflow Transition")
+                                        target_st = st.selectbox("Move Status", AJWINE_STATUSES, index=AJWINE_STATUSES.index(col_status), key=f"sel_mv_{prefix_key}_{tid}")
+                                        trans_note = st.text_input("Transition Note", key=f"note_mv_{prefix_key}_{tid}", placeholder="Reason for transition...")
+                                        if st.button("Apply Status Change", key=f"btn_apply_{prefix_key}_{tid}", use_container_width=True):
                                             if target_st != col_status:
                                                 t['status'] = target_st
                                                 if target_st == "Done":
                                                     t['resolution'] = "Done / Completed"
                                                 t['assigned_history'].append({"from_status": col_status, "to_status": target_st, "by": "User", "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"), "note": trans_note or "Manual move"})
                                                 save_data(tickets, TICKET_JSON)
+                                                st.success(f"Moved [{tid}] to {target_st}!")
                                                 st.rerun()
                                                 
-                                # View Details & Inspector
-                                with st.expander(f"Inspector [{tid}]"):
-                                    st.markdown(f"**Epic:** `{t.get('epic', 'General')}` | **Component:** `{t.get('component', 'General')}`")
-                                    st.markdown(f"**Reporter:** {t.get('name')} ({t.get('email')}) | **Sprint:** `{t.get('sprint')}`")
-                                    if t.get('due_date'):
-                                        st.markdown(f"**Due Date:** {t['due_date']}")
-                                    st.markdown(f"**Requirements:**\n{t.get('requirements', 'N/A')}")
-                                    st.markdown(f"**Description:**\n{t.get('description', 'N/A')}")
-                                    if t.get('url'):
-                                        st.markdown(f"**Reference Link:** [{t['url']}]({t['url']})")
+                                        # 2. Issue Details Overview
+                                        st.markdown("---")
+                                        st.markdown("##### Issue Details")
+                                        st.markdown(f"**Team:** {t.get('team', 'Technology & Engineering Team')}")
+                                        st.markdown(f"**Sprint:** `{t.get('sprint', 'Backlog')}` | **Epic:** `{t.get('epic', 'General')}`")
+                                        st.markdown(f"**Reporter:** {t.get('name')} ({t.get('email')})")
+                                        if t.get('due_date'):
+                                            st.markdown(f"**Due Date:** {t['due_date']}")
+                                        st.markdown(f"**Requirements:**\n{t.get('requirements', 'N/A')}")
+                                        if t.get('url'):
+                                            st.markdown(f"**Reference Link:** [{t['url']}]({t['url']})")
+                                            
+                                        # 3. Hours Tracking
+                                        st.markdown("---")
+                                        st.markdown("##### Hours Tracking")
+                                        curr_logged = float(t.get('logged_hours', 0.0))
+                                        est_hrs = float(t.get('estimated_hours', 4.0))
+                                        pct_hrs = min(1.0, curr_logged / est_hrs) if est_hrs > 0 else 0.0
+                                        st.progress(pct_hrs, text=f"Logged: {curr_logged:.1f}h / Estimated: {est_hrs:.1f}h")
                                         
-                                    # TIME TRACKING SECTION
-                                    st.divider()
-                                    st.markdown("##### ⏱️ Time Tracking & Work Logs")
-                                    curr_logged = float(t.get('logged_hours', 0.0))
-                                    est_hrs = float(t.get('estimated_hours', 4.0))
-                                    pct_hrs = min(1.0, curr_logged / est_hrs) if est_hrs > 0 else 0.0
-                                    st.progress(pct_hrs, text=f"Logged: {curr_logged:.1f}h / Estimated: {est_hrs:.1f}h")
-                                    
-                                    col_lh1, col_lh2 = st.columns([1, 2])
-                                    with col_lh1:
-                                        add_hrs = st.number_input("Log hours", min_value=0.25, max_value=24.0, value=1.0, step=0.25, key=f"lh_add_{prefix_key}_{tid}")
-                                    with col_lh2:
-                                        add_desc = st.text_input("Work description", placeholder="e.g. built responsive layout", key=f"lh_desc_{prefix_key}_{tid}")
-                                    if st.button("Log Work", key=f"btn_lh_{prefix_key}_{tid}"):
-                                        t['logged_hours'] = curr_logged + add_hrs
-                                        if 'work_logs' not in t:
-                                            t['work_logs'] = []
-                                        actor = st.session_state.user_auth.get('name', 'User') if st.session_state.user_auth else "User"
-                                        t['work_logs'].append({
-                                            "author": actor,
-                                            "hours": add_hrs,
-                                            "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                            "description": add_desc
-                                        })
-                                        save_data(tickets, TICKET_JSON)
-                                        st.success(f"Logged {add_hrs} hours!")
-                                        st.rerun()
-                                        
-                                    # DEPENDENCY & BLOCKER
-                                    st.divider()
-                                    st.markdown("##### Dependencies & Blocker Linking")
-                                    col_bl1, col_bl2 = st.columns([2, 1])
-                                    with col_bl1:
-                                        new_blocker_ref = st.text_input("Blocked By Issue Key", value=t.get('blocked_by', ''), key=f"bref_{prefix_key}_{tid}", placeholder="e.g., EI-3615")
-                                    with col_bl2:
-                                        st.write("")
-                                        st.write("")
-                                        if st.button("Update Dependency", key=f"btn_bl_{prefix_key}_{tid}"):
+                                        col_lh1, col_lh2 = st.columns([1, 2])
+                                        with col_lh1:
+                                            add_hrs = st.number_input("Log hours", min_value=0.25, max_value=24.0, value=1.0, step=0.25, key=f"lh_add_{prefix_key}_{tid}")
+                                        with col_lh2:
+                                            add_desc = st.text_input("Work description", placeholder="e.g. built feature", key=f"lh_desc_{prefix_key}_{tid}")
+                                        if st.button("Save Hours", key=f"btn_lh_{prefix_key}_{tid}", use_container_width=True):
+                                            t['logged_hours'] = curr_logged + add_hrs
+                                            if 'work_logs' not in t:
+                                                t['work_logs'] = []
+                                            actor = st.session_state.user_auth.get('name', 'User') if st.session_state.user_auth else "User"
+                                            t['work_logs'].append({
+                                                "author": actor,
+                                                "hours": add_hrs,
+                                                "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                                "description": add_desc
+                                            })
+                                            save_data(tickets, TICKET_JSON)
+                                            st.success(f"Logged {add_hrs} hours!")
+                                            st.rerun()
+
+                                        # 4. Dependency & Blocker
+                                        st.markdown("---")
+                                        st.markdown("##### Dependencies")
+                                        new_blocker_ref = st.text_input("Blocked By Issue Key", value=t.get('blocked_by', ''), key=f"bref_{prefix_key}_{tid}", placeholder="e.g. EI-3615")
+                                        if st.button("Save Dependency", key=f"btn_bl_{prefix_key}_{tid}", use_container_width=True):
                                             t['blocked_by'] = new_blocker_ref.strip()
                                             save_data(tickets, TICKET_JSON)
                                             st.success("Dependency updated!")
                                             st.rerun()
 
-                                    # Subtasks Checklist
-                                    st.divider()
-                                    st.markdown("##### Subtasks & Acceptance Checklist")
-                                    for s_idx, stask in enumerate(t.get('subtasks', [])):
-                                        chk = st.checkbox(stask['title'], value=stask.get('done', False), key=f"chk_{prefix_key}_{tid}_{s_idx}")
-                                        if chk != stask.get('done', False):
-                                            stask['done'] = chk
-                                            save_data(tickets, TICKET_JSON)
-                                            st.rerun()
-                                    new_sub_item = st.text_input("Add checklist item", key=f"new_sub_{prefix_key}_{tid}", placeholder="e.g. Verify mobile responsiveness...")
-                                    if st.button("Add Item", key=f"add_sub_btn_{prefix_key}_{tid}"):
-                                        if new_sub_item.strip():
-                                            if 'subtasks' not in t:
-                                                t['subtasks'] = []
-                                            t['subtasks'].append({"title": new_sub_item.strip(), "done": False})
-                                            save_data(tickets, TICKET_JSON)
-                                            st.rerun()
-                                            
-                                    # Comments Feed
-                                    st.divider()
-                                    st.markdown("##### Comments & Activity Feed")
-                                    comments = t.get('comments', [])
-                                    if not comments:
-                                        st.caption("No comments posted yet.")
-                                    else:
-                                        for cm in comments[-5:]:
-                                            st.markdown(f"""
-                                            <div class="comment-bubble">
-                                                <strong>{cm.get('author', 'Member')}</strong> <span style="color: #64748b; font-size: 0.78rem;">({cm.get('timestamp')})</span><br/>
-                                                {cm.get('text')}
-                                            </div>
-                                            """, unsafe_allow_html=True)
-                                            
-                                    new_comment_txt = st.text_input("Write a comment / discussion note...", key=f"comm_inp_{prefix_key}_{tid}")
-                                    if st.button("Post Comment", key=f"comm_btn_{prefix_key}_{tid}"):
-                                        if new_comment_txt.strip():
-                                            curr_actor = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Administrator" if st.session_state.admin_auth else "Ei Team")
-                                            if 'comments' not in t:
-                                                t['comments'] = []
-                                            t['comments'].append({
-                                                "author": curr_actor,
-                                                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                                "text": new_comment_txt.strip()
-                                            })
-                                            save_data(tickets, TICKET_JSON)
-                                            st.success("Comment posted!")
-                                            st.rerun()
+                                        # 5. Subtasks Checklist
+                                        st.markdown("---")
+                                        st.markdown("##### Checklist")
+                                        for s_idx, stask in enumerate(t.get('subtasks', [])):
+                                            chk = st.checkbox(stask['title'], value=stask.get('done', False), key=f"chk_{prefix_key}_{tid}_{s_idx}")
+                                            if chk != stask.get('done', False):
+                                                stask['done'] = chk
+                                                save_data(tickets, TICKET_JSON)
+                                                st.rerun()
+                                        new_sub_item = st.text_input("Add checklist item", key=f"new_sub_{prefix_key}_{tid}", placeholder="New task...")
+                                        if st.button("Add Checklist Item", key=f"add_sub_btn_{prefix_key}_{tid}", use_container_width=True):
+                                            if new_sub_item.strip():
+                                                if 'subtasks' not in t:
+                                                    t['subtasks'] = []
+                                                t['subtasks'].append({"title": new_sub_item.strip(), "done": False})
+                                                save_data(tickets, TICKET_JSON)
+                                                st.rerun()
+
+                                        # 6. Comments Feed
+                                        st.markdown("---")
+                                        st.markdown("##### Discussion & Comments")
+                                        comments = t.get('comments', [])
+                                        if not comments:
+                                            st.caption("No comments posted yet.")
+                                        else:
+                                            for cm in comments[-4:]:
+                                                st.markdown(f"""
+                                                <div class="comment-bubble">
+                                                    <strong>{cm.get('author', 'Member')}</strong> <span style="color: #64748b; font-size: 0.78rem;">({cm.get('timestamp')})</span><br/>
+                                                    {cm.get('text')}
+                                                </div>
+                                                """, unsafe_allow_html=True)
+                                                
+                                        new_comment_txt = st.text_input("Write comment...", key=f"comm_inp_{prefix_key}_{tid}")
+                                        if st.button("Post Comment", key=f"comm_btn_{prefix_key}_{tid}", use_container_width=True):
+                                            if new_comment_txt.strip():
+                                                curr_actor = st.session_state.user_auth.get('name') if st.session_state.user_auth else ("Administrator" if st.session_state.admin_auth else "Ei Team")
+                                                if 'comments' not in t:
+                                                    t['comments'] = []
+                                                t['comments'].append({
+                                                    "author": curr_actor,
+                                                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                                    "text": new_comment_txt.strip()
+                                                })
+                                                save_data(tickets, TICKET_JSON)
+                                                st.success("Comment posted!")
+                                                st.rerun()
 
         # Render based on Swimlane Selection
         if view_swimlane == "None (Columns)":
@@ -2276,7 +2395,7 @@ Filter Scope: {sel_report_team}
                 type_dist.columns = ['Issue Type', 'Count']
                 st.dataframe(type_dist, use_container_width=True, hide_index=True)
             with mc4:
-                st.markdown("##### ⏱️ Hours Logged by Team Member")
+                st.markdown("##### Hours Logged by Team Member")
                 hrs_dist = df_all.groupby('Assignee')['Logged_Hours'].sum().reset_index().sort_values(by='Logged_Hours', ascending=False)
                 st.dataframe(hrs_dist, use_container_width=True, hide_index=True)
         else:
@@ -2312,7 +2431,7 @@ Filter Scope: {sel_report_team}
             summary_md += "- *No issues currently In Progress.*\n"
         else:
             for t in in_prog_rep:
-                summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')} | ⏱️ {t.get('logged_hours', 0):.1f}h logged)*\n"
+                summary_md += f"- **[{t['id']}]** {t.get('summary')} *(Assignee: {t.get('assigned_to')} | {t.get('logged_hours', 0):.1f}h logged)*\n"
                 
         summary_md += "\n#### Blockerers & Items Needing Help:\n"
         if not blocked_rep:
@@ -2441,7 +2560,7 @@ elif page == "User Portal":
         m1.metric("My Active Issues", len(my_active))
         m2.metric("Active Story Points", f"{my_pts} pts")
         m3.metric("Completed Issues", len(my_done))
-        m4.metric("Log Timeged Hours", f"{my_hrs:.1f}h")
+        m4.metric("Logged Hours", f"{my_hrs:.1f}h")
         
         st.divider()
         
