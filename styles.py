@@ -402,6 +402,81 @@ def inject_global_styles():
             font-weight: 700;
         }
 
+        /* Apps & Guides Standalone Product Polish */
+        .ei-apps-hero {
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 58%, #f0f9ff 100%);
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .ei-tool-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: -0.02em;
+            flex-shrink: 0;
+        }
+        .ei-host-pill {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: #475569;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 2px 7px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+        .ei-step-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #0e9289;
+            border-radius: 9px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .ei-step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #0e9289;
+            color: #ffffff;
+            font-family: var(--font-heading);
+            font-size: 0.72rem;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+        .ei-dock-bar {
+            background: #ffffff;
+            border: 1px solid #99e2db;
+            border-left: 4px solid #0e9289;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+
+        /* Compact Pin / Action Buttons in Directory */
+        [class*="st-key-dir_pin_"] button,
+        [class*="st-key-dir_man_"] button,
+        [class*="st-key-dir_qv_"] button,
+        [class*="st-key-dir_hlp_"] button {
+            height: 32px !important;
+            min-height: 32px !important;
+            padding: 0 10px !important;
+            font-size: 0.8rem !important;
+            border-radius: 7px !important;
+        }
+
         /* Responsive Mobile Polish */
         @media (max-width: 768px) {
             .main .block-container {

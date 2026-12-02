@@ -185,19 +185,28 @@ def _render_apps_product_sidebar(directory):
         nav_defs = [
             ("Browse Tools", f"Live Tools ({len(directory)})"),
             ("Operating Manuals", f"Operating Manuals ({len(directory)})"),
-            ("Workspace Playbook", "Workspace Playbook"),
+            ("Quick Finder & Playbook", "Which Tool? & Playbook"),
         ]
         for view_key, label in nav_defs:
             is_active = st.session_state.get("dir_subview", DIR_VIEWS[0]) == view_key
             if st.button(
                 label,
-                key=f"nav_apps_{view_key.lower().replace(' ', '_')}",
+                key=f"nav_apps_{view_key.lower().replace(' ', '_').replace('&', 'and')}",
                 type="primary" if is_active else "secondary",
                 use_container_width=True,
             ):
                 if not is_active:
                     st.session_state.dir_subview = view_key
                     st.rerun()
+
+        pins = st.session_state.get("pinned_tools", set())
+        if pins:
+            pinned_docs = [d for d in directory if d.get("title") in pins]
+            if pinned_docs:
+                st.markdown('<div class="ei-sb-section">Pinned Quick Launch</div>', unsafe_allow_html=True)
+                for p_doc in pinned_docs[:5]:
+                    if p_doc.get("url"):
+                        st.link_button(f"★ {p_doc['title'][:22]} ↗", p_doc["url"], use_container_width=True)
 
         st.markdown('<div class="ei-sb-section">Asset Summary</div>', unsafe_allow_html=True)
         app_cnt = sum(1 for d in directory if d.get("type") == "Application")
