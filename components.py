@@ -1,0 +1,811 @@
+"""
+Ei Workspace — Reusable UI Components, Ticket Detail Dialog, Quick Create Modal & Auth UI.
+"""
+import html
+from datetime import datetime
+
+import pandas as pd
+import streamlit as st
+
+from config import (
+    AJWINE_ISSUE_TYPES,
+    AJWINE_PRIORITIES,
+    AJWINE_STATUSES,
+    COMPONENTS_LIST,
+    DEFAULT_EPICS,
+    DEFAULT_SPRINTS,
+    REQUEST_TEMPLATES,
+    RESOLUTION_OPTIONS,
+    STATUS_META,
+    STORY_POINT_HELP_TEXT,
+    SUPPORT_TYPES,
+    TEAMS_LIST,
+    TICKET_JSON,
+    USERS_JSON,
+)
+from storage import (
+    ADMIN_PASSWORD,
+    SENDER_EMAIL,
+    SENDER_PWD,
+    generate_short_id,
+    get_actor_name,
+    get_user_by_name,
+    load_data,
+    save_data,
+    send_mail,
+)
+
+
+def _esc(val):
+    return html.escape(str(val or ""))
+
+
+def start_session(user):
+    st.session_state.user_auth = user
+    st.session_state.admin_auth = user.get("role") == "Administrator" or bool(user.get("is_admin", False))
+
+
+def end_session():
+    st.session_state.user_auth = None
+    st.session_state.admin_auth = False
+
+
+def render_page_header(title, subtitle="", badge_text=None, badge_bg="#e6f6f4", badge_color="#0f766e"):
+    badge_html = ""
+    if badge_text:
+        badge_html = (
+            f'<span class="ei-pill" style="background:{badge_bg}; color:{badge_color}; '
+            f'border:1px solid {badge_color}33;">{_esc(badge_text)}</span>'
+        )
+    sub_html = f'<div class="ei-page-subtitle">{_esc(subtitle)}</div>' if subtitle else ""
+    st.markdown(
+        f"""
+        <div class="ei-page-header">
+            <div>
+                <div class="ei-page-title">{_esc(title)} {badge_html}</div>
+                {sub_html}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_kpi_row(metrics):
+    """metrics: list of dicts with keys label, value, sub, color"""
+    cols = st.columns(len(metrics))
+    for col, m in zip(cols, metrics):
+        accent = m.get("color", "#0e9289")
+        with col:
+            st.markdown(
+                f"""
+                <div class="ei-kpi-card" style="border-top-color: {accent};">
+                    <div class="ei-kpi-label">{_esc(m['label'])}</div>
+                    <div class="ei-kpi-value">{_esc(m['value'])}</div>
+                    <div class="ei-kpi-sub">{_esc(m.get('sub', ''))}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def render_story_point_help_box(title="Story Point Estimation Guide (Fibonacci Scale)", expanded=False):
+    with st.expander(title, expanded=expanded):
+        st.markdown(
+            """
+            Story points estimate relative **Effort + Technical Complexity + Uncertainty**:
+
+            | Points | Typical Duration | Complexity | Real-World Examples |
+            | :---: | :--- | :--- | :--- |
+            | **1 pt** | 1–2 hours | Very Low | Copy fix, minor CSS tweak, config flag |
+            | **2 pts** | 2–4 hours | Low | SQL export, social poster, routine field update |
+            | **3 pts** | 4–8 hours *(1 day)* | Medium | Standard dashboard filter, bug fix, email blast |
+            | **5 pts** | 2–3 days | High | New dashboard view, multi-component workflow |
+            | **8 pts** | 4–5 days *(1 week)* | Very High | Cross-system integration, architectural update |
+            | **13 pts** | 2+ weeks *(Epic)* | Critical | Must be split into smaller stories before sprint |
+
+            **Baseline Formula:** `Estimated Work Hours ≈ Story Points × 2`
+            """
+        )
+
+
+def render_status_stepper(status, blocked_by=""):
+    stages = ["Backlog", "To Do", "In Progress", "In Review", "Done"]
+    is_blocked = status == "Blocked"
+    active_idx = stages.index(status) if status in stages else 2
+
+    parts = []
+    for i, stg in enumerate(stages):
+        if is_blocked and i == active_idx:
+            dot_bg, dot_fg, text_col, symbol = "#dc2626", "#ffffff", "#b91c1c", "!"
+            label = f"{stg} (Blocked)"
+        elif i < active_idx or (status == "Done" and i == active_idx):
+            dot_bg, dot_fg, text_col, symbol = "#0e9289", "#ffffff", "#0f766e", "✓"
+            label = stg
+        elif i == active_idx:
+            dot_bg, dot_fg, text_col, symbol = "#0284c7", "#ffffff", "#0369a1", str(i + 1)
+            label = stg
+        else:
+            dot_bg, dot_fg, text_col, symbol = "#e2e8f0", "#64748b", "#94a3b8", str(i + 1)
+            label = stg
+
+        parts.append(
+            f'<div class="ei-step" style="color:{text_col};">'
+            f'<span class="ei-step-dot" style="background:{dot_bg}; color:{dot_fg};">{symbol}</span>'
+            f'<span>{label}</span></div>'
+        )
+        if i < len(stages) - 1:
+            line_col = "#0e9289" if i < active_idx else "#e2e8f0"
+            parts.append(f'<div style="flex:1; min-width:18px; height:2px; background:{line_col};"></div>')
+
+    blocked_banner = ""
+    if is_blocked or blocked_by:
+        reason = f"Blocked by {_esc(blocked_by)}" if blocked_by else "Marked as Blocked — requires intervention"
+        blocked_banner = (
+            f'<div style="margin-top:8px; width:100%; background:#fef2f2; border:1px solid #fecaca; '
+            f'color:#b91c1c; border-radius:8px; padding:6px 10px; font-size:0.82rem; font-weight:700;">'
+            f'Blocker Alert: {reason}</div>'
+        )
+
+    st.markdown(f'<div class="ei-stepper">{"".join(parts)}{blocked_banner}</div>', unsafe_allow_html=True)
+
+
+def render_workflow_diagram_svg():
+    """Clean visual HTML/SVG workflow pipeline diagram (replaces broken raw mermaid block)."""
+    st.markdown(
+        """
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:20px; overflow-x:auto;">
+            <svg viewBox="0 0 920 190" width="100%" style="max-width:920px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                    </marker>
+                    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+                    </marker>
+                </defs>
+                <!-- Nodes -->
+                <rect x="15" y="30" width="130" height="52" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                <text x="80" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#475569">Backlog</text>
+
+                <rect x="200" y="30" width="130" height="52" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="265" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#1e293b">To Do</text>
+
+                <rect x="385" y="30" width="140" height="52" rx="10" fill="#f0fdfa" stroke="#0e9289" stroke-width="2"/>
+                <text x="455" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#0f766e">In Progress</text>
+
+                <rect x="580" y="30" width="135" height="52" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+                <text x="647" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#0369a1">In Review</text>
+
+                <rect x="770" y="30" width="130" height="52" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+                <text x="835" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#15803d">Done</text>
+
+                <!-- Blocked Node -->
+                <rect x="385" y="128" width="140" height="46" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+                <text x="455" y="156" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#b91c1c">Blocked</text>
+
+                <!-- Forward Arrows -->
+                <line x1="145" y1="56" x2="195" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+                <text x="170" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Triage</text>
+
+                <line x1="330" y1="56" x2="380" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+                <text x="355" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Start</text>
+
+                <line x1="525" y1="56" x2="575" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+                <text x="550" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Review</text>
+
+                <line x1="715" y1="56" x2="765" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+                <text x="740" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Verify</text>
+
+                <!-- In Review back to In Progress -->
+                <path d="M 647 30 C 647 6, 455 6, 455 26" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+                <text x="551" y="13" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Changes Requested</text>
+
+                <!-- Blocked Transitions -->
+                <line x1="435" y1="82" x2="435" y2="123" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+                <line x1="475" y1="128" x2="475" y2="87" stroke="#0e9289" stroke-width="1.6" marker-end="url(#arrow)"/>
+                <text x="398" y="108" text-anchor="end" font-family="Nunito, sans-serif" font-size="10" fill="#b91c1c">Block</text>
+                <text x="512" y="108" text-anchor="start" font-family="Nunito, sans-serif" font-size="10" fill="#0f766e">Unblock</text>
+
+                <!-- Done Reopen -->
+                <path d="M 835 82 C 835 162, 265 162, 265 87" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+                <text x="690" y="152" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Reopen to To Do</text>
+            </svg>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _advance_ticket(t, tickets, next_status, note):
+    old_status = t.get("status", "To Do")
+    t["status"] = next_status
+    if next_status == "Done":
+        t["resolution"] = t.get("resolution") or "Done / Completed"
+    elif old_status == "Done":
+        t["resolution"] = ""
+    t.setdefault("assigned_history", []).append(
+        {
+            "from_status": old_status,
+            "to_status": next_status,
+            "assigned_to": t.get("assigned_to", "Unassigned"),
+            "by": get_actor_name(),
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "note": note,
+        }
+    )
+    save_data(tickets, TICKET_JSON)
+
+
+def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
+    """Clean, scannable Kanban card with 1-click transition + Open Detail Modal."""
+    tid = t["id"]
+    col_status = t.get("status", "To Do")
+    itype = t.get("issue_type", "Task")
+    itype_meta = AJWINE_ISSUE_TYPES.get(itype, AJWINE_ISSUE_TYPES["Task"])
+    pri_str = t.get("priority_str", "Medium")
+    pri_meta = AJWINE_PRIORITIES.get(pri_str, AJWINE_PRIORITIES["Medium"])
+    pts = t.get("story_points", 2)
+    hrs = float(t.get("logged_hours", 0.0))
+    assignee = t.get("assigned_to", "Unassigned")
+    summary_txt = t.get("summary", t.get("type", "Untitled Task"))
+    blocked_by = t.get("blocked_by", "")
+    subtasks = t.get("subtasks", [])
+    due = t.get("due_date", "")
+
+    with st.container(border=True):
+        st.markdown(
+            f"""
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <span class="ei-key-badge" style="background:{itype_meta['bg']}; color:{itype_meta['color']}; border:1px solid {itype_meta['border']};">
+                    {_esc(tid)} · {_esc(itype)}
+                </span>
+                <span style="font-size:0.72rem; font-weight:700; color:{pri_meta['color']};">{_esc(pri_str)}</span>
+            </div>
+            <div style="font-weight:700; font-size:0.88rem; color:#18181c; line-height:1.38; margin-bottom:8px;">
+                {_esc(summary_txt)}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        if blocked_by:
+            st.markdown(f'<div class="ei-blocker-chip">Blocked by {_esc(blocked_by)}</div>', unsafe_allow_html=True)
+
+        checklist_html = ""
+        if subtasks:
+            done_sub = sum(1 for s in subtasks if s.get("done"))
+            checklist_html = f'<span class="ei-meta-chip">✓ {done_sub}/{len(subtasks)}</span>'
+
+        due_html = f'<span class="ei-meta-chip">Due {_esc(due[5:])}</span>' if len(due) >= 10 else ""
+        ass_bg = "#f1f5f9" if assignee == "Unassigned" else "#e6f6f4"
+        ass_fg = "#64748b" if assignee == "Unassigned" else "#0f766e"
+
+        st.markdown(
+            f"""
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
+                <span style="background:{ass_bg}; color:{ass_fg}; padding:2px 8px; border-radius:9999px; font-size:0.72rem; font-weight:700;">
+                    {_esc(assignee)}
+                </span>
+                <div style="display:flex; gap:4px; align-items:center;">
+                    {checklist_html}
+                    {due_html}
+                    <span class="ei-meta-chip">{pts}p</span>
+                    <span class="ei-meta-chip">{hrs:.1f}h</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        if show_stage_btn:
+            c1, c2 = st.columns([1.2, 1])
+            with c1:
+                next_map = {
+                    "Backlog": ("To Do →", "To Do", "Moved to To Do", "secondary"),
+                    "To Do": ("Start →", "In Progress", "Started work", "primary"),
+                    "In Progress": ("Review →", "In Review", "Submitted for review", "primary"),
+                    "In Review": ("Done ✓", "Done", "Verified & completed", "primary"),
+                    "Blocked": ("Unblock →", "In Progress", "Blocker cleared, resumed work", "primary"),
+                    "Done": ("↺ Reopen", "To Do", "Reopened ticket", "secondary"),
+                }
+                lbl, nxt, note, kind = next_map.get(col_status, ("Next →", "In Progress", "Updated stage", "secondary"))
+                if st.button(lbl, key=f"k_adv_{key_prefix}_{tid}", type=kind, use_container_width=True):
+                    _advance_ticket(t, tickets, nxt, note)
+                    st.rerun()
+            with c2:
+                if st.button("Open", key=f"k_open_{key_prefix}_{tid}", use_container_width=True):
+                    st.session_state.open_ticket_id = tid
+                    st.rerun()
+        else:
+            if st.button("Open Details", key=f"k_open_{key_prefix}_{tid}", use_container_width=True):
+                st.session_state.open_ticket_id = tid
+                st.rerun()
+
+
+@st.dialog("Issue Command Center", width="large")
+def open_ticket_dialog(ticket_id):
+    """Full-featured Jira/Linear-style Issue Detail & Management Modal."""
+    tickets = load_data(TICKET_JSON)
+    users = load_data(USERS_JSON)
+    user_names = [u["name"] for u in users if u.get("status", "Active") == "Active"]
+
+    t = next((item for item in tickets if item.get("id") == ticket_id), None)
+    if not t:
+        st.error(f"Issue `{ticket_id}` was not found.")
+        if st.button("Close"):
+            st.session_state.open_ticket_id = None
+            st.rerun()
+        return
+
+    itype = t.get("issue_type", "Task")
+    itype_meta = AJWINE_ISSUE_TYPES.get(itype, AJWINE_ISSUE_TYPES["Task"])
+    pri_str = t.get("priority_str", "Medium")
+    pri_meta = AJWINE_PRIORITIES.get(pri_str, AJWINE_PRIORITIES["Medium"])
+    st_meta = STATUS_META.get(t.get("status", "To Do"), STATUS_META["To Do"])
+
+    st.markdown(
+        f"""
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+            <span class="ei-key-badge" style="background:{itype_meta['bg']}; color:{itype_meta['color']}; border:1px solid {itype_meta['border']}; font-size:0.82rem;">
+                {_esc(t['id'])} · {_esc(itype)}
+            </span>
+            <span class="ei-pill" style="background:{st_meta['bg']}; color:{st_meta['color']}; border:1px solid {st_meta['border']};">
+                {_esc(t.get('status'))}
+            </span>
+            <span class="ei-pill" style="background:{pri_meta['bg']}; color:{pri_meta['color']};">
+                Priority: {_esc(pri_str)}
+            </span>
+            <span class="ei-meta-chip">{t.get('story_points', 2)} pts</span>
+            <span class="ei-meta-chip">{_esc(t.get('sprint', 'Backlog'))}</span>
+        </div>
+        <h3 style="margin:4px 0 6px 0;">{_esc(t.get('summary', 'Untitled'))}</h3>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    render_status_stepper(t.get("status", "To Do"), t.get("blocked_by", ""))
+
+    # Quick Workflow Action Bar
+    with st.container(border=True):
+        qa1, qa2, qa3 = st.columns([1.2, 1.3, 1.1])
+        with qa1:
+            curr_st = t.get("status", "To Do")
+            new_st = st.selectbox("Status", AJWINE_STATUSES, index=AJWINE_STATUSES.index(curr_st) if curr_st in AJWINE_STATUSES else 1, key=f"dlg_st_{ticket_id}")
+        with qa2:
+            ass_opts = ["Unassigned"] + user_names
+            curr_ass = t.get("assigned_to", "Unassigned")
+            new_ass = st.selectbox("Assignee", ass_opts, index=ass_opts.index(curr_ass) if curr_ass in ass_opts else 0, key=f"dlg_ass_{ticket_id}")
+        with qa3:
+            pri_opts = list(AJWINE_PRIORITIES.keys())
+            new_pri = st.selectbox("Priority", pri_opts, index=pri_opts.index(pri_str) if pri_str in pri_opts else 2, key=f"dlg_pri_{ticket_id}")
+
+        qn1, qn2, qn3 = st.columns([2.2, 1, 1])
+        with qn1:
+            trans_note = st.text_input("Update / Transition Note (optional)", placeholder="Reason for move, blocker note, or status update...", key=f"dlg_note_{ticket_id}")
+        with qn2:
+            st.write("")
+            notify_rep = st.checkbox("Email Reporter", value=False, key=f"dlg_notif_{ticket_id}")
+        with qn3:
+            st.write("")
+            if st.button("Save Status", type="primary", use_container_width=True, key=f"dlg_save_st_{ticket_id}"):
+                old_st = t.get("status")
+                old_ass = t.get("assigned_to")
+                actor = get_actor_name()
+                now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+                t["status"] = new_st
+                t["assigned_to"] = new_ass
+                t["priority_str"] = new_pri
+                t["priority"] = AJWINE_PRIORITIES[new_pri]["level"]
+                if new_st == "Done":
+                    t["resolution"] = t.get("resolution") or "Done / Completed"
+
+                t.setdefault("assigned_history", []).append(
+                    {
+                        "from_status": old_st,
+                        "to_status": new_st,
+                        "assigned_to": new_ass,
+                        "by": actor,
+                        "timestamp": now_str,
+                        "note": trans_note.strip() or (f"Reassigned {old_ass} → {new_ass}" if old_ass != new_ass else "Updated via Issue Dialog"),
+                    }
+                )
+                save_data(tickets, TICKET_JSON)
+
+                if notify_rep and t.get("email"):
+                    u_auth = st.session_state.get("user_auth") or {}
+                    body = (
+                        f"Hi {t.get('name', 'User')},\n\n"
+                        f"Your issue [{t['id']}] \"{t.get('summary')}\" has been updated:\n"
+                        f"- Status: {old_st} → {new_st}\n"
+                        f"- Assignee: {new_ass}\n"
+                        f"- Priority: {new_pri}\n"
+                        + (f"\nNote from {actor}:\n{trans_note.strip()}\n" if trans_note.strip() else "")
+                        + "\nBest regards,\nEi Workspace"
+                    )
+                    send_mail(
+                        t["email"],
+                        f"Issue Update: [{t['id']}] ({new_st})",
+                        body,
+                        from_email=u_auth.get("email") or SENDER_EMAIL,
+                        from_pwd=u_auth.get("email_password") or SENDER_PWD,
+                    )
+                st.toast(f"Saved updates for {ticket_id}")
+                st.session_state.open_ticket_id = ticket_id
+                st.rerun()
+
+    tab_ov, tab_chk, tab_disc, tab_edit = st.tabs(
+        ["Overview", "Checklist & Time", "Discussion & History", "Edit Fields"]
+    )
+
+    with tab_ov:
+        ov1, ov2 = st.columns([2, 1.1])
+        with ov1:
+            st.markdown("**Requirements / Acceptance Criteria**")
+            st.info(t.get("requirements") or "No specific requirements documented.")
+            st.markdown("**Detailed Description / Context**")
+            st.write(t.get("description") or "No description provided.")
+            if t.get("url"):
+                st.link_button("Open Reference Asset / URL ↗", t["url"])
+        with ov2:
+            with st.container(border=True):
+                st.markdown("**Metadata**")
+                st.markdown(f"**Reporter:** {t.get('name', 'Unknown')} (`{t.get('email', '')}`)")
+                st.markdown(f"**Team:** {t.get('team', 'Unassigned')}")
+                st.markdown(f"**Component:** {t.get('component', 'General')}")
+                st.markdown(f"**Epic:** {t.get('epic', 'General')}")
+                st.markdown(f"**Support Type:** {t.get('type', 'General')}")
+                st.markdown(f"**Due Date:** {t.get('due_date') or 'Not set'}")
+                st.markdown(f"**Created:** {t.get('timestamp', '—')}")
+                if t.get("resolution"):
+                    st.markdown(f"**Resolution:** `{t['resolution']}`")
+                if t.get("labels"):
+                    st.markdown("**Labels:** " + " ".join(f"`{lb}`" for lb in t["labels"]))
+
+            # Blocker quick update
+            blk_val = st.text_input("Blocked By (Issue Key or Reason)", value=t.get("blocked_by", ""), key=f"dlg_blk_{ticket_id}")
+            if st.button("Update Blocker", use_container_width=True, key=f"dlg_blk_btn_{ticket_id}"):
+                t["blocked_by"] = blk_val.strip()
+                save_data(tickets, TICKET_JSON)
+                st.toast("Blocker dependency saved")
+                st.session_state.open_ticket_id = ticket_id
+                st.rerun()
+
+    with tab_chk:
+        c_sub, c_hrs = st.columns(2)
+        with c_sub:
+            st.markdown("##### Acceptance Checklist")
+            subtasks = t.get("subtasks", [])
+            if subtasks:
+                done_cnt = sum(1 for s in subtasks if s.get("done"))
+                st.progress(done_cnt / len(subtasks), text=f"{done_cnt} of {len(subtasks)} subtasks completed")
+                for s_idx, stask in enumerate(subtasks):
+                    sc1, sc2 = st.columns([5, 1])
+                    with sc1:
+                        chk = st.checkbox(stask.get("title", ""), value=bool(stask.get("done")), key=f"dlg_chk_{ticket_id}_{s_idx}")
+                        if chk != bool(stask.get("done")):
+                            stask["done"] = chk
+                            save_data(tickets, TICKET_JSON)
+                            st.session_state.open_ticket_id = ticket_id
+                            st.rerun()
+                    with sc2:
+                        if st.button("✕", key=f"dlg_del_sub_{ticket_id}_{s_idx}", help="Remove item"):
+                            subtasks.pop(s_idx)
+                            save_data(tickets, TICKET_JSON)
+                            st.session_state.open_ticket_id = ticket_id
+                            st.rerun()
+            else:
+                st.caption("No checklist items yet.")
+
+            new_sub = st.text_input("Add checklist item", placeholder="e.g., Verify SQL output with stakeholder", key=f"dlg_new_sub_{ticket_id}")
+            if st.button("Add Checklist Item", use_container_width=True, key=f"dlg_add_sub_{ticket_id}"):
+                if new_sub.strip():
+                    t.setdefault("subtasks", []).append({"title": new_sub.strip(), "done": False})
+                    save_data(tickets, TICKET_JSON)
+                    st.session_state.open_ticket_id = ticket_id
+                    st.rerun()
+
+        with c_hrs:
+            st.markdown("##### Time Tracking & Work Logs")
+            logged = float(t.get("logged_hours", 0.0))
+            est = float(t.get("estimated_hours", 4.0))
+            st.progress(min(1.0, logged / est) if est > 0 else 0.0, text=f"Logged {logged:.1f}h / Estimated {est:.1f}h")
+
+            lh1, lh2 = st.columns([1, 2])
+            with lh1:
+                add_h = st.number_input("Hours", min_value=0.25, max_value=24.0, value=1.0, step=0.25, key=f"dlg_hrs_{ticket_id}")
+            with lh2:
+                add_d = st.text_input("Work note", placeholder="What did you work on?", key=f"dlg_hdesc_{ticket_id}")
+            if st.button("Log Hours", type="primary", use_container_width=True, key=f"dlg_log_btn_{ticket_id}"):
+                t["logged_hours"] = round(logged + float(add_h), 2)
+                t.setdefault("work_logs", []).append(
+                    {
+                        "author": get_actor_name(),
+                        "hours": float(add_h),
+                        "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                        "description": add_d.strip() or "Logged work session",
+                    }
+                )
+                save_data(tickets, TICKET_JSON)
+                st.toast(f"Logged {add_h}h on {ticket_id}")
+                st.session_state.open_ticket_id = ticket_id
+                st.rerun()
+
+            if t.get("work_logs"):
+                st.markdown("**Recent Work Logs**")
+                st.dataframe(pd.DataFrame(t["work_logs"][::-1]), width="stretch", hide_index=True)
+
+    with tab_disc:
+        d1, d2 = st.columns([1.3, 1])
+        with d1:
+            st.markdown("##### Discussion Thread")
+            comments = t.get("comments", [])
+            if not comments:
+                st.caption("No comments yet. Start the conversation below.")
+            else:
+                for cm in comments:
+                    st.markdown(
+                        f"""
+                        <div class="ei-comment">
+                            <strong>{_esc(cm.get('author', 'Member'))}</strong>
+                            <span style="color:#64748b; font-size:0.76rem; margin-left:6px;">{_esc(cm.get('timestamp', ''))}</span>
+                            <div style="margin-top:4px; color:#18181c;">{_esc(cm.get('text', ''))}</div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+            new_cm = st.text_area("Add a comment", placeholder="Share an update, question, or link...", height=80, key=f"dlg_cm_{ticket_id}")
+            if st.button("Post Comment", type="primary", use_container_width=True, key=f"dlg_cm_btn_{ticket_id}"):
+                if new_cm.strip():
+                    t.setdefault("comments", []).append(
+                        {
+                            "author": get_actor_name(),
+                            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                            "text": new_cm.strip(),
+                        }
+                    )
+                    save_data(tickets, TICKET_JSON)
+                    st.session_state.open_ticket_id = ticket_id
+                    st.rerun()
+
+        with d2:
+            st.markdown("##### Audit & Transition History")
+            hist = t.get("assigned_history", [])
+            if not hist:
+                st.caption("No workflow transitions recorded.")
+            else:
+                for h in reversed(hist):
+                    st.markdown(
+                        f"- **{h.get('from_status', 'Start')} → {h.get('to_status', '')}**  \n"
+                        f"  <span style='color:#64748b; font-size:0.8rem;'>{h.get('timestamp', '')} · {h.get('by', 'System')} — {h.get('note', '')}</span>",
+                        unsafe_allow_html=True,
+                    )
+
+    with tab_edit:
+        with st.form(f"dlg_edit_form_{ticket_id}"):
+            e_sum = st.text_input("Summary*", value=t.get("summary", ""))
+            ec1, ec2, ec3 = st.columns(3)
+            with ec1:
+                it_opts = list(AJWINE_ISSUE_TYPES.keys())
+                e_itype = st.selectbox("Issue Type", it_opts, index=it_opts.index(itype) if itype in it_opts else 0)
+                e_team = st.selectbox("Team", TEAMS_LIST, index=TEAMS_LIST.index(t["team"]) if t.get("team") in TEAMS_LIST else 0)
+            with ec2:
+                e_comp = st.selectbox("Component", COMPONENTS_LIST, index=COMPONENTS_LIST.index(t["component"]) if t.get("component") in COMPONENTS_LIST else 0)
+                e_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(t["sprint"]) if t.get("sprint") in DEFAULT_SPRINTS else 0)
+            with ec3:
+                e_epic = st.selectbox("Epic", DEFAULT_EPICS, index=DEFAULT_EPICS.index(t["epic"]) if t.get("epic") in DEFAULT_EPICS else 0)
+                pts_opts = [1, 2, 3, 5, 8, 13]
+                cur_p = int(t.get("story_points", 2))
+                e_pts = st.selectbox("Story Points", pts_opts, index=pts_opts.index(cur_p) if cur_p in pts_opts else 1, help=STORY_POINT_HELP_TEXT)
+
+            ec4, ec5, ec6 = st.columns(3)
+            with ec4:
+                e_hrs = st.number_input("Estimated Hours", min_value=0.5, max_value=200.0, value=float(t.get("estimated_hours", 4.0)), step=0.5)
+            with ec5:
+                e_due = st.text_input("Due Date (YYYY-MM-DD)", value=t.get("due_date", ""), placeholder="2026-12-15")
+            with ec6:
+                res_opts = [""] + RESOLUTION_OPTIONS
+                cur_res = t.get("resolution", "")
+                e_res = st.selectbox("Resolution", res_opts, index=res_opts.index(cur_res) if cur_res in res_opts else 0)
+
+            e_url = st.text_input("Reference URL", value=t.get("url", ""))
+            e_labels = st.text_input("Labels (comma-separated)", value=", ".join(t.get("labels", [])))
+            e_req = st.text_area("Requirements", value=t.get("requirements", ""), height=90)
+            e_desc = st.text_area("Description", value=t.get("description", ""), height=90)
+
+            if st.form_submit_button("Save All Field Changes", type="primary", use_container_width=True):
+                if e_sum.strip():
+                    t["summary"] = e_sum.strip()
+                    t["issue_type"] = e_itype
+                    t["team"] = e_team
+                    t["component"] = e_comp
+                    t["sprint"] = e_sprint
+                    t["epic"] = e_epic
+                    t["story_points"] = e_pts
+                    t["estimated_hours"] = float(e_hrs)
+                    t["due_date"] = e_due.strip()
+                    t["resolution"] = e_res
+                    t["url"] = e_url.strip()
+                    t["labels"] = [x.strip() for x in e_labels.split(",") if x.strip()]
+                    t["requirements"] = e_req.strip()
+                    t["description"] = e_desc.strip()
+                    save_data(tickets, TICKET_JSON)
+                    st.toast(f"Updated all properties on {ticket_id}")
+                    st.session_state.open_ticket_id = ticket_id
+                    st.rerun()
+                else:
+                    st.error("Summary cannot be empty.")
+
+    if st.button("Close Window", use_container_width=True, key=f"dlg_close_{ticket_id}"):
+        st.session_state.open_ticket_id = None
+        st.rerun()
+
+
+@st.dialog("Quick Create Issue", width="large")
+def open_quick_create_dialog():
+    """Fast issue creation dialog accessible from anywhere in the workspace."""
+    tickets = load_data(TICKET_JSON)
+    users = load_data(USERS_JSON)
+    user_names = [u["name"] for u in users if u.get("status", "Active") == "Active"]
+
+    tpl_labels = ["Blank Issue"] + [f"{tp['label']} ({tp['tag']})" for tp in REQUEST_TEMPLATES]
+    picked_tpl_label = st.selectbox("Start from a Clean Template (Optional)", tpl_labels, index=0, key="qc_tpl_pick")
+    tpl = None
+    if picked_tpl_label != "Blank Issue":
+        idx = tpl_labels.index(picked_tpl_label) - 1
+        tpl = REQUEST_TEMPLATES[idx]
+
+    with st.form("quick_create_modal_form", clear_on_submit=True):
+        q_sum = st.text_input("Summary*", value=tpl["summary"] if tpl else "", placeholder="Concise headline of what needs to be done")
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            it_opts = list(AJWINE_ISSUE_TYPES.keys())
+            q_type = st.selectbox("Type", it_opts, index=it_opts.index(tpl["issue_type"]) if tpl else 0)
+            pri_opts = list(AJWINE_PRIORITIES.keys())
+            q_pri = st.selectbox("Priority", pri_opts, index=pri_opts.index(tpl["priority"]) if tpl else 2)
+        with c2:
+            q_ass = st.selectbox("Assignee", ["Unassigned"] + user_names, index=0)
+            pts_opts = [1, 2, 3, 5, 8, 13]
+            q_pts = st.selectbox("Story Points", pts_opts, index=pts_opts.index(tpl["story_points"]) if tpl and tpl["story_points"] in pts_opts else 1, help=STORY_POINT_HELP_TEXT)
+        with c3:
+            q_team = st.selectbox("Team", TEAMS_LIST, index=TEAMS_LIST.index(tpl["team"]) if tpl and tpl["team"] in TEAMS_LIST else 0)
+            q_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=0)
+
+        q_req = st.text_area("Requirements / Acceptance Criteria", value=tpl["requirements"] if tpl else "", height=90)
+
+        if st.form_submit_button("Create Issue", type="primary", use_container_width=True):
+            if not q_sum.strip():
+                st.error("Please enter an issue summary.")
+            else:
+                q_id = generate_short_id("EI", [x.get("id") for x in tickets])
+                now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+                u_auth = st.session_state.get("user_auth") or {}
+                actor = get_actor_name()
+                init_status = "To Do" if q_sprint != "Backlog" else "Backlog"
+                subtasks = [{"title": s, "done": False} for s in tpl.get("subtasks", [])] if tpl else []
+
+                new_ticket = {
+                    "id": q_id,
+                    "summary": q_sum.strip(),
+                    "issue_type": q_type,
+                    "name": u_auth.get("name", actor),
+                    "email": u_auth.get("email", SENDER_EMAIL),
+                    "type": tpl["support_type"] if tpl else SUPPORT_TYPES[0],
+                    "priority": AJWINE_PRIORITIES[q_pri]["level"],
+                    "priority_str": q_pri,
+                    "url": "",
+                    "requirements": q_req.strip() or q_sum.strip(),
+                    "description": tpl["description"] if tpl else "Created via Quick Create modal.",
+                    "assigned_to": q_ass,
+                    "story_points": q_pts,
+                    "estimated_hours": float(q_pts * 2),
+                    "logged_hours": 0.0,
+                    "work_logs": [],
+                    "blocked_by": "",
+                    "sprint": q_sprint,
+                    "epic": tpl["epic"] if tpl else DEFAULT_EPICS[0],
+                    "team": q_team,
+                    "component": tpl["component"] if tpl else "General",
+                    "labels": [tpl["id"].replace("tpl_", "")] if tpl else [],
+                    "due_date": "",
+                    "status": init_status,
+                    "resolution": "",
+                    "subtasks": subtasks,
+                    "comments": [],
+                    "assigned_history": [
+                        {
+                            "from_status": "Created",
+                            "to_status": init_status,
+                            "assigned_to": q_ass,
+                            "by": actor,
+                            "timestamp": now_str,
+                            "note": "Created via Quick Add",
+                        }
+                    ],
+                    "timestamp": now_str,
+                }
+                tickets.append(new_ticket)
+                save_data(tickets, TICKET_JSON)
+                st.session_state.show_quick_create = False
+                st.session_state.open_ticket_id = q_id
+                st.toast(f"Created issue {q_id}!")
+                st.rerun()
+
+
+def render_unified_login(users, destination="Ei Workspace"):
+    """Clean, centered unified Sign-In screen supporting User ID, Email, or Name."""
+    active_users = [u for u in users if u.get("status", "Active") == "Active"]
+
+    _, mid, _ = st.columns([1, 1.35, 1])
+    with mid:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div style="text-align:center; padding: 10px 0 14px 0;">
+                    <div style="width:48px; height:48px; margin:0 auto 10px auto; border-radius:12px; background:#910d1a; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(145,13,26,0.22);">
+                        <span style="color:#fff; font-family:'Lexend',sans-serif; font-size:22px; font-weight:800;">Ei</span>
+                    </div>
+                    <div style="font-family:'Lexend',sans-serif; font-size:1.35rem; font-weight:700; color:#18181c;">Sign in to {_esc(destination)}</div>
+                    <div style="font-size:0.86rem; color:#64748b; margin-top:4px;">One account unlocks Agile Board, My Workspace, Leadership Monitor & Admin Console</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            with st.form("ei_unified_login", clear_on_submit=False):
+                in_ident = st.text_input("Work Email or User ID", placeholder="e.g. admin, vijeta@ei.study, priya.sharma@ei.study")
+                in_pwd = st.text_input("Password", type="password", placeholder="Enter password")
+                submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
+
+            if submitted:
+                ident_norm = in_ident.strip().lower()
+                if not ident_norm:
+                    if in_pwd and in_pwd == ADMIN_PASSWORD:
+                        admin_u = next((u for u in active_users if u.get("id") == "USR-ADMIN" or u.get("role") == "Administrator"), None)
+                        if admin_u:
+                            start_session(admin_u)
+                            st.rerun()
+                    st.error("Please enter your Work Email or User ID.")
+                else:
+                    matched = next(
+                        (
+                            u
+                            for u in active_users
+                            if u.get("email", "").strip().lower() == ident_norm
+                            or u.get("id", "").strip().lower() == ident_norm
+                            or u.get("name", "").strip().lower() == ident_norm
+                            or (
+                                ident_norm in ("admin", "usr-admin", "admin@ei.study", "administrator")
+                                and (u.get("id") == "USR-ADMIN" or u.get("role") == "Administrator")
+                            )
+                        ),
+                        None,
+                    )
+                    if matched:
+                        expected = matched.get("portal_password") or matched.get("password", "")
+                        is_admin = matched.get("role") == "Administrator" or matched.get("id") == "USR-ADMIN"
+                        valid = (
+                            (in_pwd and in_pwd == expected)
+                            or (is_admin and in_pwd in ("admin", "admin123", ADMIN_PASSWORD))
+                        )
+                        if valid:
+                            start_session(matched)
+                            st.toast(f"Welcome back, {matched['name']}!")
+                            st.rerun()
+                        else:
+                            st.error("Incorrect password. Please try again.")
+                    else:
+                        st.error("Account not found. Check your Work Email or User ID.")
+
+            with st.expander("Quick Account Reference (Roles & Demo Logins)"):
+                st.markdown(
+                    """
+                    | Role | Login ID / Email | Default Password |
+                    | :--- | :--- | :--- |
+                    | **Administrator** | `admin` or `vijeta@ei.study` | `admin` / `user123` |
+                    | **Department Head** | `priya.sharma@ei.study` | `user123` |
+                    | **Manager** | `rohan.verma@ei.study` | `user123` |
+                    | **Team Lead** | `neha.patel@ei.study` | `user123` |
+                    """
+                )
