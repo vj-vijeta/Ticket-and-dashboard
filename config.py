@@ -9,16 +9,22 @@ LOGO_ICON_PATH = os.path.join(ASSETS_DIR, "ei_logo_icon.svg")
 LOGO_HORIZ_PATH = os.path.join(ASSETS_DIR, "ei_logo_horizontal.svg")
 FAVICON_PATH = os.path.join(ASSETS_DIR, "ei_logo_icon.png")
 
-# --- ONE EI BRAND TOKENS ---
-EI_LOGO = "#910d1a"          # Canonical Ei Crimson (Reserved exclusively for the Ei Logo Mark)
+# --- ONE EI VIBRANT BRAND TOKENS ---
+EI_LOGO = "#910d1a"          # Canonical Ei Crimson (Reserved for the Ei Logo Mark)
 EI_LOGO_DARK = "#6f0a14"
-EI_BRAND = "#0e9289"         # Primary Action Teal
-EI_BRAND_FLOOR = "#01766f"
-EI_BRAND_LIGHT = "#e6f6f4"
-EI_TEXT = "#18181c"
-EI_TEXT_MID = "#64748b"
-EI_TEXT_LIGHT = "#94a3b8"
-EI_BG_CANVAS = "#f8fafc"
+EI_BRAND = "#0d9488"         # Primary Action Teal
+EI_BRAND_FLOOR = "#0f766e"
+EI_BRAND_LIGHT = "#ccfbf1"
+EI_INDIGO = "#4f46e5"        # Secondary Creative Indigo
+EI_CORAL = "#f97316"         # Warm Coral Accent
+EI_AMBER = "#f59e0b"         # Warm Yellow-Pages Marigold
+EI_VIOLET = "#7c3aed"        # Strategy & Insights Violet
+EI_EMERALD = "#10b981"       # Success & Live Emerald
+EI_ROSE = "#e11d48"          # Critical / Blocker Rose
+EI_TEXT = "#18181b"
+EI_TEXT_MID = "#475569"
+EI_TEXT_LIGHT = "#64748b"
+EI_BG_CANVAS = "#f6f8fc"
 EI_BG_CARD = "#ffffff"
 EI_BORDER = "#e2e8f0"
 
@@ -105,12 +111,12 @@ USER_ROLE_OPTIONS = [
 
 # --- AJWINE TAXONOMY ---
 AJWINE_ISSUE_TYPES = {
-    "Story": {"color": "#0e9289", "bg": "#e6f6f4", "border": "#99e2db", "desc": "User story, capability, or dashboard feature"},
-    "Bug": {"color": "#dc2626", "bg": "#fef2f2", "border": "#fecaca", "desc": "Defect, broken flow, or data discrepancy"},
-    "Task": {"color": "#0284c7", "bg": "#f0f9ff", "border": "#bae6fd", "desc": "Operational work, SQL extraction, or maintenance"},
-    "Campaign": {"color": "#ea580c", "bg": "#fff7ed", "border": "#fed7aa", "desc": "Poster, copy, email or WhatsApp campaign"},
-    "Epic": {"color": "#b45309", "bg": "#fffbeb", "border": "#fde68a", "desc": "High-level strategic initiative or milestone"},
-    "Sub-task": {"color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "desc": "Granular checklist action item"},
+    "Story": {"icon": "✨", "color": "#0d9488", "bg": "#ccfbf1", "border": "#5eead4", "desc": "User story, capability, or dashboard feature"},
+    "Bug": {"icon": "🐛", "color": "#e11d48", "bg": "#ffe4e6", "border": "#fda4af", "desc": "Defect, broken flow, or data discrepancy"},
+    "Task": {"icon": "⚡", "color": "#4f46e5", "bg": "#e0e7ff", "border": "#a5b4fc", "desc": "Operational work, SQL extraction, or maintenance"},
+    "Campaign": {"icon": "📣", "color": "#ea580c", "bg": "#ffedd5", "border": "#fdba74", "desc": "Poster, copy, email or WhatsApp campaign"},
+    "Epic": {"icon": "🚀", "color": "#7c3aed", "bg": "#ede9fe", "border": "#c4b5fd", "desc": "High-level strategic initiative or milestone"},
+    "Sub-task": {"icon": "☑️", "color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "desc": "Granular checklist action item"},
 }
 
 AJWINE_STATUSES = [
@@ -123,19 +129,19 @@ AJWINE_STATUSES = [
 ]
 
 STATUS_META = {
-    "Backlog": {"color": "#475569", "bg": "#f8fafc", "border": "#cbd5e1", "dot": "#64748b"},
-    "To Do": {"color": "#1e293b", "bg": "#f1f5f9", "border": "#cbd5e1", "dot": "#334155"},
-    "In Progress": {"color": "#0f766e", "bg": "#f0fdfa", "border": "#99f6e4", "dot": "#0e9289"},
-    "In Review": {"color": "#0369a1", "bg": "#f0f9ff", "border": "#bae6fd", "dot": "#0284c7"},
-    "Blocked": {"color": "#b91c1c", "bg": "#fef2f2", "border": "#fecaca", "dot": "#dc2626"},
-    "Done": {"color": "#15803d", "bg": "#f0fdf4", "border": "#bbf7d0", "dot": "#16a34a"},
+    "Backlog": {"icon": "📥", "color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "dot": "#64748b", "accent": "#64748b"},
+    "To Do": {"icon": "📌", "color": "#4338ca", "bg": "#eef2ff", "border": "#c7d2fe", "dot": "#4f46e5", "accent": "#6366f1"},
+    "In Progress": {"icon": "⚡", "color": "#0f766e", "bg": "#ccfbf1", "border": "#5eead4", "dot": "#0d9488", "accent": "#14b8a6"},
+    "In Review": {"icon": "👀", "color": "#7c3aed", "bg": "#f3e8ff", "border": "#d8b4fe", "dot": "#8b5cf6", "accent": "#8b5cf6"},
+    "Blocked": {"icon": "🚨", "color": "#be123c", "bg": "#ffe4e6", "border": "#fda4af", "dot": "#e11d48", "accent": "#f43f5e"},
+    "Done": {"icon": "✅", "color": "#047857", "bg": "#d1fae5", "border": "#6ee7b7", "dot": "#10b981", "accent": "#10b981"},
 }
 
 AJWINE_PRIORITIES = {
-    "Critical": {"level": 1, "color": "#dc2626", "bg": "#fef2f2", "sla_response": "2 hrs", "sla_resolve": "1 business day"},
-    "High": {"level": 2, "color": "#ea580c", "bg": "#fff7ed", "sla_response": "4 hrs", "sla_resolve": "2 business days"},
-    "Medium": {"level": 3, "color": "#ca8a04", "bg": "#fefce8", "sla_response": "1 business day", "sla_resolve": "5 business days"},
-    "Low": {"level": 4, "color": "#16a34a", "bg": "#f0fdf4", "sla_response": "2 business days", "sla_resolve": "10 business days"},
+    "Critical": {"level": 1, "icon": "🔴", "color": "#e11d48", "bg": "#ffe4e6", "sla_response": "2 hrs", "sla_resolve": "1 business day"},
+    "High": {"level": 2, "icon": "🟠", "color": "#ea580c", "bg": "#ffedd5", "sla_response": "4 hrs", "sla_resolve": "2 business days"},
+    "Medium": {"level": 3, "icon": "🟡", "color": "#d97706", "bg": "#fef3c7", "sla_response": "1 business day", "sla_resolve": "5 business days"},
+    "Low": {"level": 4, "icon": "🟢", "color": "#059669", "bg": "#d1fae5", "sla_response": "2 business days", "sla_resolve": "10 business days"},
 }
 
 PRIORITY_INT_TO_STR = {1: "Critical", 2: "High", 3: "Medium", 4: "Low"}
@@ -205,6 +211,8 @@ STORY_POINT_HELP_TEXT = (
 REQUEST_TEMPLATES = [
     {
         "id": "tpl_new_dashboard",
+        "icon": "📊",
+        "color": "#0d9488",
         "label": "New Dashboard",
         "tag": "Analytics · Story",
         "short_desc": "Build a new executive or school analytics dashboard with KPIs & filters.",
@@ -235,6 +243,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_dashboard_mod",
+        "icon": "🎛️",
+        "color": "#4f46e5",
         "label": "Dashboard Update",
         "tag": "Enhancement · Task",
         "short_desc": "Add filters, columns, charts, or refresh logic to an existing dashboard.",
@@ -263,6 +273,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_bug_report",
+        "icon": "🐛",
+        "color": "#e11d48",
         "label": "Bug / Data Issue",
         "tag": "Incident · Bug",
         "short_desc": "Report a broken screen, incorrect count, login error, or sync mismatch.",
@@ -291,6 +303,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_sql_extract",
+        "icon": "🗄️",
+        "color": "#0284c7",
         "label": "SQL / Data Extract",
         "tag": "Data · Task",
         "short_desc": "Request a one-time or recurring SQL export, PAN audit, or cohort list.",
@@ -319,6 +333,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_creative_poster",
+        "icon": "🎨",
+        "color": "#ea580c",
         "label": "Poster & Creative",
         "tag": "Marketing · Campaign",
         "short_desc": "Design event posters, social banners, brochures, or webinar visuals.",
@@ -347,6 +363,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_email_whatsapp",
+        "icon": "📣",
+        "color": "#d97706",
         "label": "Email / WhatsApp Blast",
         "tag": "Broadcast · Campaign",
         "short_desc": "Configure automated email/WhatsApp campaign sequences & badge sends.",
@@ -376,6 +394,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_school_ops",
+        "icon": "🏫",
+        "color": "#059669",
         "label": "School / ATS Support",
         "tag": "Operations · Task",
         "short_desc": "School onboarding, PAN verification, dashboard links, or credential help.",
@@ -404,6 +424,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_architecture",
+        "icon": "⚙️",
+        "color": "#7c3aed",
         "label": "Architecture / API",
         "tag": "Engineering · Story",
         "short_desc": "Plan a new integration, automation pipeline, or technical consultation.",

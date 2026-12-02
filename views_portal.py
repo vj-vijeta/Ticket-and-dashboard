@@ -52,13 +52,12 @@ def render_user_portal(tickets, users, user_names):
         st.session_state.get("admin_auth")
     )
 
-    email_badge = "Personal SMTP Connected" if user_email_pwd else "System Email Fallback"
+    email_badge = "● Personal SMTP Connected" if user_email_pwd else "● System Email Active"
     render_page_header(
         f"My Workspace · {user_name}",
         f"{user_role} · {current_user.get('department', 'General')} · {current_user.get('team', '')}",
         badge_text=email_badge,
-        badge_bg="#f0fdf4" if user_email_pwd else "#f1f5f9",
-        badge_color="#15803d" if user_email_pwd else "#475569",
+        variant="ajwine",
     )
 
     my_assigned = [t for t in tickets if t.get("assigned_to") == user_name]
@@ -75,10 +74,10 @@ def render_user_portal(tickets, users, user_names):
 
     render_kpi_row(
         [
-            {"label": "Assigned Active", "value": len(my_active), "sub": f"{my_pts} active story pts", "color": "#0e9289"},
-            {"label": "Completed by Me", "value": len(my_done), "sub": "Resolved & verified", "color": "#16a34a"},
-            {"label": "Submitted by Me", "value": len(my_submitted), "sub": "Requests you reported", "color": "#0284c7"},
-            {"label": "Hours Logged", "value": f"{my_hrs:.1f}h", "sub": "Total tracked time", "color": "#ea580c"},
+            {"label": "Assigned Active", "value": len(my_active), "sub": f"{my_pts} active story pts", "color": "#4f46e5", "icon": "⚡"},
+            {"label": "Completed by Me", "value": len(my_done), "sub": "Resolved & verified", "color": "#10b981", "icon": "✅"},
+            {"label": "Submitted by Me", "value": len(my_submitted), "sub": "Requests you reported", "color": "#0d9488", "icon": "📨"},
+            {"label": "Hours Logged", "value": f"{my_hrs:.1f}h", "sub": "Total tracked time", "color": "#f97316", "icon": "⏱️"},
         ]
     )
 
@@ -86,11 +85,11 @@ def render_user_portal(tickets, users, user_names):
 
     tab_board, tab_submitted, tab_lead, tab_reassign, tab_profile = st.tabs(
         [
-            "My Assigned Board",
-            f"My Submitted Requests ({len(my_submitted)})",
-            "Leadership Team Monitor",
-            "Reassign & Handover",
-            "Profile & Email Setup",
+            "📋 My Tasks",
+            f"📨 My Requests ({len(my_submitted)})",
+            "👥 Team Capacity",
+            "🤝 Handover",
+            "⚙️ Profile & Email",
         ]
     )
 
@@ -241,10 +240,10 @@ def render_user_portal(tickets, users, user_names):
 
         render_kpi_row(
             [
-                {"label": "Monitored Members", "value": len(scoped_users), "sub": "Active team members", "color": "#0e9289"},
-                {"label": "Overloaded (>10p)", "value": len(overloaded_members), "sub": "Needs rebalancing", "color": "#dc2626"},
-                {"label": "Available Capacity", "value": len(available_members), "sub": "≤5 active story pts", "color": "#16a34a"},
-                {"label": "Unassigned Queue", "value": len(unassigned_open), "sub": "Ready for assignment", "color": "#ea580c"},
+                {"label": "Monitored Members", "value": len(scoped_users), "sub": "Active team members", "color": "#4f46e5", "icon": "👥"},
+                {"label": "Overloaded (>10p)", "value": len(overloaded_members), "sub": "Needs rebalancing", "color": "#e11d48", "icon": "🔥"},
+                {"label": "Available Capacity", "value": len(available_members), "sub": "≤5 active story pts", "color": "#10b981", "icon": "✅"},
+                {"label": "Unassigned Queue", "value": len(unassigned_open), "sub": "Ready for assignment", "color": "#f97316", "icon": "📥"},
             ]
         )
 

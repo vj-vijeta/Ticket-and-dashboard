@@ -35,9 +35,26 @@ from storage import (
     send_mail,
 )
 
+AVATAR_PALETTE = ["#0d9488", "#4f46e5", "#ea580c", "#7c3aed", "#0284c7", "#059669", "#db2777"]
+
 
 def _esc(val):
     return html.escape(str(val or ""))
+
+
+def _avatar_html(name):
+    if not name or name == "Unassigned":
+        return (
+            '<span class="ei-avatar" style="background:#cbd5e1; color:#475569;">?</span>'
+            '<span style="font-size:0.77rem; color:#64748b; font-weight:600;">Unassigned</span>'
+        )
+    parts = [p for p in str(name).split() if p]
+    initials = (parts[0][0] + (parts[1][0] if len(parts) > 1 else "")).upper()
+    color = AVATAR_PALETTE[sum(ord(ch) for ch in str(name)) % len(AVATAR_PALETTE)]
+    return (
+        f'<span class="ei-avatar" style="background:{color};">{_esc(initials)}</span>'
+        f'<span style="font-size:0.77rem; color:#1e293b; font-weight:700;">{_esc(name)}</span>'
+    )
 
 
 def start_session(user):
@@ -50,21 +67,24 @@ def end_session():
     st.session_state.admin_auth = False
 
 
-def render_page_header(title, subtitle="", badge_text=None, badge_bg="#e6f6f4", badge_color="#0f766e"):
-    badge_html = ""
-    if badge_text:
-        badge_html = (
-            f'<span class="ei-pill" style="background:{badge_bg}; color:{badge_color}; '
-            f'border:1px solid {badge_color}33;">{_esc(badge_text)}</span>'
-        )
-    sub_html = f'<div class="ei-page-subtitle">{_esc(subtitle)}</div>' if subtitle else ""
+def render_page_header(title, subtitle="", badge_text=None, variant="ajwine", badge_bg=None, badge_color=None):
+    """Vibrant, uncluttered gradient hero header for pages."""
+    cls_map = {
+        "ajwine": "ei-hero ei-hero-ajwine",
+        "apps": "ei-hero ei-hero-apps",
+        "warm": "ei-hero ei-hero-warm",
+        "violet": "ei-hero ei-hero-violet",
+    }
+    hero_cls = cls_map.get(variant, "ei-hero ei-hero-ajwine")
+    badge_html = f'<span class="ei-hero-badge">{_esc(badge_text)}</span>' if badge_text else ""
+    sub_html = f'<div class="ei-hero-sub">{_esc(subtitle)}</div>' if subtitle else ""
+
     st.markdown(
         f"""
-        <div class="ei-page-header">
-            <div>
-                <div class="ei-page-title">{_esc(title)} {badge_html}</div>
-                {sub_html}
-            </div>
+        <div class="{hero_cls}">
+            {badge_html}
+            <div class="ei-hero-title">{_esc(title)}</div>
+            {sub_html}
         </div>
         """,
         unsafe_allow_html=True,
@@ -72,16 +92,21 @@ def render_page_header(title, subtitle="", badge_text=None, badge_bg="#e6f6f4", 
 
 
 def render_kpi_row(metrics):
-    """metrics: list of dicts with keys label, value, sub, color"""
+    """metrics: list of dicts with keys label, value, sub, color, icon (optional), bg (optional)."""
     cols = st.columns(len(metrics))
     for col, m in zip(cols, metrics):
-        accent = m.get("color", "#0e9289")
+        accent = m.get("color", "#0d9488")
+        icon = m.get("icon", "✦")
+        soft_bg = m.get("bg", f"{accent}14")
         with col:
             st.markdown(
                 f"""
-                <div class="ei-kpi-card" style="border-top-color: {accent};">
-                    <div class="ei-kpi-label">{_esc(m['label'])}</div>
-                    <div class="ei-kpi-value">{_esc(m['value'])}</div>
+                <div class="ei-kpi-card" style="border-top: 4px solid {accent}; background: linear-gradient(180deg, {soft_bg} 0%, #ffffff 55%);">
+                    <div class="ei-kpi-top">
+                        <div class="ei-kpi-label">{_esc(m['label'])}</div>
+                        <div class="ei-kpi-icon" style="background:{accent}1f; color:{accent};">{icon}</div>
+                    </div>
+                    <div class="ei-kpi-value" style="color:#18181b;">{_esc(m['value'])}</div>
                     <div class="ei-kpi-sub">{_esc(m.get('sub', ''))}</div>
                 </div>
                 """,
@@ -90,7 +115,7 @@ def render_kpi_row(metrics):
 
 
 def render_story_point_help_box(title="Story Point Estimation Guide (Fibonacci Scale)", expanded=False):
-    with st.expander(title, expanded=expanded):
+    with st.expander(f"📐 {title}", expanded=expanded):
         st.markdown(
             """
             Story points estimate relative **Effort + Technical Complexity + Uncertainty**:
@@ -117,13 +142,13 @@ def render_status_stepper(status, blocked_by=""):
     parts = []
     for i, stg in enumerate(stages):
         if is_blocked and i == active_idx:
-            dot_bg, dot_fg, text_col, symbol = "#dc2626", "#ffffff", "#b91c1c", "!"
+            dot_bg, dot_fg, text_col, symbol = "#e11d48", "#ffffff", "#be123c", "!"
             label = f"{stg} (Blocked)"
         elif i < active_idx or (status == "Done" and i == active_idx):
-            dot_bg, dot_fg, text_col, symbol = "#0e9289", "#ffffff", "#0f766e", "✓"
+            dot_bg, dot_fg, text_col, symbol = "#10b981", "#ffffff", "#047857", "✓"
             label = stg
         elif i == active_idx:
-            dot_bg, dot_fg, text_col, symbol = "#0284c7", "#ffffff", "#0369a1", str(i + 1)
+            dot_bg, dot_fg, text_col, symbol = "#4f46e5", "#ffffff", "#3730a3", str(i + 1)
             label = stg
         else:
             dot_bg, dot_fg, text_col, symbol = "#e2e8f0", "#64748b", "#94a3b8", str(i + 1)
@@ -135,81 +160,81 @@ def render_status_stepper(status, blocked_by=""):
             f'<span>{label}</span></div>'
         )
         if i < len(stages) - 1:
-            line_col = "#0e9289" if i < active_idx else "#e2e8f0"
-            parts.append(f'<div style="flex:1; min-width:18px; height:2px; background:{line_col};"></div>')
+            line_col = "linear-gradient(90deg, #10b981, #0d9488)" if i < active_idx else "#e2e8f0"
+            parts.append(f'<div style="flex:1; min-width:18px; height:3px; border-radius:99px; background:{line_col};"></div>')
 
     blocked_banner = ""
     if is_blocked or blocked_by:
         reason = f"Blocked by {_esc(blocked_by)}" if blocked_by else "Marked as Blocked — requires intervention"
         blocked_banner = (
-            f'<div style="margin-top:8px; width:100%; background:#fef2f2; border:1px solid #fecaca; '
-            f'color:#b91c1c; border-radius:8px; padding:6px 10px; font-size:0.82rem; font-weight:700;">'
-            f'Blocker Alert: {reason}</div>'
+            f'<div style="margin-top:10px; width:100%; background:#fff1f2; border:1px solid #fecdd3; '
+            f'color:#be123c; border-radius:10px; padding:8px 12px; font-size:0.83rem; font-weight:700;">'
+            f'🚨 Blocker Alert: {reason}</div>'
         )
 
     st.markdown(f'<div class="ei-stepper">{"".join(parts)}{blocked_banner}</div>', unsafe_allow_html=True)
 
 
 def render_workflow_diagram_svg():
-    """Clean visual HTML/SVG workflow pipeline diagram (replaces broken raw mermaid block)."""
+    """Vibrant visual SVG workflow pipeline diagram."""
     st.markdown(
         """
-        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:20px; overflow-x:auto;">
-            <svg viewBox="0 0 920 190" width="100%" style="max-width:920px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:22px; overflow-x:auto; box-shadow:0 3px 12px rgba(15,23,42,0.04);">
+            <svg viewBox="0 0 920 195" width="100%" style="max-width:920px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
                     </marker>
                     <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
                     </marker>
                 </defs>
                 <!-- Nodes -->
-                <rect x="15" y="30" width="130" height="52" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-                <text x="80" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#475569">Backlog</text>
+                <rect x="15" y="30" width="130" height="54" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.8"/>
+                <text x="80" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#475569">Backlog</text>
 
-                <rect x="200" y="30" width="130" height="52" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
-                <text x="265" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#1e293b">To Do</text>
+                <rect x="200" y="30" width="130" height="54" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="1.8"/>
+                <text x="265" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#4338ca">To Do</text>
 
-                <rect x="385" y="30" width="140" height="52" rx="10" fill="#f0fdfa" stroke="#0e9289" stroke-width="2"/>
-                <text x="455" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#0f766e">In Progress</text>
+                <rect x="385" y="30" width="140" height="54" rx="12" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.2"/>
+                <text x="455" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#0f766e">In Progress</text>
 
-                <rect x="580" y="30" width="135" height="52" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
-                <text x="647" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#0369a1">In Review</text>
+                <rect x="580" y="30" width="135" height="54" rx="12" fill="#f3e8ff" stroke="#8b5cf6" stroke-width="1.8"/>
+                <text x="647" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#6d28d9">In Review</text>
 
-                <rect x="770" y="30" width="130" height="52" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
-                <text x="835" y="61" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#15803d">Done</text>
+                <rect x="770" y="30" width="130" height="54" rx="12" fill="#d1fae5" stroke="#10b981" stroke-width="2.2"/>
+                <text x="835" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#047857">Done</text>
 
                 <!-- Blocked Node -->
-                <rect x="385" y="128" width="140" height="46" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
-                <text x="455" y="156" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#b91c1c">Blocked</text>
+                <rect x="385" y="130" width="140" height="48" rx="12" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+                <text x="455" y="159" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#be123c">Blocked</text>
 
                 <!-- Forward Arrows -->
-                <line x1="145" y1="56" x2="195" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
-                <text x="170" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Triage</text>
+                <line x1="145" y1="57" x2="195" y2="57" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+                <text x="170" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" fill="#64748b">Triage</text>
 
-                <line x1="330" y1="56" x2="380" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
-                <text x="355" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Start</text>
+                <line x1="330" y1="57" x2="380" y2="57" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+                <text x="355" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" fill="#64748b">Start</text>
 
-                <line x1="525" y1="56" x2="575" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
-                <text x="550" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Review</text>
+                <line x1="525" y1="57" x2="575" y2="57" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+                <text x="550" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" fill="#64748b">Review</text>
 
-                <line x1="715" y1="56" x2="765" y2="56" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
-                <text x="740" y="47" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Verify</text>
+                <line x1="715" y1="57" x2="765" y2="57" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+                <text x="740" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" fill="#64748b">Verify</text>
 
                 <!-- In Review back to In Progress -->
-                <path d="M 647 30 C 647 6, 455 6, 455 26" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-                <text x="551" y="13" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Changes Requested</text>
+                <path d="M 647 30 C 647 6, 455 6, 455 26" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+                <text x="551" y="13" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#6d28d9">Changes Requested</text>
 
                 <!-- Blocked Transitions -->
-                <line x1="435" y1="82" x2="435" y2="123" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arrow-red)"/>
-                <line x1="475" y1="128" x2="475" y2="87" stroke="#0e9289" stroke-width="1.6" marker-end="url(#arrow)"/>
-                <text x="398" y="108" text-anchor="end" font-family="Nunito, sans-serif" font-size="10" fill="#b91c1c">Block</text>
-                <text x="512" y="108" text-anchor="start" font-family="Nunito, sans-serif" font-size="10" fill="#0f766e">Unblock</text>
+                <line x1="435" y1="84" x2="435" y2="125" stroke="#e11d48" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+                <line x1="475" y1="130" x2="475" y2="89" stroke="#0d9488" stroke-width="1.8" marker-end="url(#arrow)"/>
+                <text x="398" y="110" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" fill="#be123c">Block</text>
+                <text x="512" y="110" text-anchor="start" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" fill="#0f766e">Unblock</text>
 
                 <!-- Done Reopen -->
-                <path d="M 835 82 C 835 162, 265 162, 265 87" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-                <text x="690" y="152" text-anchor="middle" font-family="Nunito, sans-serif" font-size="10" fill="#64748b">Reopen to To Do</text>
+                <path d="M 835 84 C 835 166, 265 166, 265 89" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+                <text x="690" y="156" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#64748b">Reopen to To Do</text>
             </svg>
         </div>
         """,
@@ -238,7 +263,7 @@ def _advance_ticket(t, tickets, next_status, note):
 
 
 def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
-    """Clean, scannable Kanban card with 1-click transition + Open Detail Modal."""
+    """Breathable, vibrant, scannable Kanban card with color-coded priority bar & 1-click transition."""
     tid = t["id"]
     col_status = t.get("status", "To Do")
     itype = t.get("issue_type", "Task")
@@ -246,23 +271,29 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
     pri_str = t.get("priority_str", "Medium")
     pri_meta = AJWINE_PRIORITIES.get(pri_str, AJWINE_PRIORITIES["Medium"])
     pts = t.get("story_points", 2)
-    hrs = float(t.get("logged_hours", 0.0))
     assignee = t.get("assigned_to", "Unassigned")
     summary_txt = t.get("summary", t.get("type", "Untitled Task"))
     blocked_by = t.get("blocked_by", "")
     subtasks = t.get("subtasks", [])
-    due = t.get("due_date", "")
+
+    checklist_html = ""
+    if subtasks:
+        done_sub = sum(1 for s in subtasks if s.get("done"))
+        checklist_html = f'<span class="ei-meta-chip">✓ {done_sub}/{len(subtasks)}</span>'
 
     with st.container(border=True):
         st.markdown(
             f"""
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <div class="ei-card-stripe" style="background: linear-gradient(90deg, {pri_meta['color']}, {itype_meta['color']});"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
                 <span class="ei-key-badge" style="background:{itype_meta['bg']}; color:{itype_meta['color']}; border:1px solid {itype_meta['border']};">
-                    {_esc(tid)} · {_esc(itype)}
+                    {itype_meta.get('icon', '')} {_esc(tid)}
                 </span>
-                <span style="font-size:0.72rem; font-weight:700; color:{pri_meta['color']};">{_esc(pri_str)}</span>
+                <span class="ei-pill" style="background:{pri_meta['bg']}; color:{pri_meta['color']};">
+                    {_esc(pri_str)}
+                </span>
             </div>
-            <div style="font-weight:700; font-size:0.88rem; color:#18181c; line-height:1.38; margin-bottom:8px;">
+            <div style="font-family:'Lexend',sans-serif; font-weight:600; font-size:0.9rem; color:#18181b; line-height:1.4; margin-bottom:10px;">
                 {_esc(summary_txt)}
             </div>
             """,
@@ -270,28 +301,17 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
         )
 
         if blocked_by:
-            st.markdown(f'<div class="ei-blocker-chip">Blocked by {_esc(blocked_by)}</div>', unsafe_allow_html=True)
-
-        checklist_html = ""
-        if subtasks:
-            done_sub = sum(1 for s in subtasks if s.get("done"))
-            checklist_html = f'<span class="ei-meta-chip">✓ {done_sub}/{len(subtasks)}</span>'
-
-        due_html = f'<span class="ei-meta-chip">Due {_esc(due[5:])}</span>' if len(due) >= 10 else ""
-        ass_bg = "#f1f5f9" if assignee == "Unassigned" else "#e6f6f4"
-        ass_fg = "#64748b" if assignee == "Unassigned" else "#0f766e"
+            st.markdown(f'<div class="ei-blocker-chip">🚨 Blocked by {_esc(blocked_by)}</div>', unsafe_allow_html=True)
 
         st.markdown(
             f"""
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
-                <span style="background:{ass_bg}; color:{ass_fg}; padding:2px 8px; border-radius:9999px; font-size:0.72rem; font-weight:700;">
-                    {_esc(assignee)}
-                </span>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                <div style="display:inline-flex; align-items:center; gap:6px;">
+                    {_avatar_html(assignee)}
+                </div>
                 <div style="display:flex; gap:4px; align-items:center;">
                     {checklist_html}
-                    {due_html}
                     <span class="ei-meta-chip">{pts}p</span>
-                    <span class="ei-meta-chip">{hrs:.1f}h</span>
                 </div>
             </div>
             """,
@@ -299,7 +319,7 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
         )
 
         if show_stage_btn:
-            c1, c2 = st.columns([1.2, 1])
+            c1, c2 = st.columns([1.25, 1])
             with c1:
                 next_map = {
                     "Backlog": ("To Do →", "To Do", "Moved to To Do", "secondary"),
@@ -314,7 +334,7 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
                     _advance_ticket(t, tickets, nxt, note)
                     st.rerun()
             with c2:
-                if st.button("Open", key=f"k_open_{key_prefix}_{tid}", use_container_width=True):
+                if st.button("Details", key=f"k_open_{key_prefix}_{tid}", use_container_width=True):
                     st.session_state.open_ticket_id = tid
                     st.rerun()
         else:
@@ -325,7 +345,7 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
 
 @st.dialog("Issue Command Center", width="large")
 def open_ticket_dialog(ticket_id):
-    """Full-featured Jira/Linear-style Issue Detail & Management Modal."""
+    """Full-featured Issue Detail & Management Modal."""
     tickets = load_data(TICKET_JSON)
     users = load_data(USERS_JSON)
     user_names = [u["name"] for u in users if u.get("status", "Active") == "Active"]
@@ -346,15 +366,15 @@ def open_ticket_dialog(ticket_id):
 
     st.markdown(
         f"""
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
             <span class="ei-key-badge" style="background:{itype_meta['bg']}; color:{itype_meta['color']}; border:1px solid {itype_meta['border']}; font-size:0.82rem;">
-                {_esc(t['id'])} · {_esc(itype)}
+                {itype_meta.get('icon', '')} {_esc(t['id'])} · {_esc(itype)}
             </span>
             <span class="ei-pill" style="background:{st_meta['bg']}; color:{st_meta['color']}; border:1px solid {st_meta['border']};">
-                {_esc(t.get('status'))}
+                {st_meta.get('icon', '')} {_esc(t.get('status'))}
             </span>
             <span class="ei-pill" style="background:{pri_meta['bg']}; color:{pri_meta['color']};">
-                Priority: {_esc(pri_str)}
+                {pri_meta.get('icon', '')} {_esc(pri_str)}
             </span>
             <span class="ei-meta-chip">{t.get('story_points', 2)} pts</span>
             <span class="ei-meta-chip">{_esc(t.get('sprint', 'Backlog'))}</span>
@@ -436,7 +456,7 @@ def open_ticket_dialog(ticket_id):
                 st.rerun()
 
     tab_ov, tab_chk, tab_disc, tab_edit = st.tabs(
-        ["Overview", "Checklist & Time", "Discussion & History", "Edit Fields"]
+        ["📄 Overview", "☑️ Checklist & Time", "💬 Discussion & History", "✏️ Edit Fields"]
     )
 
     with tab_ov:
@@ -450,7 +470,7 @@ def open_ticket_dialog(ticket_id):
                 st.link_button("Open Reference Asset / URL ↗", t["url"])
         with ov2:
             with st.container(border=True):
-                st.markdown("**Metadata**")
+                st.markdown("**Details**")
                 st.markdown(f"**Reporter:** {t.get('name', 'Unknown')} (`{t.get('email', '')}`)")
                 st.markdown(f"**Team:** {t.get('team', 'Unassigned')}")
                 st.markdown(f"**Component:** {t.get('component', 'General')}")
@@ -463,7 +483,6 @@ def open_ticket_dialog(ticket_id):
                 if t.get("labels"):
                     st.markdown("**Labels:** " + " ".join(f"`{lb}`" for lb in t["labels"]))
 
-            # Blocker quick update
             blk_val = st.text_input("Blocked By (Issue Key or Reason)", value=t.get("blocked_by", ""), key=f"dlg_blk_{ticket_id}")
             if st.button("Update Blocker", use_container_width=True, key=f"dlg_blk_btn_{ticket_id}"):
                 t["blocked_by"] = blk_val.strip()
@@ -550,7 +569,7 @@ def open_ticket_dialog(ticket_id):
                         <div class="ei-comment">
                             <strong>{_esc(cm.get('author', 'Member'))}</strong>
                             <span style="color:#64748b; font-size:0.76rem; margin-left:6px;">{_esc(cm.get('timestamp', ''))}</span>
-                            <div style="margin-top:4px; color:#18181c;">{_esc(cm.get('text', ''))}</div>
+                            <div style="margin-top:4px; color:#18181b;">{_esc(cm.get('text', ''))}</div>
                         </div>
                         """,
                         unsafe_allow_html=True,
@@ -649,8 +668,8 @@ def open_quick_create_dialog():
     users = load_data(USERS_JSON)
     user_names = [u["name"] for u in users if u.get("status", "Active") == "Active"]
 
-    tpl_labels = ["Blank Issue"] + [f"{tp['label']} ({tp['tag']})" for tp in REQUEST_TEMPLATES]
-    picked_tpl_label = st.selectbox("Start from a Clean Template (Optional)", tpl_labels, index=0, key="qc_tpl_pick")
+    tpl_labels = ["Blank Issue"] + [f"{tp.get('icon', '✨')} {tp['label']} ({tp['tag']})" for tp in REQUEST_TEMPLATES]
+    picked_tpl_label = st.selectbox("Start from a Template (Optional)", tpl_labels, index=0, key="qc_tpl_pick")
     tpl = None
     if picked_tpl_label != "Blank Issue":
         idx = tpl_labels.index(picked_tpl_label) - 1
@@ -734,20 +753,21 @@ def open_quick_create_dialog():
 
 
 def render_unified_login(users, destination="Ei Workspace"):
-    """Clean, centered unified Sign-In screen supporting User ID, Email, or Name."""
+    """Warm, centered unified Sign-In screen supporting User ID, Email, or Name."""
     active_users = [u for u in users if u.get("status", "Active") == "Active"]
 
-    _, mid, _ = st.columns([1, 1.35, 1])
+    st.write("")
+    _, mid, _ = st.columns([1, 1.4, 1])
     with mid:
         with st.container(border=True):
             st.markdown(
                 f"""
-                <div style="text-align:center; padding: 10px 0 14px 0;">
-                    <div style="width:48px; height:48px; margin:0 auto 10px auto; border-radius:12px; background:#910d1a; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(145,13,26,0.22);">
-                        <span style="color:#fff; font-family:'Lexend',sans-serif; font-size:22px; font-weight:800;">Ei</span>
+                <div style="background:linear-gradient(135deg, #0f766e 0%, #4f46e5 100%); border-radius:12px; padding:22px 18px; text-align:center; margin-bottom:16px; color:#ffffff;">
+                    <div style="width:52px; height:52px; margin:0 auto 10px auto; border-radius:14px; background:#910d1a; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(0,0,0,0.22); border:2px solid rgba(255,255,255,0.25);">
+                        <span style="color:#fff; font-family:'Lexend',sans-serif; font-size:23px; font-weight:800;">Ei</span>
                     </div>
-                    <div style="font-family:'Lexend',sans-serif; font-size:1.35rem; font-weight:700; color:#18181c;">Sign in to {_esc(destination)}</div>
-                    <div style="font-size:0.86rem; color:#64748b; margin-top:4px;">One account unlocks Agile Board, My Workspace, Leadership Monitor & Admin Console</div>
+                    <div style="font-family:'Lexend',sans-serif; font-size:1.35rem; font-weight:800; color:#ffffff;">Sign in to {_esc(destination)}</div>
+                    <div style="font-size:0.84rem; color:rgba(255,255,255,0.86); margin-top:4px;">One account unlocks Sprint Board, My Workspace, Capacity Monitor & Admin Console</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -756,7 +776,7 @@ def render_unified_login(users, destination="Ei Workspace"):
             with st.form("ei_unified_login", clear_on_submit=False):
                 in_ident = st.text_input("Work Email or User ID", placeholder="e.g. admin, vijeta@ei.study, priya.sharma@ei.study")
                 in_pwd = st.text_input("Password", type="password", placeholder="Enter password")
-                submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
+                submitted = st.form_submit_button("Sign In →", type="primary", use_container_width=True)
 
             if submitted:
                 ident_norm = in_ident.strip().lower()
@@ -798,14 +818,4 @@ def render_unified_login(users, destination="Ei Workspace"):
                     else:
                         st.error("Account not found. Check your Work Email or User ID.")
 
-            with st.expander("Quick Account Reference (Roles & Demo Logins)"):
-                st.markdown(
-                    """
-                    | Role | Login ID / Email | Default Password |
-                    | :--- | :--- | :--- |
-                    | **Administrator** | `admin` or `vijeta@ei.study` | `admin` / `user123` |
-                    | **Department Head** | `priya.sharma@ei.study` | `user123` |
-                    | **Manager** | `rohan.verma@ei.study` | `user123` |
-                    | **Team Lead** | `neha.patel@ei.study` | `user123` |
-                    """
-                )
+            st.caption("Tip: Try `vijeta@ei.study` or `admin` to explore personalized views.")

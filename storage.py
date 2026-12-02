@@ -248,6 +248,18 @@ def _push_to_github_async(data, filename):
     threading.Thread(target=_worker, daemon=True).start()
 
 
+def _dedupe_directory(docs):
+    """Removes exact duplicate directory entries (by normalized title + url)."""
+    seen = set()
+    clean = []
+    for d in docs:
+        key = (str(d.get("title", "")).strip().lower(), str(d.get("url", "")).strip().lower())
+        if key not in seen:
+            seen.add(key)
+            clean.append(d)
+    return clean
+
+
 # --- LOAD & SAVE DATA ---
 def load_data(filename):
     """
@@ -264,6 +276,8 @@ def load_data(filename):
             if docs:
                 if col_name == "tickets":
                     docs = [normalize_ticket(d) for d in docs]
+                elif col_name == "directory":
+                    docs = _dedupe_directory(docs)
                 if filename.endswith(".json"):
                     try:
                         with open(local_file, "w", encoding="utf-8") as f:
@@ -277,6 +291,8 @@ def load_data(filename):
                 if file_docs:
                     if col_name == "tickets":
                         file_docs = [normalize_ticket(d) for d in file_docs]
+                    elif col_name == "directory":
+                        file_docs = _dedupe_directory(file_docs)
                     clean_seed = [{k: v for k, v in dict(d).items() if k != "_id"} for d in file_docs]
                     db[col_name].insert_many(clean_seed)
                     return file_docs
@@ -289,6 +305,8 @@ def load_data(filename):
                 data = json.load(f)
             if col_name == "tickets":
                 data = [normalize_ticket(d) for d in data]
+            elif col_name == "directory":
+                data = _dedupe_directory(data)
             return data
         except Exception:
             pass

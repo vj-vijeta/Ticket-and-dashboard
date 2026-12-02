@@ -51,14 +51,14 @@ def render_admin_portal(tickets, users, user_names, directory):
 
     if not st.session_state.get("admin_auth"):
         u = st.session_state.user_auth
-        render_page_header("Admin Console", "Governance, triage, user management, and directory publishing.", badge_text="Restricted")
+        render_page_header("Admin Console", "Governance, triage, user management, and directory publishing.", badge_text="🔒 Restricted", variant="violet")
         st.warning(
             f"Administrator privileges required. You are signed in as **{u.get('name')}** ({u.get('role')})."
         )
         c1, c2 = st.columns(2)
         with c1:
-            if st.button("Back to Agile Board", type="primary", use_container_width=True, key="adm_guard_board"):
-                st.session_state.active_page = "Agile Board"
+            if st.button("Back to Sprint Board", type="primary", use_container_width=True, key="adm_guard_board"):
+                st.session_state.active_page = "Sprint Board"
                 st.rerun()
         with c2:
             if st.button("Switch Account (Sign Out)", use_container_width=True, key="adm_guard_out"):
@@ -69,16 +69,17 @@ def render_admin_portal(tickets, users, user_names, directory):
     render_page_header(
         "Admin Console",
         "Triage issues, monitor team & requester leaderboards, manage users, and maintain the Enterprise Directory.",
-        badge_text="Administrator",
+        badge_text="🛡️ Administrator",
+        variant="violet",
     )
 
     tab_triage, tab_leader, tab_users, tab_dir, tab_cases = st.tabs(
         [
-            "Issue Triage & Governance",
-            "Leaderboard & Workload",
-            "User Management",
-            "Directory CMS",
-            "Templates & Required Cases",
+            "🎯 Issue Triage",
+            "🏆 Leaderboard",
+            "👥 Users",
+            "🚀 Directory CMS",
+            "📦 Starter Cases & Backup",
         ]
     )
 
@@ -349,10 +350,10 @@ def render_admin_portal(tickets, users, user_names, directory):
         admin_u = sum(1 for u in users if u.get("role") == "Administrator")
         render_kpi_row(
             [
-                {"label": "Total Profiles", "value": len(users), "sub": "Registered users", "color": "#0e9289"},
-                {"label": "Active Members", "value": active_u, "sub": f"{len(users) - active_u} inactive", "color": "#16a34a"},
-                {"label": "Administrators", "value": admin_u, "sub": "Full console access", "color": "#0284c7"},
-                {"label": "Departments", "value": len(DEPARTMENTS_LIST), "sub": f"{len(TEAMS_LIST)} teams", "color": "#ea580c"},
+                {"label": "Total Profiles", "value": len(users), "sub": "Registered users", "color": "#4f46e5", "icon": "👥"},
+                {"label": "Active Members", "value": active_u, "sub": f"{len(users) - active_u} inactive", "color": "#10b981", "icon": "✅"},
+                {"label": "Administrators", "value": admin_u, "sub": "Full console access", "color": "#7c3aed", "icon": "🛡️"},
+                {"label": "Departments", "value": len(DEPARTMENTS_LIST), "sub": f"{len(TEAMS_LIST)} teams", "color": "#f97316", "icon": "🏢"},
             ]
         )
         st.write("")
