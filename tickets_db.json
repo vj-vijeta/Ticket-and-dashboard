@@ -1347,8 +1347,8 @@
             "other"
         ],
         "due_date": "",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Verify school record in master database",
@@ -1378,6 +1378,14 @@
                 "by": "Pradeep",
                 "timestamp": "2026-12-07 12:32",
                 "note": "Submitted via Template: School / ATS Support"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "Done",
+                "assigned_to": "Darshit",
+                "by": "Darshit",
+                "timestamp": "2026-12-07 12:36",
+                "note": "done bro"
             }
         ],
         "id": "EI-3769",
@@ -1406,6 +1414,14 @@
                 "status": "skipped",
                 "detail": "Disabled in notification preferences",
                 "timestamp": "2026-12-07 12:32"
+            },
+            {
+                "event": "Status Update (To Do -> Done)",
+                "recipient": "Reporter (Pradeep)",
+                "email": "pradeep.sharma@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from darshit.vaidhya@ei.study.",
+                "timestamp": "2026-12-07 12:36"
             }
         ]
     }
