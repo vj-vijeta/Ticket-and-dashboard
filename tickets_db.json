@@ -1061,7 +1061,7 @@
             "other"
         ],
         "due_date": "",
-        "status": "To Do",
+        "status": "In Progress",
         "resolution": "",
         "subtasks": [],
         "comments": [
@@ -1079,6 +1079,14 @@
                 "by": "Darshit Vaidhya",
                 "timestamp": "2026-12-07 11:46",
                 "note": "Submitted via Quick Request form"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Ankit Sharma",
+                "by": "Guest",
+                "timestamp": "2026-12-07 11:48",
+                "note": "Lol"
             }
         ],
         "id": "EI-2672",
