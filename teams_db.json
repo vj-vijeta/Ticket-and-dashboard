@@ -45,5 +45,11 @@
             "Operations Leadership Team",
             "Finance & Resource Governance Team"
         ]
+    },
+    {
+        "department": "Digital sales",
+        "teams": [
+            "revenue and sales"
+        ]
     }
 ]
