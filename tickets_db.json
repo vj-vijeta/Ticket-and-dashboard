@@ -1320,5 +1320,93 @@
                 "timestamp": "2026-12-07 11:48"
             }
         ]
+    },
+    {
+        "summary": "create a dashboard",
+        "issue_type": "Task",
+        "name": "Pradeep",
+        "email": "pradeep.sharma@ei.study",
+        "type": "Other / Custom Request",
+        "priority": 2,
+        "priority_str": "High",
+        "url": "",
+        "requirements": "Create a dashboard",
+        "description": "Operational request from School Relationship team to ensure seamless partner school experience and accurate live reporting.",
+        "assigned_to": "Darshit",
+        "story_points": 2,
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "School Relationship Management Team",
+        "component": "School Dashboards Directory",
+        "labels": [
+            "support-request",
+            "other"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Verify school record in master database",
+                "done": false
+            },
+            {
+                "title": "Provision dashboard link / verify PAN status",
+                "done": false
+            },
+            {
+                "title": "Confirm access with school coordinator",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Pradeep",
+                "timestamp": "2026-12-07 12:32",
+                "text": "Submitted support request (Other / Custom Request)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Darshit",
+                "by": "Pradeep",
+                "timestamp": "2026-12-07 12:32",
+                "note": "Submitted via Template: School / ATS Support"
+            }
+        ],
+        "id": "EI-3769",
+        "timestamp": "2026-12-07 12:32",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Pradeep)",
+                "email": "pradeep.sharma@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from darshit.vaidhya@ei.study.",
+                "timestamp": "2026-12-07 12:32"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Darshit)",
+                "email": "darshit.vaidhya@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 12:32"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "skipped",
+                "detail": "Disabled in notification preferences",
+                "timestamp": "2026-12-07 12:32"
+            }
+        ]
     }
 ]
