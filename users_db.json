@@ -22,17 +22,6 @@
         "status": "Active"
     },
     {
-        "id": "USR-1003",
-        "name": "Priya Sharma",
-        "email": "priya.sharma@ei.study",
-        "role": "Department Head",
-        "department": "Assessment, Research & Pedagogy",
-        "team": "ASSET Talent Search (ATS) Team",
-        "portal_password": "user123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
         "id": "USR-1004",
         "name": "Rohan Verma",
         "email": "rohan.verma@ei.study",
