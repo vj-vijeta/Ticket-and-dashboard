@@ -51,5 +51,11 @@
         "teams": [
             "revenue and sales"
         ]
+    },
+    {
+        "department": "Human Reasource",
+        "teams": [
+            "Recruitment"
+        ]
     }
 ]
