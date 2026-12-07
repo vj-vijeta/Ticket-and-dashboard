@@ -28,7 +28,8 @@
         "assigned_history": [],
         "assigned_to": "Unassigned",
         "due_date": "",
-        "resolution": "Done / Completed"
+        "resolution": "Done / Completed",
+        "delivery_log": []
     },
     {
         "id": "EI-5371",
@@ -66,7 +67,8 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": "Done / Completed"
+        "resolution": "Done / Completed",
+        "delivery_log": []
     },
     {
         "id": "EI-8063",
@@ -104,7 +106,8 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": ""
+        "resolution": "",
+        "delivery_log": []
     },
     {
         "id": "EI-8048",
@@ -142,7 +145,8 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": ""
+        "resolution": "",
+        "delivery_log": []
     },
     {
         "id": "EI-4895",
@@ -204,7 +208,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 10:59"
+        "timestamp": "2026-12-07 10:59",
+        "delivery_log": []
     },
     {
         "id": "EI-3869",
@@ -266,7 +271,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1298",
@@ -328,7 +334,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-7758",
@@ -390,7 +397,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-9102",
@@ -452,7 +460,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1001",
@@ -541,7 +550,8 @@
                 "note": "Started investigation"
             }
         ],
-        "timestamp": "2026-11-15 09:35"
+        "timestamp": "2026-11-15 09:35",
+        "delivery_log": []
     },
     {
         "id": "EI-1002",
@@ -633,7 +643,8 @@
                 "note": "Submitted for UAT review"
             }
         ],
-        "timestamp": "2026-11-12 10:00"
+        "timestamp": "2026-11-12 10:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1003",
@@ -711,7 +722,8 @@
                 "note": "Blocked by EI-1001 qualifier list sync"
             }
         ],
-        "timestamp": "2026-11-14 11:00"
+        "timestamp": "2026-11-14 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1004",
@@ -764,7 +776,8 @@
                 "note": "Submitted via Poster & Creative template"
             }
         ],
-        "timestamp": "2026-11-15 16:45"
+        "timestamp": "2026-11-15 16:45",
+        "delivery_log": []
     },
     {
         "id": "EI-1005",
@@ -832,7 +845,8 @@
                 "note": "Started PAN validation"
             }
         ],
-        "timestamp": "2026-11-15 13:00"
+        "timestamp": "2026-11-15 13:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1006",
@@ -889,7 +903,8 @@
                 "note": "Added to product backlog for Sprint 2 grooming"
             }
         ],
-        "timestamp": "2026-11-13 17:00"
+        "timestamp": "2026-11-13 17:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1007",
@@ -963,7 +978,8 @@
                 "note": "Completed & verified"
             }
         ],
-        "timestamp": "2026-11-12 11:00"
+        "timestamp": "2026-11-12 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1008",
@@ -1016,6 +1032,7 @@
                 "note": "Added to Sprint 2"
             }
         ],
-        "timestamp": "2026-11-16 09:00"
+        "timestamp": "2026-11-16 09:00",
+        "delivery_log": []
     }
 ]
