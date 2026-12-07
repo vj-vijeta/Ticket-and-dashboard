@@ -10,9 +10,11 @@ import streamlit as st
 
 from components import (
     end_session,
+    render_action_receipt,
     render_kpi_row,
     render_page_header,
     render_unified_login,
+    set_action_receipt,
 )
 from config import (
     AJWINE_PRIORITIES,
@@ -86,6 +88,7 @@ def render_admin_portal(tickets, users, user_names, directory):
         stats=[(len(tickets), "Tickets"), (len(users), "Users"), (len(teams_list), "Teams"), (len(directory), "Platforms")],
     )
     render_section_help("Admin Console")
+    render_action_receipt(key_prefix="admin")
 
     tab_triage, tab_leader, tab_users, tab_teams, tab_dir, tab_cases = st.tabs(
         [
@@ -221,9 +224,14 @@ def render_admin_portal(tickets, users, user_names, directory):
             with n3:
                 n_cc = st.text_input("Additional CC", placeholder="lead@ei.study", key=f"adm_cc_{tid}")
 
+            confirm_triage = st.checkbox(
+                f"I confirm committing these updates to [{tid}] and sending selected email notifications",
+                key=f"adm_cfm_chk_{tid}",
+            )
+
             act1, act2 = st.columns([3, 1.3])
             with act1:
-                if st.button("Commit Triage Updates", type="primary", use_container_width=True, key=f"adm_commit_{tid}"):
+                if st.button("Confirm & Commit Triage Updates", type="primary", icon=":material/check_circle:", disabled=not confirm_triage, use_container_width=True, key=f"adm_commit_{tid}"):
                     if new_s == "Blocked" and not (new_blk.strip() or adm_comment.strip()):
                         st.error("Provide a Blocker Key/Reason or Admin Note before setting status to Blocked.")
                     elif not t_sum.strip():
@@ -263,11 +271,10 @@ def render_admin_portal(tickets, users, user_names, directory):
                                 {"author": "Administrator", "timestamp": now_str, "text": adm_comment.strip()}
                             )
 
-                        save_data(tickets, TICKET_JSON)
-
+                        delivery_report = []
                         note_blk = f"\n\nAdmin Notes:\n{adm_comment.strip()}" if adm_comment.strip() else ""
                         if n_rep and curr_t.get("email"):
-                            send_mail(
+                            ok, msg = send_mail(
                                 curr_t["email"],
                                 f"Issue Update: [{tid}] ({new_s})",
                                 f"Hi {curr_t.get('name', 'User')},\n\nYour issue [{tid}] \"{curr_t['summary']}\" was updated by Admin.\nStatus: {new_s} | Priority: {new_p_str} | Assignee: {new_a}{note_blk}\n\nBest regards,\nEi Workspace",
@@ -275,18 +282,33 @@ def render_admin_portal(tickets, users, user_names, directory):
                                 from_email=SENDER_EMAIL,
                                 from_pwd=SENDER_PWD,
                             )
-                        if n_ass and new_a != old_a and new_a != "Unassigned":
+                            delivery_report.append(
+                                {"event": "Admin Triage", "recipient": f"Reporter ({curr_t.get('name', 'User')})", "email": curr_t["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                            )
+                        if n_ass and new_a != "Unassigned":
                             u_obj = get_user_by_name(new_a, users)
                             if u_obj and u_obj.get("email"):
-                                send_mail(
+                                ok, msg = send_mail(
                                     u_obj["email"],
                                     f"Task Assigned by Admin: [{tid}]",
-                                    f"Hi {new_a},\n\nAdmin assigned [{tid}] \"{curr_t['summary']}\" to you.\nPriority: {new_p_str} | Sprint: {new_sp}{note_blk}",
+                                    f"Hi {new_a},\n\nAdmin assigned/updated [{tid}] \"{curr_t['summary']}\" for you.\nStatus: {new_s} | Priority: {new_p_str} | Sprint: {new_sp}{note_blk}",
                                     cc_emails=n_cc,
                                     from_email=SENDER_EMAIL,
                                     from_pwd=SENDER_PWD,
                                 )
+                                delivery_report.append(
+                                    {"event": "Admin Triage", "recipient": f"Assignee ({new_a})", "email": u_obj["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                )
 
+                        curr_t.setdefault("delivery_log", []).extend(delivery_report)
+                        save_data(tickets, TICKET_JSON)
+
+                        set_action_receipt(
+                            title=f"Admin Triage Committed ({old_s} -> {new_s})",
+                            ticket_id=tid,
+                            subtitle=f"{curr_t['summary']} · Assignee: {new_a} · Priority: {new_p_str}",
+                            delivery_report=delivery_report,
+                        )
                         st.toast(f"Committed changes for {tid}")
                         st.rerun()
 
@@ -435,14 +457,28 @@ def render_admin_portal(tickets, users, user_names, directory):
                             }
                         )
                         save_data(users, USERS_JSON)
-                        send_mail(
+                        ok_w, msg_w = send_mail(
                             nu_email.strip(),
                             "Welcome to Ei Workspace",
                             f"Hi {nu_name.strip()},\n\nYour Ei Workspace account is ready.\nDepartment: {nu_dept}\nTeam: {nu_team}\nRole: {nu_role}\nLogin Email: {nu_email.strip()}\nPassword: {nu_pwd.strip()}",
                             from_email=SENDER_EMAIL,
                             from_pwd=SENDER_PWD,
                         )
-                        st.success(f"Created user **{nu_name.strip()}** ({uid}).")
+                        set_action_receipt(
+                            title=f"User Onboarded: {nu_name.strip()}",
+                            ticket_id=uid,
+                            subtitle=f"{nu_role} · {nu_dept} · {nu_team}",
+                            delivery_report=[
+                                {
+                                    "event": "User Welcome Email",
+                                    "recipient": f"New User ({nu_name.strip()})",
+                                    "email": nu_email.strip(),
+                                    "status": "sent" if ok_w else "failed",
+                                    "detail": msg_w,
+                                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                }
+                            ],
+                        )
                         st.rerun()
 
         with tu_edit:

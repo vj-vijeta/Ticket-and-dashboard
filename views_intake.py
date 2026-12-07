@@ -1,6 +1,7 @@
 """
-Ei Workspace — Executive Request Intake (with Compact Flat-Icon Template Pills)
-& Interactive Request Status Tracker (100% Flat Vector Icons, Zero Emojis).
+Ei Workspace — Executive Request Intake with Pre-Submit Confirmation Dialog,
+Per-Recipient Email & Storage Delivery Receipt, Copyable Ticket ID,
+and Self-Service Request Status Tracker (100% Flat Vector Icons, Zero Emojis).
 """
 import html
 from datetime import datetime
@@ -8,9 +9,13 @@ from datetime import datetime
 import streamlit as st
 
 from components import (
+    build_storage_status_text,
+    render_action_receipt,
+    render_delivery_report_block,
     render_page_header,
     render_status_stepper,
     render_story_point_help_box,
+    set_action_receipt,
 )
 from config import (
     AJWINE_ISSUE_TYPES,
@@ -22,7 +27,6 @@ from config import (
     STATUS_META,
     STORY_POINT_HELP_TEXT,
     SUPPORT_TYPES,
-    TEAMS_LIST,
     TICKET_JSON,
 )
 from icons import svg_icon
@@ -59,47 +63,288 @@ def _route_defaults_from_support_type(support_type):
     return "Task", "Core Engineering & Platform Team", "General"
 
 
+def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notify_adm=True, cc_str=""):
+    """Sends configured notifications and returns a detailed per-recipient delivery report."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    assigned_to = t.get("assigned_to", "Unassigned")
+    ass_user = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
+    from_email = ass_user.get("email") if (ass_user and ass_user.get("email")) else SENDER_EMAIL
+    from_pwd = ass_user.get("email_password", "") if (ass_user and ass_user.get("email")) else SENDER_PWD
+
+    report = []
+
+    # 1. Requester notification
+    if notify_user and t.get("email"):
+        body = (
+            f"Hi {t['name']},\n\n"
+            f"Your request [{t['id']}] \"{t['summary']}\" has been logged in Ei Workspace.\n\n"
+            f"Type: {t['issue_type']} | Priority: {t['priority_str']} | Assigned To: {assigned_to}\n"
+            f"Team: {t['team']} | Sprint: {t['sprint']}\n\n"
+            f"Requirements:\n{t['requirements']}\n\n"
+            f"Track live progress anytime using key {t['id']}.\n\nBest regards,\nEi Workspace"
+        )
+        ok, msg = send_mail(
+            t["email"],
+            f"Request Logged: [{t['id']}] {t['summary']}",
+            body,
+            cc_emails=cc_str,
+            from_email=from_email,
+            from_pwd=from_pwd,
+        )
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": f"Requester ({t['name']})",
+                "email": t["email"],
+                "status": "sent" if ok else "failed",
+                "detail": msg,
+                "timestamp": now_str,
+            }
+        )
+    else:
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": f"Requester ({t['name']})",
+                "email": t.get("email", ""),
+                "status": "skipped",
+                "detail": "Disabled in notification preferences",
+                "timestamp": now_str,
+            }
+        )
+
+    # 2. Assignee notification
+    if notify_ass:
+        if ass_user and ass_user.get("email"):
+            body = (
+                f"Hi {assigned_to},\n\n"
+                f"New {t['issue_type']} [{t['id']}] \"{t['summary']}\" assigned to you by {t['name']}.\n\n"
+                f"Priority: {t['priority_str']} | Points: {t['story_points']} | Sprint: {t['sprint']}\n\n"
+                f"Requirements:\n{t['requirements']}\n\n"
+                f"Open Ei Workspace to start work."
+            )
+            ok, msg = send_mail(
+                ass_user["email"],
+                f"New Assignment: [{t['id']}] {t['summary']}",
+                body,
+                cc_emails=cc_str,
+                from_email=SENDER_EMAIL,
+                from_pwd=SENDER_PWD,
+            )
+            report.append(
+                {
+                    "event": "Request Submitted",
+                    "recipient": f"Assignee ({assigned_to})",
+                    "email": ass_user["email"],
+                    "status": "sent" if ok else "failed",
+                    "detail": msg,
+                    "timestamp": now_str,
+                }
+            )
+        else:
+            report.append(
+                {
+                    "event": "Request Submitted",
+                    "recipient": "Assignee",
+                    "email": assigned_to,
+                    "status": "skipped",
+                    "detail": "Unassigned (will notify upon assignment)",
+                    "timestamp": now_str,
+                }
+            )
+    else:
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": f"Assignee ({assigned_to})",
+                "email": "",
+                "status": "skipped",
+                "detail": "Disabled in notification preferences",
+                "timestamp": now_str,
+            }
+        )
+
+    # 3. Admin notification
+    if notify_adm:
+        body = (
+            f"New Ticket Logged: [{t['id']}] {t['summary']}\n"
+            f"Reporter: {t['name']} ({t['email']}) | Assignee: {assigned_to} | Priority: {t['priority_str']}"
+        )
+        ok, msg = send_mail(
+            SENDER_EMAIL,
+            f"Ticket Alert: [{t['id']}] {t['summary']}",
+            body,
+            cc_emails=cc_str,
+            from_email=SENDER_EMAIL,
+            from_pwd=SENDER_PWD,
+        )
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": SENDER_EMAIL,
+                "status": "sent" if ok else "failed",
+                "detail": msg,
+                "timestamp": now_str,
+            }
+        )
+    else:
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": SENDER_EMAIL,
+                "status": "skipped",
+                "detail": "Disabled in notification preferences",
+                "timestamp": now_str,
+            }
+        )
+
+    if cc_str and cc_str.strip():
+        any_sent = any(r["status"] == "sent" for r in report)
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": "Additional CC",
+                "email": cc_str.strip(),
+                "status": "sent" if any_sent else "failed",
+                "detail": "Included on dispatched emails" if any_sent else "Not sent (SMTP notice)",
+                "timestamp": now_str,
+            }
+        )
+
+    return report
+
+
+@st.dialog("Review & Confirm Request Submission", width="large")
+def _open_confirm_submission_dialog(tickets, users):
+    """Pre-submission confirmation dialog showing full request summary and email recipients."""
+    pending = st.session_state.get("pending_intake_submission")
+    if not isinstance(pending, dict):
+        st.rerun()
+        return
+    t_preview = pending["ticket_payload"]
+    notif = pending["notifications"]
+    pri_m = AJWINE_PRIORITIES.get(t_preview["priority_str"], AJWINE_PRIORITIES["Medium"])
+    it_m = AJWINE_ISSUE_TYPES.get(t_preview["issue_type"], AJWINE_ISSUE_TYPES["Task"])
+
+    st.markdown(
+        f"""
+        <div class="ei-surface-soft" style="padding:14px 16px; border-left:4px solid {pri_m['color']}; margin-bottom:12px;">
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;">
+                <span class="ei-pill" style="background:{it_m['bg']}; color:{it_m['color']};">{_esc(t_preview['issue_type'])}</span>
+                <span class="ei-pill" style="background:{pri_m['bg']}; color:{pri_m['color']};">{_esc(t_preview['priority_str'])} Priority</span>
+                <span class="ei-meta-chip">{t_preview['story_points']} pts</span>
+                <span class="ei-meta-chip">{_esc(t_preview['sprint'])}</span>
+            </div>
+            <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:1.06rem; color:var(--ei-ink);">
+                {_esc(t_preview['summary'])}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(f"**Requester:** {t_preview['name']} (`{t_preview['email']}`)")
+        st.markdown(f"**Category:** {t_preview['type']}")
+        st.markdown(f"**Assigned Team:** {t_preview['team']}")
+    with c2:
+        st.markdown(f"**Assignee:** {t_preview['assigned_to']}")
+        st.markdown(f"**Component:** {t_preview['component']}")
+        st.markdown(f"**Starter Subtasks:** {len(t_preview.get('subtasks', []))} item(s)")
+
+    with st.expander("Preview Requirements & Context", expanded=True, icon=":material/description:"):
+        st.markdown("**Requirements / Deliverables**")
+        st.write(t_preview["requirements"])
+        st.markdown("**Context**")
+        st.write(t_preview["description"])
+
+    # Show exactly who will receive notifications
+    planned_targets = []
+    if notif.get("notify_user"):
+        planned_targets.append(f"Requester ({t_preview['email']})")
+    if notif.get("notify_ass") and t_preview["assigned_to"] != "Unassigned":
+        ass_u = get_user_by_name(t_preview["assigned_to"], users)
+        planned_targets.append(f"Assignee ({ass_u['email'] if ass_u else t_preview['assigned_to']})")
+    if notif.get("notify_adm"):
+        planned_targets.append(f"Workspace Admin ({SENDER_EMAIL})")
+    if notif.get("cc_str", "").strip():
+        planned_targets.append(f"CC ({notif['cc_str'].strip()})")
+
+    st.info(
+        f"**Persistence:** {build_storage_status_text()}  \n"
+        f"**Notifications to dispatch:** {', '.join(planned_targets) if planned_targets else 'None (saved without email)'}"
+    )
+
+    b1, b2 = st.columns([1, 1.8])
+    with b1:
+        if st.button("Back & Edit", icon=":material/arrow_back:", use_container_width=True, key="intake_cfm_back"):
+            st.session_state.pending_intake_submission = None
+            st.rerun()
+    with b2:
+        if st.button("Confirm & Submit Request", type="primary", icon=":material/check_circle:", use_container_width=True, key="intake_cfm_go"):
+            t_id = generate_short_id("EI", [x.get("id") for x in tickets])
+            now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+            new_ticket = dict(t_preview)
+            new_ticket["id"] = t_id
+            new_ticket["timestamp"] = now_str
+            for cm in new_ticket.get("comments", []):
+                cm["timestamp"] = now_str
+            for h in new_ticket.get("assigned_history", []):
+                h["timestamp"] = now_str
+
+            delivery_report = _dispatch_creation_emails(
+                new_ticket,
+                users,
+                notify_user=notif.get("notify_user", True),
+                notify_ass=notif.get("notify_ass", True),
+                notify_adm=notif.get("notify_adm", True),
+                cc_str=notif.get("cc_str", ""),
+            )
+            new_ticket["delivery_log"] = delivery_report
+
+            tickets.append(new_ticket)
+            save_data(tickets, TICKET_JSON)
+
+            set_action_receipt(
+                title="Request Submitted & Confirmed",
+                ticket_id=t_id,
+                subtitle=f"{new_ticket['summary']} · Routed to {new_ticket['assigned_to']} ({new_ticket['team']})",
+                delivery_report=delivery_report,
+                show_copy_id=True,
+            )
+
+            st.session_state.pending_intake_submission = None
+            st.session_state.selected_tpl_id = ""
+            st.session_state.tpl_override = None
+            st.toast(f"Confirmed! Ticket ID: {t_id}")
+            st.rerun()
+
+
 def render_create_request_or_issue(tickets, users, user_names):
-    """Streamlined, executive Request & Issue Intake with compact flat-icon Template Pills."""
+    """Streamlined, executive Request & Issue Intake with Pre-Submit Confirmation & Receipt."""
     render_page_header(
         "Create Request or Issue",
-        "Select an optional starter template to pre-fill best-practice fields and checklists, then submit in seconds.",
+        "Select an optional starter template, review your submission details before confirming, and receive instant Ticket ID and delivery verification.",
         badge_text="Guided Intake",
         badge_icon="plus",
         variant="warm",
     )
     render_section_help("Create Request")
-    _, _, dyn_teams = load_org_structure()
 
-    last_created = st.session_state.get("last_created_ticket")
-    if isinstance(last_created, dict):
-        with st.container(border=True):
-            st.success(
-                f"Created **[{last_created['id']}] {last_created['summary']}** "
-                f"- routed to **{last_created['assigned_to']}** ({last_created['team']})."
-            )
-            c1, c2, c3, c4 = st.columns(4)
-            with c1:
-                if st.button("Open Details", type="primary", icon=":material/open_in_full:", use_container_width=True, key="post_open_dlg"):
-                    st.session_state.open_ticket_id = last_created["id"]
-                    st.session_state.last_created_ticket = None
-                    st.rerun()
-            with c2:
-                if st.button("Sprint Board", icon=":material/view_kanban:", use_container_width=True, key="post_go_board"):
-                    st.session_state.last_created_ticket = None
-                    st.session_state.active_page = "Sprint Board"
-                    st.rerun()
-            with c3:
-                if st.button("Track Status", icon=":material/track_changes:", use_container_width=True, key="post_go_track"):
-                    st.session_state.track_query_prefill = last_created["id"]
-                    st.session_state.last_created_ticket = None
-                    st.session_state.active_page = "Track Request"
-                    st.rerun()
-            with c4:
-                if st.button("Dismiss", icon=":material/close:", use_container_width=True, key="post_dismiss"):
-                    st.session_state.last_created_ticket = None
-                    st.rerun()
-        st.write("")
+    # Show live confirmation & delivery receipt if a request was just submitted
+    render_action_receipt(key_prefix="intake")
+
+    # Trigger Confirmation Dialog once (popped so closing with X never ghost-reopens)
+    if st.session_state.pop("open_confirm_intake_modal", False) and isinstance(
+        st.session_state.get("pending_intake_submission"), dict
+    ):
+        _open_confirm_submission_dialog(tickets, users)
+
+    _, _, dyn_teams = load_org_structure()
 
     # Deep-link prefill from Ei Apps & Guides ("Request Support")
     tool_prefill = st.session_state.pop("prefill_tool_context", None)
@@ -156,12 +401,12 @@ def render_create_request_or_issue(tickets, users, user_names):
             st.session_state.selected_tpl_id = ""
 
         if active_tpl:
-            tpl_ic = svg_icon(active_tpl.get("svg", "check_circle"), size=16, color="#0f766e", stroke_width=2.2)
+            tpl_ic = svg_icon(active_tpl.get("svg", "check_circle"), size=16, color="#0d9488", stroke_width=2.2)
             bc1, bc2 = st.columns([4.8, 1])
             with bc1:
                 st.markdown(
                     f"""
-                    <div style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:10px; padding:9px 14px; font-size:0.84rem; color:#0f766e; display:flex; align-items:center; gap:9px;">
+                    <div style="background:rgba(13,148,136,0.10); border:1px solid rgba(13,148,136,0.32); border-radius:10px; padding:9px 14px; font-size:0.84rem; color:var(--ei-teal); display:flex; align-items:center; gap:9px;">
                         {tpl_ic}
                         <span><strong>{_esc(active_tpl['label'])}</strong> applied - pre-filled fields + <strong>{len(active_tpl.get('subtasks', []))} starter checklist items</strong>.</span>
                     </div>
@@ -199,7 +444,7 @@ def render_create_request_or_issue(tickets, users, user_names):
     if mode == mode_opts[0]:
         with st.container(border=True):
             st.markdown("#### Request Details")
-            st.caption("Automatically routed to the appropriate Ei team with instant tracking key generation.")
+            st.caption("Complete the details below, then click Review & Confirm to verify recipients and generate your Ticket ID.")
 
             with st.form(f"simple_req_form_{form_ver}", clear_on_submit=False):
                 c_r1, c_r2 = st.columns(2)
@@ -253,18 +498,15 @@ def render_create_request_or_issue(tickets, users, user_names):
                         notify_adm = st.checkbox("Email Admin", value=True, key=f"s_nad_{form_ver}")
                     req_cc = st.text_input("Additional CC (comma-separated)", placeholder="manager@ei.study")
 
-                submit_simple = st.form_submit_button("Submit Support Request", type="primary", icon=":material/send:", use_container_width=True)
+                submit_simple = st.form_submit_button("Review & Confirm Request", type="primary", icon=":material/fact_check:", use_container_width=True)
 
             if submit_simple:
                 if not (req_name.strip() and "@" in req_email and req_summary_in.strip() and req_requirements.strip() and req_desc.strip()):
                     st.error("Please fill in Your Name, a valid Work Email, Headline, Deliverables, and Context.")
                 else:
-                    t_id = generate_short_id("EI", [x.get("id") for x in tickets])
-                    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-
                     if active_tpl:
                         i_type = active_tpl.get("issue_type", "Task")
-                        assigned_team = active_tpl.get("team", TEAMS_LIST[0])
+                        assigned_team = active_tpl.get("team", dyn_teams[0])
                         comp = active_tpl.get("component", "General")
                         epic_val = active_tpl.get("epic", DEFAULT_EPICS[0])
                         sp_pts = int(active_tpl.get("story_points", 2))
@@ -278,8 +520,7 @@ def render_create_request_or_issue(tickets, users, user_names):
                     sprint_val = "Sprint 1 - Q4 Launch" if req_assign != "Unassigned" else "Backlog"
                     status_val = "To Do" if req_assign != "Unassigned" else "Backlog"
 
-                    new_ticket = {
-                        "id": t_id,
+                    ticket_payload = {
                         "summary": req_summary_in.strip(),
                         "issue_type": i_type,
                         "name": req_name.strip(),
@@ -308,7 +549,7 @@ def render_create_request_or_issue(tickets, users, user_names):
                         "comments": [
                             {
                                 "author": req_name.strip(),
-                                "timestamp": now_str,
+                                "timestamp": "",
                                 "text": f"Submitted support request ({req_support}).",
                             }
                         ],
@@ -318,32 +559,21 @@ def render_create_request_or_issue(tickets, users, user_names):
                                 "to_status": status_val,
                                 "assigned_to": req_assign,
                                 "by": req_name.strip(),
-                                "timestamp": now_str,
+                                "timestamp": "",
                                 "note": f"Submitted via {'Template: ' + active_tpl['label'] if active_tpl else 'Quick Request form'}",
                             }
                         ],
-                        "timestamp": now_str,
                     }
-                    tickets.append(new_ticket)
-                    save_data(tickets, TICKET_JSON)
-
-                    _dispatch_creation_emails(
-                        new_ticket,
-                        users,
-                        notify_user=notify_user,
-                        notify_ass=notify_ass,
-                        notify_adm=notify_adm,
-                        cc_str=req_cc,
-                    )
-
-                    st.session_state.last_created_ticket = {
-                        "id": t_id,
-                        "summary": new_ticket["summary"],
-                        "assigned_to": req_assign,
-                        "team": assigned_team,
+                    st.session_state.pending_intake_submission = {
+                        "ticket_payload": ticket_payload,
+                        "notifications": {
+                            "notify_user": notify_user,
+                            "notify_ass": notify_ass,
+                            "notify_adm": notify_adm,
+                            "cc_str": req_cc,
+                        },
                     }
-                    st.session_state.selected_tpl_id = ""
-                    st.session_state.tpl_override = None
+                    st.session_state.open_confirm_intake_modal = True
                     st.rerun()
 
     # ==========================================
@@ -424,19 +654,16 @@ def render_create_request_or_issue(tickets, users, user_names):
                         a_nadm = st.checkbox("Notify Admin", value=True, key=f"a_nad_{form_ver}")
                     a_cc = st.text_input("Additional CC", placeholder="colleague@ei.study", key=f"a_cc_{form_ver}")
 
-                submit_agile = st.form_submit_button("Create Agile Issue", type="primary", icon=":material/add_task:", use_container_width=True)
+                submit_agile = st.form_submit_button("Review & Confirm Agile Issue", type="primary", icon=":material/fact_check:", use_container_width=True)
 
             if submit_agile:
                 if not (a_name.strip() and "@" in a_email and a_summary.strip() and a_req.strip() and a_desc.strip()):
                     st.error("Please fill in Reporter Name, valid Email, Headline, Acceptance Criteria, and Description.")
                 else:
-                    t_id = generate_short_id("EI", [x.get("id") for x in tickets])
-                    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
                     init_status = "Blocked" if a_blocked.strip() else ("To Do" if a_sprint != "Backlog" else "Backlog")
                     subtasks = [{"title": s, "done": False} for s in active_tpl.get("subtasks", [])] if active_tpl else []
 
-                    new_ticket = {
-                        "id": t_id,
+                    ticket_payload = {
                         "summary": a_summary.strip(),
                         "issue_type": a_itype,
                         "name": a_name.strip(),
@@ -465,7 +692,7 @@ def render_create_request_or_issue(tickets, users, user_names):
                         "comments": [
                             {
                                 "author": a_name.strip(),
-                                "timestamp": now_str,
+                                "timestamp": "",
                                 "text": f"Created {a_itype} under {a_comp} (Epic: {a_epic}).",
                             }
                         ],
@@ -475,80 +702,35 @@ def render_create_request_or_issue(tickets, users, user_names):
                                 "to_status": init_status,
                                 "assigned_to": a_ass,
                                 "by": a_name.strip(),
-                                "timestamp": now_str,
+                                "timestamp": "",
                                 "note": f"Created Agile {a_itype}",
                             }
                         ],
-                        "timestamp": now_str,
                     }
-                    tickets.append(new_ticket)
-                    save_data(tickets, TICKET_JSON)
-
-                    _dispatch_creation_emails(
-                        new_ticket,
-                        users,
-                        notify_user=a_nrep,
-                        notify_ass=a_nass,
-                        notify_adm=a_nadm,
-                        cc_str=a_cc,
-                    )
-
-                    st.session_state.last_created_ticket = {
-                        "id": t_id,
-                        "summary": new_ticket["summary"],
-                        "assigned_to": a_ass,
-                        "team": a_team,
+                    st.session_state.pending_intake_submission = {
+                        "ticket_payload": ticket_payload,
+                        "notifications": {
+                            "notify_user": a_nrep,
+                            "notify_ass": a_nass,
+                            "notify_adm": a_nadm,
+                            "cc_str": a_cc,
+                        },
                     }
-                    st.session_state.selected_tpl_id = ""
-                    st.session_state.tpl_override = None
+                    st.session_state.open_confirm_intake_modal = True
                     st.rerun()
 
 
-def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notify_adm=True, cc_str=""):
-    assigned_to = t.get("assigned_to", "Unassigned")
-    ass_user = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
-    from_email = ass_user.get("email") if (ass_user and ass_user.get("email")) else SENDER_EMAIL
-    from_pwd = ass_user.get("email_password", "") if (ass_user and ass_user.get("email")) else SENDER_PWD
-
-    if notify_user and t.get("email"):
-        body = (
-            f"Hi {t['name']},\n\n"
-            f"Your request [{t['id']}] \"{t['summary']}\" has been logged in Ei Workspace.\n\n"
-            f"Type: {t['issue_type']} | Priority: {t['priority_str']} | Assigned To: {assigned_to}\n"
-            f"Team: {t['team']} | Sprint: {t['sprint']}\n\n"
-            f"Requirements:\n{t['requirements']}\n\n"
-            f"Track live progress anytime using key {t['id']}.\n\nBest regards,\nEi Workspace"
-        )
-        send_mail(t["email"], f"Request Logged: [{t['id']}] {t['summary']}", body, cc_emails=cc_str, from_email=from_email, from_pwd=from_pwd)
-
-    if notify_ass and ass_user and ass_user.get("email"):
-        body = (
-            f"Hi {assigned_to},\n\n"
-            f"New {t['issue_type']} [{t['id']}] \"{t['summary']}\" assigned to you by {t['name']}.\n\n"
-            f"Priority: {t['priority_str']} | Points: {t['story_points']} | Sprint: {t['sprint']}\n\n"
-            f"Requirements:\n{t['requirements']}\n\n"
-            f"Open Ei Workspace to start work."
-        )
-        send_mail(ass_user["email"], f"New Assignment: [{t['id']}] {t['summary']}", body, cc_emails=cc_str, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
-
-    if notify_adm:
-        body = (
-            f"New Ticket Logged: [{t['id']}] {t['summary']}\n"
-            f"Reporter: {t['name']} ({t['email']}) | Assignee: {assigned_to} | Priority: {t['priority_str']}"
-        )
-        send_mail(SENDER_EMAIL, f"Ticket Alert: [{t['id']}] {t['summary']}", body, cc_emails=cc_str, from_email=SENDER_EMAIL, from_pwd=SENDER_PWD)
-
-
 def render_track_request(tickets, users):
-    """Executive Live Request Status Lookup with interactive milestone stepper."""
+    """Executive Live Request Status Lookup with Delivery Verification & Milestone Stepper."""
     render_page_header(
         "Track Request Status",
-        "Check live workflow progress, owner assignment, checklist milestones, and audit history using any Ticket Key or Work Email.",
+        "Check live workflow progress, owner assignment, notification delivery status, and audit history using any Ticket Key or Work Email.",
         badge_text="Live Status Tracker",
         badge_icon="search",
         variant="violet",
     )
     render_section_help("Track Request")
+    render_action_receipt(key_prefix="track")
 
     prefill = st.session_state.pop("track_query_prefill", None)
     if prefill is not None:
@@ -576,9 +758,9 @@ def render_track_request(tickets, users):
                 st.rerun()
 
         if tickets:
-            sample_keys = [t["id"] for t in tickets[:7]]
+            sample_keys = [t["id"] for t in tickets[-7:][::-1]]
             picked_key = st.pills(
-                "Quick Jump",
+                "Recent Tickets",
                 sample_keys,
                 selection_mode="single",
                 key="trk_quick_pills",
@@ -590,7 +772,7 @@ def render_track_request(tickets, users):
     st.write("")
 
     if not lookup:
-        st.info("Enter a Ticket ID (such as `EI-1001`) or click one of the ticket pills above to inspect live progress.")
+        st.info("Enter a Ticket ID (such as `EI-1001`) or click one of the recent ticket pills above to inspect live progress and delivery status.")
         return
 
     q_low = lookup.lower()
@@ -612,6 +794,13 @@ def render_track_request(tickets, users):
         tid = t["id"]
         st_m = STATUS_META.get(t.get("status", "To Do"), STATUS_META["To Do"])
         pri_m = AJWINE_PRIORITIES.get(t.get("priority_str", "Medium"), AJWINE_PRIORITIES["Medium"])
+        d_log = t.get("delivery_log", [])
+        sent_cnt = sum(1 for d in d_log if d.get("status") == "sent")
+        deliv_pill = (
+            f"<span class='ei-pill' style='background:rgba(5,150,105,0.14); color:#059669;'>{sent_cnt} Notification(s) Sent</span>"
+            if sent_cnt > 0
+            else "<span class='ei-pill' style='background:rgba(13,148,136,0.12); color:#0d9488;'>Logged in Workspace</span>"
+        )
 
         with st.container(border=True):
             st.markdown(f'<div class="ei-card-stripe" style="background:linear-gradient(90deg,{st_m["accent"]},{pri_m["color"]});"></div>', unsafe_allow_html=True)
@@ -621,7 +810,8 @@ def render_track_request(tickets, users):
                 st.markdown(
                     f"<span class='ei-pill' style='background:{st_m['bg']}; color:{st_m['color']}; border:1px solid {st_m['border']};'>{t.get('status')}</span> &nbsp;"
                     f"<span class='ei-pill' style='background:{pri_m['bg']}; color:{pri_m['color']};'>{t.get('priority_str')} Priority</span> &nbsp;"
-                    f"<span style='font-size:0.83rem; color:#64748b;'>Owner: <strong>{_esc(t.get('assigned_to'))}</strong> · {_esc(t.get('team'))}</span>",
+                    f"{deliv_pill} &nbsp;"
+                    f"<span style='font-size:0.82rem; color:var(--ei-ink-light);'>Owner: <strong style='color:var(--ei-ink);'>{_esc(t.get('assigned_to'))}</strong> · {_esc(t.get('team'))}</span>",
                     unsafe_allow_html=True,
                 )
             with h2:
@@ -636,6 +826,10 @@ def render_track_request(tickets, users):
                 done_s = sum(1 for s in subtasks if s.get("done"))
                 st.progress(done_s / len(subtasks), text=f"Checklist Progress: {done_s}/{len(subtasks)} steps completed")
 
+            if d_log:
+                with st.expander(f"Delivery & Notification Receipts ({len(d_log)})", icon=":material/mark_email_read:"):
+                    render_delivery_report_block(d_log[::-1])
+
             with st.expander(
                 f"Comments ({len(t.get('comments', []))}) & Audit Timeline ({len(t.get('assigned_history', []))})",
                 icon=":material/forum:",
@@ -645,7 +839,7 @@ def render_track_request(tickets, users):
                     for cm in t.get("comments", []):
                         st.markdown(
                             f"<div class='ei-comment'><strong>{_esc(cm.get('author'))}</strong> "
-                            f"<span style='color:#64748b; font-size:0.76rem;'>({cm.get('timestamp')})</span><br/>{_esc(cm.get('text'))}</div>",
+                            f"<span style='color:var(--ei-ink-light); font-size:0.76rem;'>({cm.get('timestamp')})</span><br/>{_esc(cm.get('text'))}</div>",
                             unsafe_allow_html=True,
                         )
                     follow_txt = st.text_input("Add follow-up note", key=f"trk_cm_{tid}", placeholder="Ask a question or provide additional context...")
@@ -659,6 +853,11 @@ def render_track_request(tickets, users):
                                 }
                             )
                             save_data(tickets, TICKET_JSON)
+                            set_action_receipt(
+                                title="Follow-Up Comment Posted",
+                                ticket_id=tid,
+                                subtitle=follow_txt.strip()[:90],
+                            )
                             st.toast("Follow-up comment posted")
                             st.rerun()
                 with col_h:

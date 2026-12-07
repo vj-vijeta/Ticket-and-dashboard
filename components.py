@@ -26,11 +26,14 @@ from config import (
 from icons import icon_tile, svg_icon
 from storage import (
     ADMIN_PASSWORD,
+    GITHUB_REPO,
+    GITHUB_TOKEN,
     SENDER_EMAIL,
     SENDER_PWD,
     generate_short_id,
     get_actor_name,
     get_user_by_name,
+    is_mongo_available,
     load_data,
     load_org_structure,
     save_data,
@@ -270,6 +273,165 @@ def render_workflow_diagram_svg():
     )
 
 
+def build_storage_status_text():
+    """Returns clear, human-readable confirmation of where data was persisted."""
+    parts = []
+    if is_mongo_available():
+        parts.append("MongoDB Live")
+    parts.append("Local JSON")
+    if GITHUB_TOKEN and GITHUB_REPO:
+        parts.append("GitHub Sync Queued")
+    return " + ".join(parts)
+
+
+def set_action_receipt(
+    title,
+    ticket_id=None,
+    subtitle="",
+    delivery_report=None,
+    show_copy_id=False,
+    extra_meta=None,
+):
+    """Stores a persistent executive confirmation receipt displayed on the next render."""
+    st.session_state.last_action_receipt = {
+        "title": title,
+        "ticket_id": ticket_id or "",
+        "subtitle": subtitle,
+        "storage": build_storage_status_text(),
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "delivery_report": delivery_report or [],
+        "show_copy_id": bool(show_copy_id),
+        "extra_meta": extra_meta or {},
+    }
+
+
+def render_delivery_report_block(delivery_report):
+    """Renders crisp flat-vector delivery status pills showing whether every notification was sent."""
+    if not delivery_report:
+        return
+    rows_html = []
+    for item in delivery_report:
+        status = item.get("status", "sent" if item.get("sent") else "failed")
+        rec = _esc(item.get("recipient", "Recipient"))
+        email = _esc(item.get("email", ""))
+        detail = _esc(item.get("detail", ""))
+        if status == "sent":
+            bg, fg, ic_name, lbl = "rgba(5,150,105,0.14)", "#059669", "check_circle", "Sent"
+        elif status == "skipped":
+            bg, fg, ic_name, lbl = "rgba(100,116,139,0.14)", "#64748b", "clock", "Skipped"
+        else:
+            bg, fg, ic_name, lbl = "rgba(217,119,6,0.16)", "#d97706", "alert_triangle", "Notice"
+        ic = svg_icon(ic_name, size=13, color=fg, stroke_width=2.2)
+        email_part = f" ({email})" if email else ""
+        detail_part = f" - {detail}" if detail and status != "sent" else ""
+        rows_html.append(
+            f'<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; '
+            f'padding:6px 10px; border-radius:8px; background:var(--ei-card-elevated); border:1px solid var(--ei-border); margin-bottom:5px;">'
+            f'<span style="font-size:0.81rem; color:var(--ei-ink);"><strong>{rec}</strong>'
+            f'<span style="color:var(--ei-ink-light);">{email_part}{detail_part}</span></span>'
+            f'<span class="ei-pill" style="background:{bg}; color:{fg};">{ic}<span>{lbl}</span></span>'
+            f'</div>'
+        )
+    st.markdown("".join(rows_html), unsafe_allow_html=True)
+
+
+def render_action_receipt(key_prefix="global", show_nav_buttons=True):
+    """Displays a seamless, executive confirmation & delivery receipt banner with copyable Ticket ID."""
+    receipt = st.session_state.get("last_action_receipt")
+    if not isinstance(receipt, dict):
+        return
+
+    tid = receipt.get("ticket_id", "")
+    title = receipt.get("title", "Action Confirmed")
+    subtitle = receipt.get("subtitle", "")
+    storage_txt = receipt.get("storage", build_storage_status_text())
+    ts = receipt.get("timestamp", "")
+    delivery = receipt.get("delivery_report", [])
+    show_copy = receipt.get("show_copy_id", False)
+
+    sent_cnt = sum(1 for d in delivery if d.get("status") == "sent")
+    warn_cnt = sum(1 for d in delivery if d.get("status") not in ("sent", "skipped"))
+    check_ic = svg_icon("check_circle", size=20, color="#059669", stroke_width=2.2)
+    db_ic = svg_icon("database", size=12, color="#0d9488", stroke_width=2.1)
+
+    with st.container(border=True):
+        st.markdown('<div class="ei-card-stripe" style="background:linear-gradient(90deg,#059669,#0d9488,#4f46e5);"></div>', unsafe_allow_html=True)
+        h_l, h_r = st.columns([4.4, 0.85])
+        with h_l:
+            tid_badge = (
+                f'<span class="ei-key-badge" style="background:rgba(5,150,105,0.14); color:#059669; border:1px solid rgba(5,150,105,0.30); font-size:0.82rem;">{_esc(tid)}</span>'
+                if tid
+                else ""
+            )
+            email_summary_pill = ""
+            if delivery:
+                if warn_cnt == 0 and sent_cnt > 0:
+                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(5,150,105,0.14); color:#059669;">{sent_cnt} Notification(s) Sent</span>'
+                elif sent_cnt > 0:
+                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(217,119,6,0.16); color:#d97706;">{sent_cnt} Sent · {warn_cnt} Notice</span>'
+                elif warn_cnt > 0:
+                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(217,119,6,0.16); color:#d97706;">Saved Locally · Email Notice ({warn_cnt})</span>'
+                else:
+                    email_summary_pill = '<span class="ei-pill" style="background:var(--ei-subtle); color:var(--ei-ink-mid);">Emails Skipped</span>'
+
+            st.markdown(
+                f"""
+                <div style="display:flex; align-items:flex-start; gap:11px;">
+                    <div style="width:38px; height:38px; border-radius:10px; background:rgba(5,150,105,0.14); border:1px solid rgba(5,150,105,0.30); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        {check_ic}
+                    </div>
+                    <div style="flex:1;">
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                            <span style="font-family:'Lexend',sans-serif; font-weight:800; font-size:1.0rem; color:var(--ei-ink);">{_esc(title)}</span>
+                            {tid_badge}
+                        </div>
+                        <div style="font-size:0.83rem; color:var(--ei-ink-mid); margin-top:3px;">{_esc(subtitle)}</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:7px;">
+                            <span class="ei-pill" style="background:rgba(13,148,136,0.12); color:#0d9488;">{db_ic}<span>Saved: {_esc(storage_txt)}</span></span>
+                            {email_summary_pill}
+                            <span class="ei-meta-chip">{_esc(ts)}</span>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with h_r:
+            if st.button("Dismiss", icon=":material/close:", key=f"rcpt_dismiss_{key_prefix}", use_container_width=True):
+                st.session_state.last_action_receipt = None
+                st.rerun()
+
+        if show_copy and tid:
+            cp1, cp2 = st.columns([1.2, 2.2])
+            with cp1:
+                st.caption("Ticket ID (click right icon to copy):")
+                st.code(tid, language=None)
+            with cp2:
+                st.caption("Direct Tracking Query Parameter:")
+                st.code(f"?ticket={tid}", language=None)
+
+        if delivery:
+            with st.expander("Delivery & Notification Status Details", expanded=(show_copy or warn_cnt > 0), icon=":material/mark_email_read:"):
+                render_delivery_report_block(delivery)
+
+        if show_nav_buttons and tid and tid.startswith("EI-"):
+            b1, b2, b3 = st.columns(3)
+            with b1:
+                if st.button(f"Open {tid} Details", type="primary", icon=":material/open_in_full:", use_container_width=True, key=f"rcpt_open_{key_prefix}_{tid}"):
+                    st.session_state.open_ticket_id = tid
+                    st.rerun()
+            with b2:
+                if st.button("View on Sprint Board", icon=":material/view_kanban:", use_container_width=True, key=f"rcpt_board_{key_prefix}_{tid}"):
+                    st.session_state.active_page = "Sprint Board"
+                    st.rerun()
+            with b3:
+                if st.button("Track Live Status", icon=":material/track_changes:", use_container_width=True, key=f"rcpt_track_{key_prefix}_{tid}"):
+                    st.session_state.track_query_prefill = tid
+                    st.session_state.active_page = "Track Request"
+                    st.rerun()
+    st.write("")
+
+
 def _advance_ticket(t, tickets, next_status, note):
     old_status = t.get("status", "To Do")
     t["status"] = next_status
@@ -288,6 +450,12 @@ def _advance_ticket(t, tickets, next_status, note):
         }
     )
     save_data(tickets, TICKET_JSON)
+    set_action_receipt(
+        title=f"Stage Updated: {old_status} -> {next_status}",
+        ticket_id=t["id"],
+        subtitle=f"{t.get('summary', '')} (Owner: {t.get('assigned_to', 'Unassigned')})",
+        show_copy_id=False,
+    )
 
 
 def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
@@ -473,6 +641,7 @@ def open_ticket_dialog(ticket_id):
                 )
                 save_data(tickets, TICKET_JSON)
 
+                delivery_report = []
                 if notify_rep and t.get("email"):
                     u_auth = st.session_state.get("user_auth") or {}
                     body = (
@@ -484,16 +653,39 @@ def open_ticket_dialog(ticket_id):
                         + (f"\nNote from {actor}:\n{trans_note.strip()}\n" if trans_note.strip() else "")
                         + "\nBest regards,\nEi Workspace"
                     )
-                    send_mail(
+                    ok, msg = send_mail(
                         t["email"],
                         f"Issue Update: [{t['id']}] ({new_st})",
                         body,
                         from_email=u_auth.get("email") or SENDER_EMAIL,
                         from_pwd=u_auth.get("email_password") or SENDER_PWD,
                     )
+                    entry = {
+                        "event": f"Status Update ({old_st} -> {new_st})",
+                        "recipient": f"Reporter ({t.get('name', 'User')})",
+                        "email": t["email"],
+                        "status": "sent" if ok else "failed",
+                        "detail": msg,
+                        "timestamp": now_str,
+                    }
+                    delivery_report.append(entry)
+                    t.setdefault("delivery_log", []).append(entry)
+                    save_data(tickets, TICKET_JSON)
+
+                set_action_receipt(
+                    title=f"Issue Updated ({old_st} -> {new_st})",
+                    ticket_id=ticket_id,
+                    subtitle=f"{t.get('summary', '')} · Assignee: {new_ass} · Priority: {new_pri}",
+                    delivery_report=delivery_report,
+                )
+                st.session_state[f"dlg_last_delivery_{ticket_id}"] = delivery_report
                 st.toast(f"Saved updates for {ticket_id}")
                 st.session_state.open_ticket_id = ticket_id
                 st.rerun()
+
+    dlg_deliv = st.session_state.pop(f"dlg_last_delivery_{ticket_id}", None)
+    if dlg_deliv:
+        render_delivery_report_block(dlg_deliv)
 
     tab_ov, tab_chk, tab_disc, tab_edit = st.tabs(
         [
@@ -514,6 +706,10 @@ def open_ticket_dialog(ticket_id):
             ref_url = str(t.get("url", "")).strip()
             if ref_url.startswith(("http://", "https://")):
                 st.link_button("Open Reference URL", ref_url, icon=":material/open_in_new:")
+
+            if t.get("delivery_log"):
+                st.markdown("**Request & Notification Delivery Log**")
+                render_delivery_report_block(t["delivery_log"][-6:][::-1])
         with ov2:
             with st.container(border=True):
                 st.markdown("**Metadata**")
@@ -710,10 +906,124 @@ def open_ticket_dialog(ticket_id):
 
 @st.dialog("Quick Create Issue", width="large")
 def open_quick_create_dialog():
-    """Fast issue creation dialog accessible from anywhere in the workspace."""
+    """2-Step Quick Issue Creation Dialog with Pre-Submit Confirmation & Ticket ID Receipt."""
     tickets = load_data(TICKET_JSON)
     users = load_data(USERS_JSON)
     user_names = [u["name"] for u in users if u.get("status", "Active") == "Active"]
+
+    pending_qc = st.session_state.get("pending_quick_create")
+    if isinstance(pending_qc, dict):
+        st.markdown("#### Review & Confirm New Issue")
+        st.caption("Please verify the details below before creating this issue and sending notifications.")
+        with st.container(border=True):
+            st.markdown(f"**Headline:** {pending_qc['summary']}")
+            r1, r2, r3 = st.columns(3)
+            with r1:
+                st.markdown(f"**Type:** `{pending_qc['issue_type']}`")
+                st.markdown(f"**Priority:** `{pending_qc['priority']}`")
+            with r2:
+                st.markdown(f"**Assignee:** {pending_qc['assigned_to']}")
+                st.markdown(f"**Story Points:** `{pending_qc['story_points']} pts`")
+            with r3:
+                st.markdown(f"**Team:** {pending_qc['team']}")
+                st.markdown(f"**Sprint:** {pending_qc['sprint']}")
+            if pending_qc.get("requirements"):
+                st.markdown("**Requirements:**")
+                st.info(pending_qc["requirements"])
+            notify_ass_lbl = f"Assignee ({pending_qc['assigned_to']})" if pending_qc.get("notify_assignee") and pending_qc["assigned_to"] != "Unassigned" else "None (saved locally & synced)"
+            st.caption(f"Notifications to dispatch: {notify_ass_lbl}")
+
+        b1, b2 = st.columns([1, 1.6])
+        with b1:
+            if st.button("Back to Edit", icon=":material/arrow_back:", use_container_width=True, key="qc_back_edit"):
+                st.session_state.pending_quick_create = None
+                st.session_state.show_quick_create = True
+                st.rerun()
+        with b2:
+            if st.button("Confirm & Create Issue", type="primary", icon=":material/check_circle:", use_container_width=True, key="qc_confirm_create"):
+                q_id = generate_short_id("EI", [x.get("id") for x in tickets])
+                now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+                u_auth = st.session_state.get("user_auth") or {}
+                actor = get_actor_name()
+                init_status = "To Do" if pending_qc["sprint"] != "Backlog" else "Backlog"
+
+                delivery_report = []
+                if pending_qc.get("notify_assignee") and pending_qc["assigned_to"] != "Unassigned":
+                    ass_u = get_user_by_name(pending_qc["assigned_to"], users)
+                    if ass_u and ass_u.get("email"):
+                        ok, msg = send_mail(
+                            ass_u["email"],
+                            f"New Assignment: [{q_id}] {pending_qc['summary']}",
+                            f"Hi {pending_qc['assigned_to']},\n\nNew {pending_qc['issue_type']} [{q_id}] \"{pending_qc['summary']}\" assigned to you by {actor}.\n\nRequirements:\n{pending_qc['requirements']}\n\nOpen Ei Workspace to start work.",
+                            from_email=SENDER_EMAIL,
+                            from_pwd=SENDER_PWD,
+                        )
+                        delivery_report.append(
+                            {
+                                "event": "Quick Create Assignment",
+                                "recipient": f"Assignee ({pending_qc['assigned_to']})",
+                                "email": ass_u["email"],
+                                "status": "sent" if ok else "failed",
+                                "detail": msg,
+                                "timestamp": now_str,
+                            }
+                        )
+
+                new_ticket = {
+                    "id": q_id,
+                    "summary": pending_qc["summary"],
+                    "issue_type": pending_qc["issue_type"],
+                    "name": u_auth.get("name", actor),
+                    "email": u_auth.get("email", SENDER_EMAIL),
+                    "type": pending_qc["support_type"],
+                    "priority": AJWINE_PRIORITIES[pending_qc["priority"]]["level"],
+                    "priority_str": pending_qc["priority"],
+                    "url": "",
+                    "requirements": pending_qc["requirements"] or pending_qc["summary"],
+                    "description": pending_qc["description"],
+                    "assigned_to": pending_qc["assigned_to"],
+                    "story_points": pending_qc["story_points"],
+                    "estimated_hours": float(pending_qc["story_points"] * 2),
+                    "logged_hours": 0.0,
+                    "work_logs": [],
+                    "blocked_by": "",
+                    "sprint": pending_qc["sprint"],
+                    "epic": pending_qc["epic"],
+                    "team": pending_qc["team"],
+                    "component": pending_qc["component"],
+                    "labels": pending_qc["labels"],
+                    "due_date": "",
+                    "status": init_status,
+                    "resolution": "",
+                    "subtasks": pending_qc["subtasks"],
+                    "comments": [],
+                    "delivery_log": delivery_report,
+                    "assigned_history": [
+                        {
+                            "from_status": "Created",
+                            "to_status": init_status,
+                            "assigned_to": pending_qc["assigned_to"],
+                            "by": actor,
+                            "timestamp": now_str,
+                            "note": "Created via Quick Add",
+                        }
+                    ],
+                    "timestamp": now_str,
+                }
+                tickets.append(new_ticket)
+                save_data(tickets, TICKET_JSON)
+                st.session_state.pending_quick_create = None
+                st.session_state.show_quick_create = False
+                set_action_receipt(
+                    title="Issue Created & Confirmed",
+                    ticket_id=q_id,
+                    subtitle=f"{new_ticket['summary']} · Routed to {new_ticket['assigned_to']} ({new_ticket['team']})",
+                    delivery_report=delivery_report,
+                    show_copy_id=True,
+                )
+                st.toast(f"Created issue {q_id}")
+                st.rerun()
+        return
 
     tpl_labels = ["Blank Issue"] + [f"{tp['label']} ({tp['tag']})" for tp in REQUEST_TEMPLATES]
     picked_tpl_label = st.selectbox("Start from a Template (Optional)", tpl_labels, index=0, key="qc_tpl_pick")
@@ -722,7 +1032,7 @@ def open_quick_create_dialog():
         idx = tpl_labels.index(picked_tpl_label) - 1
         tpl = REQUEST_TEMPLATES[idx]
 
-    with st.form("quick_create_modal_form", clear_on_submit=True):
+    with st.form("quick_create_modal_form", clear_on_submit=False):
         q_sum = st.text_input("Summary*", value=tpl["summary"] if tpl else "", placeholder="Concise headline of what needs to be done")
         c1, c2, c3 = st.columns(3)
         with c1:
@@ -740,63 +1050,30 @@ def open_quick_create_dialog():
             q_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=0)
 
         q_req = st.text_area("Requirements / Acceptance Criteria", value=tpl["requirements"] if tpl else "", height=90)
+        q_notify = st.checkbox("Send Email Notification to Assignee", value=True)
 
-        if st.form_submit_button("Create Issue", type="primary", icon=":material/add_task:", use_container_width=True):
+        if st.form_submit_button("Review & Confirm Issue", type="primary", icon=":material/fact_check:", use_container_width=True):
             if not q_sum.strip():
                 st.error("Please enter an issue summary.")
             else:
-                q_id = generate_short_id("EI", [x.get("id") for x in tickets])
-                now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-                u_auth = st.session_state.get("user_auth") or {}
-                actor = get_actor_name()
-                init_status = "To Do" if q_sprint != "Backlog" else "Backlog"
-                subtasks = [{"title": s, "done": False} for s in tpl.get("subtasks", [])] if tpl else []
-
-                new_ticket = {
-                    "id": q_id,
+                st.session_state.pending_quick_create = {
                     "summary": q_sum.strip(),
                     "issue_type": q_type,
-                    "name": u_auth.get("name", actor),
-                    "email": u_auth.get("email", SENDER_EMAIL),
-                    "type": tpl["support_type"] if tpl else SUPPORT_TYPES[0],
-                    "priority": AJWINE_PRIORITIES[q_pri]["level"],
-                    "priority_str": q_pri,
-                    "url": "",
-                    "requirements": q_req.strip() or q_sum.strip(),
-                    "description": tpl["description"] if tpl else "Created via Quick Create modal.",
+                    "priority": q_pri,
                     "assigned_to": q_ass,
                     "story_points": q_pts,
-                    "estimated_hours": float(q_pts * 2),
-                    "logged_hours": 0.0,
-                    "work_logs": [],
-                    "blocked_by": "",
-                    "sprint": q_sprint,
-                    "epic": tpl["epic"] if tpl else DEFAULT_EPICS[0],
                     "team": q_team,
+                    "sprint": q_sprint,
+                    "requirements": q_req.strip(),
+                    "support_type": tpl["support_type"] if tpl else SUPPORT_TYPES[0],
+                    "description": tpl["description"] if tpl else "Created via Quick Create modal.",
+                    "epic": tpl["epic"] if tpl else DEFAULT_EPICS[0],
                     "component": tpl["component"] if tpl else "General",
                     "labels": [tpl["id"].replace("tpl_", "")] if tpl else [],
-                    "due_date": "",
-                    "status": init_status,
-                    "resolution": "",
-                    "subtasks": subtasks,
-                    "comments": [],
-                    "assigned_history": [
-                        {
-                            "from_status": "Created",
-                            "to_status": init_status,
-                            "assigned_to": q_ass,
-                            "by": actor,
-                            "timestamp": now_str,
-                            "note": "Created via Quick Add",
-                        }
-                    ],
-                    "timestamp": now_str,
+                    "subtasks": [{"title": s, "done": False} for s in tpl.get("subtasks", [])] if tpl else [],
+                    "notify_assignee": q_notify,
                 }
-                tickets.append(new_ticket)
-                save_data(tickets, TICKET_JSON)
-                st.session_state.show_quick_create = False
-                st.session_state.open_ticket_id = q_id
-                st.toast(f"Created issue {q_id}")
+                st.session_state.show_quick_create = True
                 st.rerun()
 
 

@@ -9,10 +9,12 @@ import pandas as pd
 import streamlit as st
 
 from components import (
+    render_action_receipt,
     render_kpi_row,
     render_page_header,
     render_ticket_card,
     render_unified_login,
+    set_action_receipt,
 )
 from config import (
     AJWINE_PRIORITIES,
@@ -64,6 +66,7 @@ def render_team_capacity_page(tickets, users):
         variant="violet",
     )
     render_section_help("Team Capacity")
+    render_action_receipt(key_prefix="capacity")
 
     departments_list, _, teams_list = load_org_structure()
 
@@ -208,37 +211,79 @@ def render_team_capacity_page(tickets, users):
             if not movable or not available_members:
                 st.success("Team workload is balanced - no automated reassignments needed right now.")
             else:
-                st.warning(f"Identified **{len(movable)}** task(s) that can be balanced across **{len(available_members)}** available teammate(s).")
-                if st.button("Execute Smart Workload Rebalance", type="primary", icon=":material/balance:", key="ld_rebal_btn"):
-                    load_map = {r["Member"]: r["Active Points"] for r in cap_rows}
-                    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-                    moved_log = []
-                    for src_name, tk in movable:
-                        target_member = min(load_map.keys(), key=lambda m: load_map[m])
-                        if target_member == src_name:
-                            continue
-                        tk["assigned_to"] = target_member
-                        if tk.get("status") == "Backlog":
-                            tk["status"] = "To Do"
-                        tk.setdefault("assigned_history", []).append(
-                            {
-                                "from_status": tk.get("status"),
-                                "to_status": tk.get("status"),
-                                "assigned_to": target_member,
-                                "by": user_name,
-                                "timestamp": now_str,
-                                "note": f"Smart Rebalance from {src_name} to {target_member}",
-                            }
-                        )
-                        load_map[target_member] += int(tk.get("story_points", 2))
-                        if src_name in load_map:
-                            load_map[src_name] = max(0, load_map[src_name] - int(tk.get("story_points", 2)))
-                        moved_log.append(f"[{tk['id']}] {src_name} -> {target_member}")
+                # Build transparent preview before applying rebalance
+                sim_load = {r["Member"]: r["Active Points"] for r in cap_rows}
+                preview_moves = []
+                for src_name, tk in movable:
+                    target_member = min(sim_load.keys(), key=lambda m: sim_load[m])
+                    if target_member == src_name:
+                        continue
+                    preview_moves.append((tk, src_name, target_member))
+                    sim_load[target_member] += int(tk.get("story_points", 2))
+                    if src_name in sim_load:
+                        sim_load[src_name] = max(0, sim_load[src_name] - int(tk.get("story_points", 2)))
 
-                    if moved_log:
-                        save_data(tickets, TICKET_JSON)
-                        st.success("Rebalanced: " + ", ".join(moved_log))
-                        st.rerun()
+                if not preview_moves:
+                    st.success("Team workload is balanced - no automated reassignments needed right now.")
+                else:
+                    st.warning(f"Proposed rebalance: **{len(preview_moves)}** ticket(s) across **{len(available_members)}** available teammate(s).")
+                    st.dataframe(
+                        pd.DataFrame(
+                            [
+                                {
+                                    "Ticket ID": tk["id"],
+                                    "Summary": tk.get("summary", "")[:55],
+                                    "Points": tk.get("story_points", 2),
+                                    "Current Owner": src,
+                                    "Proposed Owner": dst,
+                                }
+                                for tk, src, dst in preview_moves
+                            ]
+                        ),
+                        width="stretch",
+                        hide_index=True,
+                    )
+                    confirm_rebal = st.checkbox(
+                        f"I confirm applying these {len(preview_moves)} workload reassignment(s)",
+                        key="ld_rebal_confirm_chk",
+                    )
+                    if st.button(
+                        "Confirm & Execute Smart Rebalance",
+                        type="primary",
+                        icon=":material/balance:",
+                        disabled=not confirm_rebal,
+                        key="ld_rebal_btn",
+                    ):
+                        now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+                        moved_log = []
+                        first_tid = ""
+                        for tk, src_name, target_member in preview_moves:
+                            if not first_tid:
+                                first_tid = tk["id"]
+                            tk["assigned_to"] = target_member
+                            if tk.get("status") == "Backlog":
+                                tk["status"] = "To Do"
+                            tk.setdefault("assigned_history", []).append(
+                                {
+                                    "from_status": tk.get("status"),
+                                    "to_status": tk.get("status"),
+                                    "assigned_to": target_member,
+                                    "by": user_name,
+                                    "timestamp": now_str,
+                                    "note": f"Smart Rebalance from {src_name} to {target_member}",
+                                }
+                            )
+                            moved_log.append(f"[{tk['id']}] {src_name} -> {target_member}")
+
+                        if moved_log:
+                            save_data(tickets, TICKET_JSON)
+                            set_action_receipt(
+                                title=f"Workload Rebalanced ({len(moved_log)} Ticket(s) Moved)",
+                                ticket_id=first_tid,
+                                subtitle=" · ".join(moved_log),
+                            )
+                            st.toast(f"Rebalanced {len(moved_log)} ticket(s)")
+                            st.rerun()
 
     # Escalations & Blockers List
     st.write("")
@@ -296,6 +341,7 @@ def render_user_portal(tickets, users, user_names):
         variant="ajwine",
     )
     render_section_help("My Workspace")
+    render_action_receipt(key_prefix="portal")
 
     my_assigned = [t for t in tickets if t.get("assigned_to") == user_name]
     my_active = [t for t in my_assigned if t.get("status") != "Done"]
@@ -434,7 +480,12 @@ def render_user_portal(tickets, users, user_names):
                             rn_adm = st.checkbox("Email Admin", value=False, key="re_nadm")
                         rn_cc = st.text_input("Additional CC", placeholder="manager@ei.study", key="re_cc")
 
-                        if st.button("Confirm Handover", type="primary", icon=":material/swap_horiz:", use_container_width=True, key="re_submit"):
+                        confirm_ho = st.checkbox(
+                            f"I confirm handing over [{re_id}] to {target_u} and dispatching selected emails",
+                            key="re_confirm_chk",
+                        )
+
+                        if st.button("Confirm & Send Handover", type="primary", icon=":material/swap_horiz:", disabled=not confirm_ho, use_container_width=True, key="re_submit"):
                             if not reason.strip():
                                 st.error("Please enter handover notes so your colleague has context.")
                             else:
@@ -450,11 +501,11 @@ def render_user_portal(tickets, users, user_names):
                                         "note": f"Handover to {target_u}: {reason.strip()}",
                                     }
                                 )
-                                save_data(tickets, TICKET_JSON)
 
+                                delivery_report = []
                                 target_obj = get_user_by_name(target_u, users)
                                 if rn_new and target_obj and target_obj.get("email"):
-                                    send_mail(
+                                    ok, msg = send_mail(
                                         target_obj["email"],
                                         f"Task Reassigned: [{re_id}] {sel_tk.get('summary')}",
                                         f"Hi {target_u},\n\n{user_name} handed over [{re_id}] \"{sel_tk.get('summary')}\" to you.\n\nHandover Notes:\n{reason.strip()}\n\nOpen Ei Workspace to continue.",
@@ -462,8 +513,11 @@ def render_user_portal(tickets, users, user_names):
                                         from_email=user_email,
                                         from_pwd=user_email_pwd,
                                     )
+                                    delivery_report.append(
+                                        {"event": "Handover", "recipient": f"New Assignee ({target_u})", "email": target_obj["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                    )
                                 if rn_req and sel_tk.get("email"):
-                                    send_mail(
+                                    ok, msg = send_mail(
                                         sel_tk["email"],
                                         f"Assignment Update: [{re_id}]",
                                         f"Hi {sel_tk.get('name')},\n\nYour request [{re_id}] has been reassigned to {target_u} by {user_name}.\nNotes: {reason.strip()}",
@@ -471,8 +525,11 @@ def render_user_portal(tickets, users, user_names):
                                         from_email=user_email,
                                         from_pwd=user_email_pwd,
                                     )
+                                    delivery_report.append(
+                                        {"event": "Handover", "recipient": f"Reporter ({sel_tk.get('name')})", "email": sel_tk["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                    )
                                 if rn_adm:
-                                    send_mail(
+                                    ok, msg = send_mail(
                                         SENDER_EMAIL,
                                         f"Task Reassigned: [{re_id}] -> {target_u}",
                                         f"Ticket [{re_id}] reassigned from {user_name} to {target_u}.\nReason: {reason.strip()}",
@@ -480,6 +537,18 @@ def render_user_portal(tickets, users, user_names):
                                         from_email=user_email,
                                         from_pwd=user_email_pwd,
                                     )
+                                    delivery_report.append(
+                                        {"event": "Handover", "recipient": "Workspace Admin", "email": SENDER_EMAIL, "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                    )
+
+                                sel_tk.setdefault("delivery_log", []).extend(delivery_report)
+                                save_data(tickets, TICKET_JSON)
+                                set_action_receipt(
+                                    title=f"Handover Confirmed ({user_name} -> {target_u})",
+                                    ticket_id=re_id,
+                                    subtitle=f"{sel_tk.get('summary', '')} · Note: {reason.strip()[:80]}",
+                                    delivery_report=delivery_report,
+                                )
                                 st.toast(f"Reassigned {re_id} to {target_u}")
                                 st.rerun()
 

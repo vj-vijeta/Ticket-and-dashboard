@@ -12,11 +12,13 @@ import pandas as pd
 import streamlit as st
 
 from components import (
+    render_action_receipt,
     render_kpi_row,
     render_page_header,
     render_story_point_help_box,
     render_ticket_card,
     render_workflow_diagram_svg,
+    set_action_receipt,
 )
 from config import (
     AJWINE_ISSUE_TYPES,
@@ -139,6 +141,7 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                 on_open_apps()
 
     render_section_help("Home")
+    render_action_receipt(key_prefix="home")
 
     st.write("")
 
@@ -289,6 +292,7 @@ def render_sprint_board(tickets, users, user_names):
 
     _, _, dyn_teams = load_org_structure()
     render_section_help("Sprint Board")
+    render_action_receipt(key_prefix="board")
 
     tb1, tb2, tb3, tb4, tb5 = st.columns([2.4, 1.15, 1.25, 0.95, 1.1])
     with tb1:
@@ -535,6 +539,7 @@ def render_planning_and_roadmap(tickets, user_names):
         variant="violet",
     )
     render_section_help("Planning & Roadmap")
+    render_action_receipt(key_prefix="plan")
 
     tab_bl, tab_rm = st.tabs([":material/inbox: Backlog & Sprint Planner", ":material/rocket_launch: Epics & Milestones"])
 
@@ -651,6 +656,11 @@ def _render_backlog_subview(tickets, user_names):
                     }
                 )
                 save_data(tickets, TICKET_JSON)
+                set_action_receipt(
+                    title="Sprint Plan Saved",
+                    ticket_id=b_id,
+                    subtitle=f"{target_t.get('summary', '')} · {new_sp} · {new_pts} pts · Owner: {new_ass} · Status: {new_st}",
+                )
                 st.toast(f"Saved sprint plan for {b_id}")
                 st.rerun()
         with b2:

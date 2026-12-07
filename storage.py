@@ -206,6 +206,8 @@ def normalize_ticket(t):
         t["subtasks"] = []
     if not isinstance(t.get("assigned_history"), list):
         t["assigned_history"] = []
+    if not isinstance(t.get("delivery_log"), list):
+        t["delivery_log"] = []
     if not t.get("assigned_to"):
         t["assigned_to"] = "Unassigned"
     if not t.get("due_date"):
