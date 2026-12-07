@@ -42,5 +42,16 @@
         "portal_password": "Darshit123",
         "email_password": "ivxPMefZGfMu",
         "status": "Active"
+    },
+    {
+        "id": "USR-2642",
+        "name": "APURVA",
+        "email": "APURVA.KHAJURIA@EI.STUDY",
+        "department": "Digital sales",
+        "team": "revenue and sales",
+        "role": "Member",
+        "portal_password": "APURV@ZOHO6595",
+        "email_password": "uyVVC6bZ1Lb3",
+        "status": "Active"
     }
 ]
