@@ -3,12 +3,47 @@ Ei Workspace — Two-Product Executive Architecture (100% Flat Vector Icons, Zer
   1. Ei Ajwine Workspace (/)           — Home, Sprint Board, Planning, Tracking, Insights, Team Capacity, My Workspace & Admin
   2. Ei Apps & Guides    (/app&guide)  — Explore Apps, Operating Guides, Tool Finder, Pinned Favorites & Playbook
 """
+import importlib
 import os
+import sys
 from datetime import datetime
 
 import streamlit as st
 
-from config import (
+_LOCAL_MODULE_ORDER = (
+    "config",
+    "icons",
+    "styles",
+    "storage",
+    "components",
+    "views_board",
+    "views_directory",
+    "views_intake",
+    "views_portal",
+    "views_admin",
+)
+
+
+def _sync_local_modules():
+    """Reloads stale cached local modules in dependency order during Streamlit hot-reloads."""
+    cascade = False
+    for name in _LOCAL_MODULE_ORDER:
+        mod = sys.modules.get(name)
+        if mod is None:
+            continue
+        mod_file = getattr(mod, "__file__", None)
+        if not mod_file or not os.path.exists(mod_file):
+            continue
+        mtime = os.path.getmtime(mod_file)
+        if cascade or getattr(mod, "_ei_mtime", None) != mtime:
+            mod = importlib.reload(mod)
+            mod._ei_mtime = mtime
+            cascade = True
+
+
+_sync_local_modules()
+
+from config import (  # noqa: E402
     DIRECTORY_JSON,
     FAVICON_PATH,
     LOGO_HORIZ_PATH,
@@ -46,6 +81,14 @@ from views_board import (  # noqa: E402
 from views_directory import DIR_VIEWS, render_apps_and_guides  # noqa: E402
 from views_intake import render_create_request_or_issue, render_track_request  # noqa: E402
 from views_portal import render_team_capacity_page, render_user_portal  # noqa: E402
+
+# Stamp mtimes on freshly imported local modules so normal reruns skip reloads
+for _mname in _LOCAL_MODULE_ORDER:
+    _mod = sys.modules.get(_mname)
+    if _mod is not None and getattr(_mod, "_ei_mtime", None) is None:
+        _mf = getattr(_mod, "__file__", None)
+        if _mf and os.path.exists(_mf):
+            _mod._ei_mtime = os.path.getmtime(_mf)
 
 # Inject executive One Ei CSS system
 inject_global_styles()
