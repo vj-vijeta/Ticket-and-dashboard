@@ -1197,5 +1197,80 @@
                 "timestamp": "2026-12-07 11:46"
             }
         ]
+    },
+    {
+        "summary": "Demo",
+        "issue_type": "Task",
+        "name": "Ankit Sharma",
+        "email": "ankit.sharma@ei.study",
+        "type": "Consultation & System Architecture",
+        "priority": 1,
+        "priority_str": "Critical",
+        "url": "",
+        "requirements": "Confidential",
+        "description": "1 day",
+        "assigned_to": "Vijeta",
+        "story_points": 5,
+        "estimated_hours": 10.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Core Engineering & Platform Team",
+        "component": "General",
+        "labels": [
+            "support-request",
+            "consultation"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [],
+        "comments": [
+            {
+                "author": "Ankit Sharma",
+                "timestamp": "2026-12-07 11:48",
+                "text": "Submitted support request (Consultation & System Architecture)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Ankit Sharma",
+                "timestamp": "2026-12-07 11:48",
+                "note": "Submitted via Quick Request form"
+            }
+        ],
+        "id": "EI-3054",
+        "timestamp": "2026-12-07 11:48",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Ankit Sharma)",
+                "email": "ankit.sharma@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Vijeta)",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            }
+        ]
     }
 ]
