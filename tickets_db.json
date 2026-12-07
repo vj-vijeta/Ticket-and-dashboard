@@ -1087,6 +1087,14 @@
                 "by": "Guest",
                 "timestamp": "2026-12-07 11:48",
                 "note": "Lol"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Progress",
+                "assigned_to": "Ankit Sharma",
+                "by": "Guest",
+                "timestamp": "2026-12-07 11:48",
+                "note": "Lol"
             }
         ],
         "id": "EI-2672",
@@ -1115,6 +1123,22 @@
                 "status": "sent",
                 "detail": "Email sent successfully from vijeta@ei.study.",
                 "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Status Update (To Do -> In Progress)",
+                "recipient": "Reporter (Darshit Vaidhya)",
+                "email": "darshit.vaidhya@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            },
+            {
+                "event": "Status Update (In Progress -> In Progress)",
+                "recipient": "Reporter (Darshit Vaidhya)",
+                "email": "darshit.vaidhya@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
             }
         ]
     },
