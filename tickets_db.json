@@ -267,5 +267,67 @@
             }
         ],
         "timestamp": "2026-12-07 11:00"
+    },
+    {
+        "id": "EI-1298",
+        "summary": "Add new filter & drilldown column to existing dashboard",
+        "issue_type": "Task",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "type": "Existing Dashboard Modification",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Target Dashboard: [Specify Dashboard Name]\n- Requested Change: Add new filter / metric column / export field\n- Expected Behavior: Filtered totals update dynamically",
+        "description": "Enhance an existing production dashboard with additional analytical slicing requested by regional managers during weekly reviews.",
+        "assigned_to": "Vijeta",
+        "story_points": 3,
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Skill Book & Learning Analytics Team",
+        "component": "Skill Book Dashboard",
+        "labels": [
+            "support-request",
+            "existing"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Audit existing query & UI component",
+                "done": false
+            },
+            {
+                "title": "Implement requested filter / chart update",
+                "done": false
+            },
+            {
+                "title": "Verify numbers match source database",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "text": "Submitted support request (Existing Dashboard Modification)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "note": "Submitted via Template: Dashboard Update"
+            }
+        ],
+        "timestamp": "2026-12-07 11:00"
     }
 ]
