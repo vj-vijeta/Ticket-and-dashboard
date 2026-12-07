@@ -1,0 +1,49 @@
+[
+    {
+        "department": "Technology & Product Engineering",
+        "teams": [
+            "Core Engineering & Platform Team",
+            "Data Engineering & SQL Analytics Team",
+            "Frontend & UI/UX Design Team"
+        ]
+    },
+    {
+        "department": "Assessment, Research & Pedagogy",
+        "teams": [
+            "ASSET Talent Search (ATS) Team",
+            "Skill Book & Learning Analytics Team",
+            "Item Development & Psychometrics Team"
+        ]
+    },
+    {
+        "department": "Growth, Marketing & Digital Campaigns",
+        "teams": [
+            "Campaigns & Content Strategy Team",
+            "Digital Marketing & Broadcast Team",
+            "Creative Design & Media Team"
+        ]
+    },
+    {
+        "department": "School Operations & Client Success",
+        "teams": [
+            "School Relationship Management Team",
+            "Test Administration & Logistics Team",
+            "Customer Support & Resolution Team"
+        ]
+    },
+    {
+        "department": "Commercial, Partnerships & Sales",
+        "teams": [
+            "Institutional Partnerships Team",
+            "Enterprise Sales & Revenue Team",
+            "Account Strategy & Expansion Team"
+        ]
+    },
+    {
+        "department": "Executive Leadership & Administration",
+        "teams": [
+            "Operations Leadership Team",
+            "Finance & Resource Governance Team"
+        ]
+    }
+]

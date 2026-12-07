@@ -32,6 +32,7 @@ EI_BORDER = "#e2e8f0"
 TICKET_JSON = "tickets_db.json"
 DIRECTORY_JSON = "directory_db.json"
 USERS_JSON = "users_db.json"
+TEAMS_JSON = "teams_db.json"
 
 COLLECTION_MAP = {
     TICKET_JSON: "tickets",
@@ -40,6 +41,8 @@ COLLECTION_MAP = {
     "directory": "directory",
     USERS_JSON: "users",
     "users": "users",
+    TEAMS_JSON: "teams",
+    "teams": "teams",
 }
 
 # --- DEPARTMENTS & TEAMS ---

@@ -12,6 +12,7 @@ import streamlit as st
 from components import render_page_header, render_story_point_help_box
 from icons import icon_tile, svg_icon
 from storage import search_directory_engine
+from views_guide import render_section_help
 
 DIR_VIEWS = ["Explore Apps", "Operating Guides", "Tool Finder", "Pinned Favorites", "Playbook & Export"]
 
@@ -299,7 +300,7 @@ def _open_tool_quick_view(tool, on_report_issue=None):
         <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
             {tile}
             <div>
-                <div style="font-family:'Lexend',sans-serif; font-size:1.25rem; font-weight:800; color:#0f172a;">{_esc(title)}</div>
+                <div style="font-family:'Lexend',sans-serif; font-size:1.25rem; font-weight:800; color:var(--ei-ink);">{_esc(title)}</div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:4px;">
                     <span class="ei-pill" style="background:{theme['bg']}; color:{theme['fg']}; border:1px solid {theme['border']};">
                         {cat_ic}<span>{_esc(cat)}</span>
@@ -330,10 +331,10 @@ def _open_tool_quick_view(tool, on_report_issue=None):
             st.markdown(
                 f"""
                 <div class="ei-step-card">
-                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:4px;">
+                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.88rem; color:var(--ei-ink); margin-bottom:4px;">
                         <span class="ei-step-num">{i}</span>{_esc(sh)}
                     </div>
-                    <div style="font-size:0.84rem; color:#475569; padding-left:36px; line-height:1.52;">{_esc(sb)}</div>
+                    <div style="font-size:0.84rem; color:var(--ei-ink-mid); padding-left:36px; line-height:1.52;">{_esc(sb)}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -406,6 +407,7 @@ def _render_explore_apps(directory, on_report_issue):
             (sch_cnt, "School Portals"),
         ],
     )
+    render_section_help("Explore Apps")
 
     if not directory:
         st.info("No platforms published in the directory yet.")
@@ -419,8 +421,8 @@ def _render_explore_apps(directory, on_report_issue):
         star_ic = svg_icon("star", size=16, color="#d97706", filled=True)
         st.markdown(
             f'<div class="ei-dock-bar">{star_ic}'
-            f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:0.86rem; color:#92400e;">Pinned Quick-Launch</span>'
-            f'<span style="font-size:0.79rem; color:#64748b;">Your bookmarked daily platforms</span></div>',
+            f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:0.86rem; color:var(--ei-dock-fg);">Pinned Quick-Launch</span>'
+            f'<span style="font-size:0.79rem; color:var(--ei-ink-light);">Your bookmarked daily platforms</span></div>',
             unsafe_allow_html=True,
         )
         p_cols = st.columns(min(4, len(pinned_items)))
@@ -543,7 +545,7 @@ def _render_explore_apps(directory, on_report_issue):
                         <div style="display:flex; align-items:flex-start; gap:11px; margin-bottom:6px;">
                             {tile}
                             <div style="min-width:0; flex:1;">
-                                <div style="font-family:'Lexend',sans-serif; font-size:0.95rem; font-weight:700; color:#0f172a; line-height:1.28;">
+                                <div style="font-family:'Lexend',sans-serif; font-size:0.95rem; font-weight:700; color:var(--ei-ink); line-height:1.28;">
                                     {_esc(title)}
                                 </div>
                                 <div style="margin-top:5px;">
@@ -575,7 +577,7 @@ def _render_explore_apps(directory, on_report_issue):
                             <span>{_esc(host)}</span>
                         </span>
                     </div>
-                    <p style="color:#475569; font-size:0.83rem; line-height:1.52; min-height:62px; margin:0 0 12px 0;">{_esc(short_desc)}</p>
+                    <p style="color:var(--ei-ink-mid); font-size:0.83rem; line-height:1.52; min-height:62px; margin:0 0 12px 0;">{_esc(short_desc)}</p>
                     """,
                     unsafe_allow_html=True,
                 )
@@ -603,6 +605,7 @@ def _render_operating_manuals(directory, on_report_issue, on_open_ajwine):
         badge_icon="book_open",
         variant="apps",
     )
+    render_section_help("Operating Guides")
 
     if not directory:
         st.info("No operating guides available yet.")
@@ -683,7 +686,7 @@ def _render_operating_manuals(directory, on_report_issue, on_open_ajwine):
                     <div style="display:flex; align-items:center; gap:13px;">
                         {tile}
                         <div>
-                            <div style="font-family:'Lexend',sans-serif; font-size:1.28rem; font-weight:800; color:#0f172a;">{_esc(t_title)}</div>
+                            <div style="font-family:'Lexend',sans-serif; font-size:1.28rem; font-weight:800; color:var(--ei-ink);">{_esc(t_title)}</div>
                             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:4px;">
                                 <span class="ei-pill" style="background:{theme['bg']}; color:{theme['fg']};">{_esc(t_cat)}</span>
                                 <span class="ei-pill" style="background:{'#ecfdf5' if valid_url else '#fef3c7'}; color:{'#047857' if valid_url else '#b45309'};">
@@ -729,10 +732,10 @@ def _render_operating_manuals(directory, on_report_issue, on_open_ajwine):
                     st.markdown(
                         f"""
                         <div class="ei-step-card">
-                            <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.92rem; color:#0f172a; margin-bottom:5px;">
+                            <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.92rem; color:var(--ei-ink); margin-bottom:5px;">
                                 <span class="ei-step-num">{i}</span>{_esc(sh)}
                             </div>
-                            <div style="font-size:0.87rem; color:#334155; padding-left:36px; line-height:1.58;">
+                            <div style="font-size:0.87rem; color:var(--ei-ink-mid); padding-left:36px; line-height:1.58;">
                                 {body_html}
                             </div>
                         </div>
@@ -808,6 +811,7 @@ def _render_tool_finder(directory):
         badge_icon="compass",
         variant="warm",
     )
+    render_section_help("Tool Finder")
 
     qf_search = st.text_input(
         "Describe your task",
@@ -855,7 +859,7 @@ def _render_tool_finder(directory):
                     <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:10px;">
                         {tile}
                         <div style="flex:1;">
-                            <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.93rem; color:#0f172a; line-height:1.36;">
+                            <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.93rem; color:var(--ei-ink); line-height:1.36;">
                                 {_esc(row['scenario'])}
                             </div>
                             <div style="margin-top:7px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
@@ -939,7 +943,7 @@ def _render_pinned_favorites(directory, on_report_issue):
                         <div style="display:flex; align-items:flex-start; gap:11px; margin-bottom:6px;">
                             {tile}
                             <div style="min-width:0; flex:1;">
-                                <div style="font-family:'Lexend',sans-serif; font-size:0.95rem; font-weight:700; color:#0f172a; line-height:1.28;">
+                                <div style="font-family:'Lexend',sans-serif; font-size:0.95rem; font-weight:700; color:var(--ei-ink); line-height:1.28;">
                                     {_esc(title)}
                                 </div>
                                 <div style="margin-top:4px;">
@@ -956,7 +960,7 @@ def _render_pinned_favorites(directory, on_report_issue):
                         st.rerun()
 
                 st.markdown(
-                    f'<p style="color:#475569; font-size:0.83rem; line-height:1.5; min-height:58px; margin:4px 0 12px 0;">{_esc(short_desc)}</p>',
+                    f'<p style="color:var(--ei-ink-mid); font-size:0.83rem; line-height:1.5; min-height:58px; margin:4px 0 12px 0;">{_esc(short_desc)}</p>',
                     unsafe_allow_html=True,
                 )
                 b1, b2 = st.columns([1.2, 1.0])

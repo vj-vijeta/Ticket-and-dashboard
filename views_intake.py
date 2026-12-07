@@ -32,9 +32,11 @@ from storage import (
     generate_short_id,
     get_actor_name,
     get_user_by_name,
+    load_org_structure,
     save_data,
     send_mail,
 )
+from views_guide import render_section_help
 
 
 def _esc(v):
@@ -66,6 +68,8 @@ def render_create_request_or_issue(tickets, users, user_names):
         badge_icon="plus",
         variant="warm",
     )
+    render_section_help("Create Request")
+    _, _, dyn_teams = load_org_structure()
 
     last_created = st.session_state.get("last_created_ticket")
     if isinstance(last_created, dict):
@@ -380,8 +384,8 @@ def render_create_request_or_issue(tickets, users, user_names):
                 with x2:
                     a_ass = st.selectbox("Assignee", assign_options, index=0)
                 with x3:
-                    def_tm = active_tpl["team"] if active_tpl and active_tpl.get("team") in TEAMS_LIST else TEAMS_LIST[0]
-                    a_team = st.selectbox("Team*", TEAMS_LIST, index=TEAMS_LIST.index(def_tm))
+                    def_tm = active_tpl["team"] if active_tpl and active_tpl.get("team") in dyn_teams else dyn_teams[0]
+                    a_team = st.selectbox("Team*", dyn_teams, index=dyn_teams.index(def_tm))
                 with x4:
                     def_cp = active_tpl["component"] if active_tpl and active_tpl.get("component") in COMPONENTS_LIST else COMPONENTS_LIST[0]
                     a_comp = st.selectbox("Component", COMPONENTS_LIST, index=COMPONENTS_LIST.index(def_cp))
@@ -544,6 +548,7 @@ def render_track_request(tickets, users):
         badge_icon="search",
         variant="violet",
     )
+    render_section_help("Track Request")
 
     prefill = st.session_state.pop("track_query_prefill", None)
     if prefill is not None:

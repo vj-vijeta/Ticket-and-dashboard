@@ -24,10 +24,13 @@ from config import (
     COLLECTION_MAP,
     DEFAULT_EPICS,
     DEFAULT_USERS,
+    DEPARTMENT_TEAMS_MAP,
+    DEPARTMENTS_LIST,
     DIRECTORY_JSON,
     LEGACY_TEAM_ALIAS_MAP,
     PRIORITY_INT_TO_STR,
     REQUIRED_CASES_SEED,
+    TEAMS_JSON,
     TEAMS_LIST,
     TICKET_JSON,
     USERS_JSON,
@@ -163,11 +166,11 @@ def normalize_ticket(t):
     if not t.get("epic"):
         t["epic"] = DEFAULT_EPICS[0]
 
-    # Harmonize team name against canonical TEAMS_LIST
-    raw_team = t.get("team", "")
+    # Harmonize legacy aliases while preserving any custom admin-created teams
+    raw_team = str(t.get("team", "") or "").strip()
     if raw_team in LEGACY_TEAM_ALIAS_MAP:
         t["team"] = LEGACY_TEAM_ALIAS_MAP[raw_team]
-    elif not raw_team or raw_team not in TEAMS_LIST:
+    elif not raw_team:
         c = t.get("component", "")
         tp = t.get("type", "")
         if "ATS" in c or "Talent Search" in c:
@@ -178,6 +181,8 @@ def normalize_ticket(t):
             t["team"] = "Campaigns & Content Strategy Team"
         else:
             t["team"] = "Core Engineering & Platform Team"
+    else:
+        t["team"] = raw_team
 
     # Time tracking
     try:
@@ -385,6 +390,58 @@ def merge_required_cases(tickets):
     if added > 0:
         save_data(tickets, TICKET_JSON)
     return tickets, added
+
+
+# --- DYNAMIC DEPARTMENTS & TEAMS MANAGEMENT ---
+def _default_org_records():
+    return [
+        {"department": dept, "teams": list(DEPARTMENT_TEAMS_MAP.get(dept, []))}
+        for dept in DEPARTMENTS_LIST
+    ]
+
+
+def load_org_structure():
+    """
+    Returns (departments_list, dept_teams_map, flat_teams_list) backed by teams_db.json / MongoDB,
+    seamlessly seeded from config defaults if not yet customized.
+    """
+    records = load_data(TEAMS_JSON)
+    if not records or not isinstance(records, list):
+        records = _default_org_records()
+        save_data(records, TEAMS_JSON)
+
+    dept_list = []
+    dept_map = {}
+    flat_teams = []
+    for rec in records:
+        if not isinstance(rec, dict):
+            continue
+        dept = str(rec.get("department", "")).strip()
+        if not dept:
+            continue
+        teams = [str(tm).strip() for tm in rec.get("teams", []) if str(tm).strip()]
+        if dept not in dept_map:
+            dept_list.append(dept)
+            dept_map[dept] = []
+        for tm in teams:
+            if tm not in dept_map[dept]:
+                dept_map[dept].append(tm)
+            if tm not in flat_teams:
+                flat_teams.append(tm)
+
+    if not dept_list:
+        return list(DEPARTMENTS_LIST), copy.deepcopy(DEPARTMENT_TEAMS_MAP), list(TEAMS_LIST)
+    return dept_list, dept_map, flat_teams
+
+
+def save_org_structure(dept_list, dept_map):
+    """Persists updated Departments & Teams hierarchy to MongoDB + teams_db.json."""
+    records = [
+        {"department": dept, "teams": list(dept_map.get(dept, []))}
+        for dept in dept_list
+        if str(dept).strip()
+    ]
+    save_data(records, TEAMS_JSON)
 
 
 # --- USER LOOKUP HELPERS ---

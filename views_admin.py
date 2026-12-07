@@ -37,11 +37,14 @@ from storage import (
     SENDER_PWD,
     generate_short_id,
     get_user_by_name,
+    load_org_structure,
     merge_required_cases,
     save_data,
+    save_org_structure,
     search_tickets_engine,
     send_mail,
 )
+from views_guide import render_section_help
 
 
 def render_admin_portal(tickets, users, user_names, directory):
@@ -72,20 +75,24 @@ def render_admin_portal(tickets, users, user_names, directory):
                 st.rerun()
         return
 
+    departments_list, dept_teams_map, teams_list = load_org_structure()
+
     render_page_header(
         "Admin Console",
-        "Triage issues, monitor team & requester leaderboards, manage users, and maintain the Enterprise Directory.",
+        "Triage issues, monitor team & requester leaderboards, manage users, create teams & departments, and maintain the Enterprise Directory.",
         badge_text="Administrator",
         badge_icon="shield",
         variant="violet",
-        stats=[(len(tickets), "Tickets"), (len(users), "Users"), (len(directory), "Platforms")],
+        stats=[(len(tickets), "Tickets"), (len(users), "Users"), (len(teams_list), "Teams"), (len(directory), "Platforms")],
     )
+    render_section_help("Admin Console")
 
-    tab_triage, tab_leader, tab_users, tab_dir, tab_cases = st.tabs(
+    tab_triage, tab_leader, tab_users, tab_teams, tab_dir, tab_cases = st.tabs(
         [
             ":material/tune: Issue Triage",
             ":material/leaderboard: Leaderboard",
             ":material/group: Users",
+            ":material/corporate_fare: Teams & Departments",
             ":material/apps: Directory CMS",
             ":material/backup: Starter Cases & Backup",
         ]
@@ -188,7 +195,7 @@ def render_admin_portal(tickets, users, user_names, directory):
 
             r1, r2, r3, r4 = st.columns(4)
             with r1:
-                new_team = st.selectbox("Team", TEAMS_LIST, index=TEAMS_LIST.index(curr_t["team"]) if curr_t.get("team") in TEAMS_LIST else 0, key=f"adm_tm_{tid}")
+                new_team = st.selectbox("Team", teams_list, index=teams_list.index(curr_t["team"]) if curr_t.get("team") in teams_list else 0, key=f"adm_tm_{tid}")
             with r2:
                 new_comp = st.selectbox("Component", COMPONENTS_LIST, index=COMPONENTS_LIST.index(curr_t["component"]) if curr_t.get("component") in COMPONENTS_LIST else 0, key=f"adm_cp_{tid}")
             with r3:
@@ -361,7 +368,7 @@ def render_admin_portal(tickets, users, user_names, directory):
                 {"label": "Total Profiles", "value": len(users), "sub": "Registered users", "color": "#4f46e5", "svg": "users"},
                 {"label": "Active Members", "value": active_u, "sub": f"{len(users) - active_u} inactive", "color": "#059669", "svg": "check_circle"},
                 {"label": "Administrators", "value": admin_u, "sub": "Full console access", "color": "#7c3aed", "svg": "shield"},
-                {"label": "Departments", "value": len(DEPARTMENTS_LIST), "sub": f"{len(TEAMS_LIST)} teams", "color": "#ea580c", "svg": "building"},
+                {"label": "Departments", "value": len(departments_list), "sub": f"{len(teams_list)} teams", "color": "#ea580c", "svg": "building"},
             ]
         )
         st.write("")
@@ -371,7 +378,7 @@ def render_admin_portal(tickets, users, user_names, directory):
         with tu_all:
             f1, f2 = st.columns(2)
             with f1:
-                fd = st.selectbox("Department", ["All Departments"] + DEPARTMENTS_LIST, key="adm_u_fd")
+                fd = st.selectbox("Department", ["All Departments"] + departments_list, key="adm_u_fd")
             with f2:
                 fr = st.selectbox("Role", ["All Roles"] + USER_ROLE_OPTIONS, key="adm_u_fr")
             fu = [
@@ -392,9 +399,9 @@ def render_admin_portal(tickets, users, user_names, directory):
             # Cascading Department -> Team placed outside form so team options update immediately!
             cd1, cd2 = st.columns(2)
             with cd1:
-                nu_dept = st.selectbox("Department*", DEPARTMENTS_LIST, key="adm_nu_dept")
+                nu_dept = st.selectbox("Department*", departments_list, key="adm_nu_dept")
             with cd2:
-                nu_team = st.selectbox("Team*", DEPARTMENT_TEAMS_MAP.get(nu_dept, TEAMS_LIST), key="adm_nu_team")
+                nu_team = st.selectbox("Team*", dept_teams_map.get(nu_dept, teams_list), key="adm_nu_team")
 
             with st.form("adm_add_user_form", clear_on_submit=True):
                 a1, a2 = st.columns(2)
@@ -449,10 +456,10 @@ def render_admin_portal(tickets, users, user_names, directory):
 
                 ed1, ed2 = st.columns(2)
                 with ed1:
-                    cur_d = tu.get("department", DEPARTMENTS_LIST[0])
-                    eu_dept = st.selectbox("Department", DEPARTMENTS_LIST, index=DEPARTMENTS_LIST.index(cur_d) if cur_d in DEPARTMENTS_LIST else 0, key=f"eu_d_{tu['id']}")
+                    cur_d = tu.get("department", departments_list[0])
+                    eu_dept = st.selectbox("Department", departments_list, index=departments_list.index(cur_d) if cur_d in departments_list else 0, key=f"eu_d_{tu['id']}")
                 with ed2:
-                    d_teams = DEPARTMENT_TEAMS_MAP.get(eu_dept, TEAMS_LIST)
+                    d_teams = dept_teams_map.get(eu_dept, teams_list) or teams_list
                     cur_tm = tu.get("team", d_teams[0])
                     eu_team = st.selectbox("Team", d_teams, index=d_teams.index(cur_tm) if cur_tm in d_teams else 0, key=f"eu_t_{tu['id']}")
 
@@ -512,7 +519,122 @@ def render_admin_portal(tickets, users, user_names, directory):
                         st.rerun()
 
     # ==========================================
-    # TAB 4: DIRECTORY CMS
+    # TAB 4: TEAMS & DEPARTMENTS MANAGER
+    # ==========================================
+    with tab_teams:
+        st.markdown("#### Teams & Departments Architecture")
+        st.caption("Create new teams or departments live - changes sync immediately to User Management, New Request intake, Sprint Board filters, and Team Capacity.")
+
+        org_rows = []
+        for dept in departments_list:
+            for tm in dept_teams_map.get(dept, []):
+                m_cnt = sum(1 for u in users if u.get("team") == tm and u.get("status", "Active") == "Active")
+                t_cnt = sum(1 for tk in tickets if tk.get("team") == tm and tk.get("status") != "Done")
+                org_rows.append(
+                    {
+                        "Department": dept,
+                        "Team": tm,
+                        "Active Members": m_cnt,
+                        "Open Tickets": t_cnt,
+                    }
+                )
+        if org_rows:
+            st.dataframe(pd.DataFrame(org_rows), width="stretch", hide_index=True)
+
+        st.write("")
+        tm_c1, tm_c2 = st.columns(2)
+        with tm_c1:
+            with st.container(border=True):
+                st.markdown("##### Add New Team to a Department")
+                with st.form("adm_add_team_form", clear_on_submit=True):
+                    parent_dept = st.selectbox("Parent Department*", departments_list)
+                    new_team_name = st.text_input("New Team Name*", placeholder="e.g., AI & Automation Engineering Team")
+                    if st.form_submit_button("Add Team", type="primary", icon=":material/group_add:", use_container_width=True):
+                        clean_tm = new_team_name.strip()
+                        if not clean_tm:
+                            st.error("Please enter a team name.")
+                        elif any(clean_tm.lower() == existing.lower() for existing in teams_list):
+                            st.error(f"Team `{clean_tm}` already exists.")
+                        else:
+                            dept_teams_map.setdefault(parent_dept, []).append(clean_tm)
+                            save_org_structure(departments_list, dept_teams_map)
+                            st.success(f"Created team **{clean_tm}** under **{parent_dept}**.")
+                            st.rerun()
+
+            st.write("")
+            with st.container(border=True):
+                st.markdown("##### Create New Department")
+                with st.form("adm_add_dept_form", clear_on_submit=True):
+                    new_dept_name = st.text_input("Department Name*", placeholder="e.g., AI Research & Innovation")
+                    starter_team = st.text_input("Initial Starter Team*", placeholder="e.g., Applied AI & ML Team")
+                    if st.form_submit_button("Create Department", type="primary", icon=":material/add_business:", use_container_width=True):
+                        cd = new_dept_name.strip()
+                        st_tm = starter_team.strip()
+                        if not (cd and st_tm):
+                            st.error("Provide both a Department Name and an initial Starter Team.")
+                        elif any(cd.lower() == d.lower() for d in departments_list):
+                            st.error(f"Department `{cd}` already exists.")
+                        else:
+                            departments_list.append(cd)
+                            dept_teams_map[cd] = [st_tm]
+                            save_org_structure(departments_list, dept_teams_map)
+                            st.success(f"Created department **{cd}** with team **{st_tm}**.")
+                            st.rerun()
+
+        with tm_c2:
+            with st.container(border=True):
+                st.markdown("##### Rename or Remove an Existing Team")
+                st.caption("Renaming automatically migrates all assigned users and tickets to the new team name.")
+                if not teams_list:
+                    st.info("No teams available.")
+                else:
+                    picked_tm = st.selectbox("Select Team", teams_list, key="adm_manage_tm_sel")
+                    owner_dept = next((d for d in departments_list if picked_tm in dept_teams_map.get(d, [])), departments_list[0])
+                    st.caption(f"Department: **{owner_dept}**")
+
+                    rename_val = st.text_input("Rename Team To", value=picked_tm, key="adm_rename_tm_in")
+                    rb1, rb2 = st.columns(2)
+                    with rb1:
+                        if st.button("Save Rename", type="primary", icon=":material/edit:", use_container_width=True, key="adm_rename_tm_btn"):
+                            rn = rename_val.strip()
+                            if not rn or rn == picked_tm:
+                                st.warning("Enter a different team name to rename.")
+                            elif any(rn.lower() == x.lower() for x in teams_list):
+                                st.error(f"Team `{rn}` already exists.")
+                            else:
+                                dept_teams_map[owner_dept] = [rn if x == picked_tm else x for x in dept_teams_map.get(owner_dept, [])]
+                                save_org_structure(departments_list, dept_teams_map)
+                                for u in users:
+                                    if u.get("team") == picked_tm:
+                                        u["team"] = rn
+                                save_data(users, USERS_JSON)
+                                for tk in tickets:
+                                    if tk.get("team") == picked_tm:
+                                        tk["team"] = rn
+                                save_data(tickets, TICKET_JSON)
+                                st.success(f"Renamed `{picked_tm}` to `{rn}` across all users and tickets.")
+                                st.rerun()
+                    with rb2:
+                        if st.button("Remove Team", icon=":material/delete:", use_container_width=True, key="adm_remove_tm_btn"):
+                            if len(dept_teams_map.get(owner_dept, [])) <= 1:
+                                st.error("A department must keep at least 1 team. Add another team first.")
+                            else:
+                                fallback_tm = next(x for x in dept_teams_map[owner_dept] if x != picked_tm)
+                                dept_teams_map[owner_dept] = [x for x in dept_teams_map[owner_dept] if x != picked_tm]
+                                save_org_structure(departments_list, dept_teams_map)
+                                for u in users:
+                                    if u.get("team") == picked_tm:
+                                        u["team"] = fallback_tm
+                                save_data(users, USERS_JSON)
+                                for tk in tickets:
+                                    if tk.get("team") == picked_tm:
+                                        tk["team"] = fallback_tm
+                                save_data(tickets, TICKET_JSON)
+                                st.success(f"Removed `{picked_tm}` and migrated members/tickets to `{fallback_tm}`.")
+                                st.rerun()
+
+    # ==========================================
+    # TAB 5: DIRECTORY CMS
     # ==========================================
     with tab_dir:
         st.markdown("#### Enterprise Apps & Dashboards Directory CMS")

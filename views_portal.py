@@ -28,10 +28,12 @@ from storage import (
     SENDER_EMAIL,
     SENDER_PWD,
     get_user_by_name,
+    load_org_structure,
     save_data,
     search_tickets_engine,
     send_mail,
 )
+from views_guide import render_section_help
 
 
 def _esc(v):
@@ -61,12 +63,15 @@ def render_team_capacity_page(tickets, users):
         badge_icon="users",
         variant="violet",
     )
+    render_section_help("Team Capacity")
+
+    departments_list, _, teams_list = load_org_structure()
 
     lc1, lc2 = st.columns(2)
     with lc1:
-        scope_dept = st.selectbox("Filter Department", ["All Departments"] + DEPARTMENTS_LIST, key="ld_dept")
+        scope_dept = st.selectbox("Filter Department", ["All Departments"] + departments_list, key="ld_dept")
     with lc2:
-        scope_team = st.selectbox("Filter Team", ["All Teams"] + TEAMS_LIST, key="ld_team")
+        scope_team = st.selectbox("Filter Team", ["All Teams"] + teams_list, key="ld_team")
 
     scoped_users = [u for u in users if u.get("status", "Active") == "Active"]
     if scope_dept != "All Departments":
@@ -150,16 +155,16 @@ def render_team_capacity_page(tickets, users):
                         f"""
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                             <div>
-                                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:#0f172a;">{_esc(row['Member'])}</div>
-                                <div style="font-size:0.76rem; color:#64748b;">{_esc(row['Role'])}</div>
+                                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:var(--ei-ink);">{_esc(row['Member'])}</div>
+                                <div style="font-size:0.76rem; color:var(--ei-ink-light);">{_esc(row['Role'])}</div>
                             </div>
                             <span class="ei-pill" style="background:{bg}; color:{fg};">{state}</span>
                         </div>
-                        <div style="margin:10px 0 6px 0; display:flex; justify-content:space-between; font-size:0.78rem; color:#475569;">
-                            <span><strong>{row['Active Issues']}</strong> active issues</span>
-                            <span><strong>{row['Active Points']} pts</strong> · {row['Logged Hrs']}h logged</span>
+                        <div style="margin:10px 0 6px 0; display:flex; justify-content:space-between; font-size:0.78rem; color:var(--ei-ink-mid);">
+                            <span><strong style="color:var(--ei-ink);">{row['Active Issues']}</strong> active issues</span>
+                            <span><strong style="color:var(--ei-ink);">{row['Active Points']} pts</strong> · {row['Logged Hrs']}h logged</span>
                         </div>
-                        <div style="width:100%; height:7px; background:#e2e8f0; border-radius:9999px; overflow:hidden;">
+                        <div style="width:100%; height:7px; background:var(--ei-subtle); border-radius:9999px; overflow:hidden;">
                             <div style="width:{load_pct}%; height:100%; background:{bar}; border-radius:9999px;"></div>
                         </div>
                         """,
@@ -290,6 +295,7 @@ def render_user_portal(tickets, users, user_names):
         badge_icon="user",
         variant="ajwine",
     )
+    render_section_help("My Workspace")
 
     my_assigned = [t for t in tickets if t.get("assigned_to") == user_name]
     my_active = [t for t in my_assigned if t.get("status") != "Done"]

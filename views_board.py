@@ -30,7 +30,8 @@ from config import (
     TICKET_JSON,
 )
 from icons import icon_tile, svg_icon
-from storage import get_actor_name, save_data, search_tickets_engine
+from storage import get_actor_name, load_org_structure, save_data, search_tickets_engine
+from views_guide import render_section_help
 
 
 def _esc(val):
@@ -78,15 +79,15 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
     # --- 3 Executive Launch Tiles with Flat Vector Icons ---
     ac1, ac2, ac3 = st.columns(3)
     with ac1:
-        t1 = icon_tile("plus", color="#ea580c", bg="#ffedd5", border="#fdba74", size=38, icon_size=19, radius=10)
+        t1 = icon_tile("plus", color="#ea580c", bg="rgba(234,88,12,0.14)", border="rgba(234,88,12,0.30)", size=38, icon_size=19, radius=10)
         st.markdown(
             f"""
-            <div class="ei-action-tile" style="background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%); border-color:#fed7aa; border-left:4px solid #ea580c;">
+            <div class="ei-action-tile" style="border-left:4px solid #ea580c;">
                 <div style="display:flex; align-items:center; gap:11px;">
                     {t1}
                     <div>
-                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:#9a3412;">Raise a Request</div>
-                        <div style="font-size:0.79rem; color:#64748b; margin-top:2px;">Submit support tickets or use pre-built templates.</div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:var(--ei-ink);">Raise a Request</div>
+                        <div style="font-size:0.79rem; color:var(--ei-ink-light); margin-top:2px;">Submit support tickets or use pre-built templates.</div>
                     </div>
                 </div>
             </div>
@@ -98,15 +99,15 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
             st.rerun()
 
     with ac2:
-        t2 = icon_tile("kanban", color="#0d9488", bg="#ccfbf1", border="#5eead4", size=38, icon_size=19, radius=10)
+        t2 = icon_tile("kanban", color="#0d9488", bg="rgba(13,148,136,0.14)", border="rgba(13,148,136,0.30)", size=38, icon_size=19, radius=10)
         st.markdown(
             f"""
-            <div class="ei-action-tile" style="background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 100%); border-color:#99f6e4; border-left:4px solid #0d9488;">
+            <div class="ei-action-tile" style="border-left:4px solid #0d9488;">
                 <div style="display:flex; align-items:center; gap:11px;">
                     {t2}
                     <div>
-                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:#115e59;">Active Sprint Board</div>
-                        <div style="font-size:0.79rem; color:#64748b; margin-top:2px;">Advance tasks across stages and unblock priorities.</div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:var(--ei-ink);">Active Sprint Board</div>
+                        <div style="font-size:0.79rem; color:var(--ei-ink-light); margin-top:2px;">Advance tasks across stages and unblock priorities.</div>
                     </div>
                 </div>
             </div>
@@ -118,15 +119,15 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
             st.rerun()
 
     with ac3:
-        t3 = icon_tile("grid", color="#4f46e5", bg="#eef2ff", border="#c7d2fe", size=38, icon_size=19, radius=10)
+        t3 = icon_tile("grid", color="#4f46e5", bg="rgba(79,70,229,0.14)", border="rgba(79,70,229,0.30)", size=38, icon_size=19, radius=10)
         st.markdown(
             f"""
-            <div class="ei-action-tile" style="background:linear-gradient(135deg,#eef2ff 0%,#ffffff 100%); border-color:#c7d2fe; border-left:4px solid #4f46e5;">
+            <div class="ei-action-tile" style="border-left:4px solid #4f46e5;">
                 <div style="display:flex; align-items:center; gap:11px;">
                     {t3}
                     <div>
-                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:#3730a3;">Ei Apps &amp; Guides ({len(directory)})</div>
-                        <div style="font-size:0.79rem; color:#64748b; margin-top:2px;">Launch live dashboards, school portals &amp; guides.</div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:var(--ei-ink);">Ei Apps &amp; Guides ({len(directory)})</div>
+                        <div style="font-size:0.79rem; color:var(--ei-ink-light); margin-top:2px;">Launch live dashboards, school portals &amp; guides.</div>
                     </div>
                 </div>
             </div>
@@ -136,6 +137,8 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
         if st.button("Open Apps & Guides", icon=":material/open_in_new:", use_container_width=True, key="home_act_apps"):
             if on_open_apps:
                 on_open_apps()
+
+    render_section_help("Home")
 
     st.write("")
 
@@ -159,7 +162,7 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
             att_ic = svg_icon("alert_circle", size=18, color="#e11d48", stroke_width=2.1)
             st.markdown(
                 f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">{att_ic}'
-                f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:#0f172a;">Priority &amp; Blocker Queue</span></div>',
+                f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:var(--ei-ink);">Priority &amp; Blocker Queue</span></div>',
                 unsafe_allow_html=True,
             )
             st.caption("Blocked items and Critical/High priorities requiring immediate visibility.")
@@ -185,14 +188,14 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                     with r1:
                         st.markdown(
                             f"""
-                            <div style="background:#f8fafc; border:1px solid rgba(15,23,42,0.08); border-left:4px solid {pri_m['color']}; border-radius:11px; padding:10px 13px; margin-bottom:6px;">
-                                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.87rem; color:#0f172a;">
+                            <div class="ei-surface-soft" style="border-left:4px solid {pri_m['color']}; padding:10px 13px; margin-bottom:6px;">
+                                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.87rem; color:var(--ei-ink);">
                                     [{_esc(t['id'])}] {_esc(t.get('summary', ''))}
                                 </div>
                                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px;">
                                     <span class="ei-pill" style="background:{pri_m['bg']}; color:{pri_m['color']};">{_esc(t.get('priority_str'))}</span>
                                     <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']};">{_esc(t.get('status'))}</span>
-                                    <span style="font-size:0.78rem; color:#64748b;">Owner: <strong>{_esc(t.get('assigned_to', 'Unassigned'))}</strong>{_esc(blk_txt)}</span>
+                                    <span style="font-size:0.78rem; color:var(--ei-ink-light);">Owner: <strong style="color:var(--ei-ink);">{_esc(t.get('assigned_to', 'Unassigned'))}</strong>{_esc(blk_txt)}</span>
                                 </div>
                             </div>
                             """,
@@ -211,7 +214,7 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                 nxt_ic = svg_icon("bolt", size=18, color="#0d9488", stroke_width=2.1)
                 st.markdown(
                     f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">{nxt_ic}'
-                    f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:#0f172a;">{_esc(u_name)}\'s Next Up</span></div>',
+                    f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:var(--ei-ink);">{_esc(u_name)}\'s Next Up</span></div>',
                     unsafe_allow_html=True,
                 )
                 my_open = [t for t in active_tickets if t.get("assigned_to") == u_name]
@@ -224,8 +227,8 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                         with c1:
                             st.markdown(
                                 f"""
-                                <div style="padding:9px 11px; border-radius:10px; background:#f8fafc; border:1px solid rgba(15,23,42,0.08); margin-bottom:6px;">
-                                    <div style="font-weight:700; font-size:0.85rem; color:#0f172a;">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:56])}</div>
+                                <div class="ei-surface-soft" style="padding:9px 11px; margin-bottom:6px;">
+                                    <div style="font-weight:700; font-size:0.85rem; color:var(--ei-ink);">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:56])}</div>
                                     <div style="margin-top:5px; display:flex; gap:6px; align-items:center;">
                                         <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']};">{_esc(t.get('status'))}</span>
                                         <span class="ei-meta-chip">{t.get('story_points', 2)}p</span>
@@ -243,7 +246,7 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                 trk_ic = svg_icon("search", size=18, color="#4f46e5", stroke_width=2.1)
                 st.markdown(
                     f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">{trk_ic}'
-                    f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:#0f172a;">Recent Active Tickets</span></div>',
+                    f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:var(--ei-ink);">Recent Active Tickets</span></div>',
                     unsafe_allow_html=True,
                 )
                 st.caption("Sign in from the sidebar to see your personal queue, or track any request live.")
@@ -253,8 +256,8 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                     with c1:
                         st.markdown(
                             f"""
-                            <div style="padding:9px 11px; border-radius:10px; background:#f8fafc; border:1px solid rgba(15,23,42,0.08); margin-bottom:6px;">
-                                <div style="font-weight:700; font-size:0.84rem; color:#0f172a;">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:54])}</div>
+                            <div class="ei-surface-soft" style="padding:9px 11px; margin-bottom:6px;">
+                                <div style="font-weight:700; font-size:0.84rem; color:var(--ei-ink);">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:54])}</div>
                                 <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']}; margin-top:5px;">{_esc(t.get('status'))}</span>
                             </div>
                             """,
@@ -284,6 +287,9 @@ def render_sprint_board(tickets, users, user_names):
         variant="ajwine",
     )
 
+    _, _, dyn_teams = load_org_structure()
+    render_section_help("Sprint Board")
+
     tb1, tb2, tb3, tb4, tb5 = st.columns([2.4, 1.15, 1.25, 0.95, 1.1])
     with tb1:
         board_search = st.text_input(
@@ -308,7 +314,7 @@ def render_sprint_board(tickets, users, user_names):
         )
     with tb4:
         with st.popover("Filters", icon=":material/tune:", use_container_width=True):
-            team_filter = st.selectbox("Team", ["All Teams"] + TEAMS_LIST, key="kb_team")
+            team_filter = st.selectbox("Team", ["All Teams"] + dyn_teams, key="kb_team")
             sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, key="kb_sprint")
             type_filter = st.selectbox("Issue Type", ["All Types"] + list(AJWINE_ISSUE_TYPES.keys()), key="kb_type")
             priority_filter = st.selectbox("Priority", ["All Priorities"] + list(AJWINE_PRIORITIES.keys()), key="kb_pri")
@@ -372,19 +378,19 @@ def render_sprint_board(tickets, users, user_names):
 
     st.markdown(
         f"""
-        <div style="background:#ffffff; border:1px solid rgba(15,23,42,0.085); border-radius:12px; padding:10px 16px; margin:6px 0 12px 0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
-            <div style="font-size:0.83rem; color:#475569; display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
-                <span><strong style="color:#0f172a;">{len(filtered)}</strong> Issues</span>
-                <span><strong style="color:#0d9488;">{in_prog_cnt}</strong> In Progress</span>
-                <span><strong style="color:#4f46e5;">{backlog_cnt}</strong> Backlog</span>
-                <span><strong style="color:#e11d48;">{len(blocked_items)}</strong> Blocked</span>
-                <span><strong style="color:#059669;">{done_pts}/{tot_pts} pts</strong> ({pct}%)</span>
+        <div class="ei-surface" style="padding:10px 16px; margin:6px 0 12px 0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+            <div style="font-size:0.83rem; color:var(--ei-ink-mid); display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+                <span><strong style="color:var(--ei-ink);">{len(filtered)}</strong> Issues</span>
+                <span><strong style="color:var(--ei-teal);">{in_prog_cnt}</strong> In Progress</span>
+                <span><strong style="color:var(--ei-indigo);">{backlog_cnt}</strong> Backlog</span>
+                <span><strong style="color:var(--ei-rose);">{len(blocked_items)}</strong> Blocked</span>
+                <span><strong style="color:var(--ei-emerald);">{done_pts}/{tot_pts} pts</strong> ({pct}%)</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <div style="width:130px; height:7px; background:#e2e8f0; border-radius:9999px; overflow:hidden;">
+                <div style="width:130px; height:7px; background:var(--ei-subtle); border-radius:9999px; overflow:hidden;">
                     <div style="width:{pct}%; height:100%; background:linear-gradient(90deg,#0d9488,#4f46e5); border-radius:9999px;"></div>
                 </div>
-                <span style="font-size:0.78rem; font-weight:800; color:#0f766e;">{pct}%</span>
+                <span style="font-size:0.78rem; font-weight:800; color:var(--ei-teal);">{pct}%</span>
             </div>
         </div>
         """,
@@ -435,10 +441,10 @@ def render_sprint_board(tickets, users, user_names):
             <div class="ei-blocker-banner">
                 {blk_tile}
                 <div>
-                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.89rem; color:#be123c;">
+                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.89rem; color:var(--ei-blocker-title);">
                         {len(blocked_items)} Blocked Issue(s) Requiring Resolution
                     </div>
-                    <div style="font-size:0.79rem; color:#7f1d1d; margin-top:2px;">
+                    <div style="font-size:0.79rem; color:var(--ei-blocker-sub); margin-top:2px;">
                         Click any item below to inspect or switch Columns to "All 6 Stages" to view Blocked &amp; Backlog side-by-side.
                     </div>
                 </div>
@@ -528,6 +534,7 @@ def render_planning_and_roadmap(tickets, user_names):
         badge_icon="calendar",
         variant="violet",
     )
+    render_section_help("Planning & Roadmap")
 
     tab_bl, tab_rm = st.tabs([":material/inbox: Backlog & Sprint Planner", ":material/rocket_launch: Epics & Milestones"])
 
@@ -550,6 +557,7 @@ def render_insights_and_standup(tickets):
         badge_icon="chart_bar",
         variant="ajwine",
     )
+    render_section_help("Insights & Standup")
 
     tab_an, tab_st, tab_wf = st.tabs(
         [
@@ -705,9 +713,10 @@ def _render_analytics_subview(tickets):
         st.info("No tickets available to analyze yet.")
         return
 
+    _, _, dyn_teams_an = load_org_structure()
     f1, f2 = st.columns([2, 1])
     with f1:
-        sel_team = st.selectbox("Filter Scope by Team", ["All Teams"] + TEAMS_LIST, key="an_team")
+        sel_team = st.selectbox("Filter Scope by Team", ["All Teams"] + dyn_teams_an, key="an_team")
     with f2:
         st.write("")
         render_story_point_help_box("Story Points Guide", expanded=False)
@@ -763,7 +772,7 @@ def _render_analytics_subview(tickets):
     with st.container(border=True):
         st.markdown("#### Cross-Team Delivery Matrix")
         matrix_rows = []
-        for tm in TEAMS_LIST:
+        for tm in dyn_teams_an:
             tm_items = [t for t in tickets if t.get("team") == tm]
             if not tm_items:
                 continue

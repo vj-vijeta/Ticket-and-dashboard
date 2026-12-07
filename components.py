@@ -32,6 +32,7 @@ from storage import (
     get_actor_name,
     get_user_by_name,
     load_data,
+    load_org_structure,
     save_data,
     send_mail,
 )
@@ -46,15 +47,15 @@ def _esc(val):
 def _avatar_html(name):
     if not name or name == "Unassigned":
         return (
-            '<span class="ei-avatar" style="background:#cbd5e1; color:#475569;">--</span>'
-            '<span style="font-size:0.77rem; color:#64748b; font-weight:600;">Unassigned</span>'
+            '<span class="ei-avatar" style="background:#64748b; color:#ffffff;">--</span>'
+            '<span style="font-size:0.77rem; color:var(--ei-ink-light); font-weight:600;">Unassigned</span>'
         )
     parts = [p for p in str(name).split() if p]
     initials = (parts[0][0] + (parts[1][0] if len(parts) > 1 else "")).upper()
     color = AVATAR_PALETTE[sum(ord(ch) for ch in str(name)) % len(AVATAR_PALETTE)]
     return (
         f'<span class="ei-avatar" style="background:{color};">{_esc(initials)}</span>'
-        f'<span style="font-size:0.77rem; color:#0f172a; font-weight:700;">{_esc(name)}</span>'
+        f'<span style="font-size:0.77rem; color:var(--ei-ink); font-weight:700;">{_esc(name)}</span>'
     )
 
 
@@ -123,12 +124,12 @@ def render_kpi_row(metrics):
     for col, m in zip(cols, metrics):
         accent = m.get("color", "#0d9488")
         icon_name = m.get("svg", "chart_bar")
-        soft_bg = m.get("bg", f"{accent}12")
-        tile = icon_tile(icon_name, color=accent, bg=f"{accent}1c", border=f"{accent}30", size=36, icon_size=18, radius=10)
+        soft_bg = m.get("bg", f"{accent}16")
+        tile = icon_tile(icon_name, color=accent, bg=f"{accent}22", border=f"{accent}40", size=36, icon_size=18, radius=10)
         with col:
             st.markdown(
                 f"""
-                <div class="ei-kpi-card" style="border-top: 3.5px solid {accent}; background: linear-gradient(180deg, {soft_bg} 0%, #ffffff 50%);">
+                <div class="ei-kpi-card" style="border-top: 3.5px solid {accent}; background: linear-gradient(180deg, {soft_bg} 0%, var(--ei-card) 55%);">
                     <div class="ei-kpi-top">
                         <div class="ei-kpi-label">{_esc(m['label'])}</div>
                         {tile}
@@ -212,7 +213,7 @@ def render_workflow_diagram_svg():
     """Executive flat vector workflow pipeline diagram."""
     st.markdown(
         """
-        <div style="background:#ffffff; border:1px solid rgba(15,23,42,0.085); border-radius:16px; padding:22px; overflow-x:auto; box-shadow:0 2px 10px rgba(15,23,42,0.04);">
+        <div class="ei-surface" style="border-radius:16px; padding:22px; overflow-x:auto;">
             <svg viewBox="0 0 920 195" width="100%" style="max-width:920px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -324,7 +325,7 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
                     {pri_ic}<span>{_esc(pri_str)}</span>
                 </span>
             </div>
-            <div style="font-family:'Lexend',sans-serif; font-weight:600; font-size:0.89rem; color:#0f172a; line-height:1.4; margin-bottom:10px;">
+            <div style="font-family:'Lexend',sans-serif; font-weight:600; font-size:0.89rem; color:var(--ei-ink); line-height:1.4; margin-bottom:10px;">
                 {_esc(summary_txt)}
             </div>
             """,
@@ -613,8 +614,8 @@ def open_ticket_dialog(ticket_id):
                         f"""
                         <div class="ei-comment">
                             <strong>{_esc(cm.get('author', 'Member'))}</strong>
-                            <span style="color:#64748b; font-size:0.76rem; margin-left:6px;">{_esc(cm.get('timestamp', ''))}</span>
-                            <div style="margin-top:4px; color:#0f172a;">{_esc(cm.get('text', ''))}</div>
+                            <span style="color:var(--ei-ink-light); font-size:0.76rem; margin-left:6px;">{_esc(cm.get('timestamp', ''))}</span>
+                            <div style="margin-top:4px; color:var(--ei-ink);">{_esc(cm.get('text', ''))}</div>
                         </div>
                         """,
                         unsafe_allow_html=True,
@@ -647,13 +648,14 @@ def open_ticket_dialog(ticket_id):
                     )
 
     with tab_edit:
+        _, _, dyn_teams = load_org_structure()
         with st.form(f"dlg_edit_form_{ticket_id}"):
             e_sum = st.text_input("Summary*", value=t.get("summary", ""))
             ec1, ec2, ec3 = st.columns(3)
             with ec1:
                 it_opts = list(AJWINE_ISSUE_TYPES.keys())
                 e_itype = st.selectbox("Issue Type", it_opts, index=it_opts.index(itype) if itype in it_opts else 0)
-                e_team = st.selectbox("Team", TEAMS_LIST, index=TEAMS_LIST.index(t["team"]) if t.get("team") in TEAMS_LIST else 0)
+                e_team = st.selectbox("Team", dyn_teams, index=dyn_teams.index(t["team"]) if t.get("team") in dyn_teams else 0)
             with ec2:
                 e_comp = st.selectbox("Component", COMPONENTS_LIST, index=COMPONENTS_LIST.index(t["component"]) if t.get("component") in COMPONENTS_LIST else 0)
                 e_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=DEFAULT_SPRINTS.index(t["sprint"]) if t.get("sprint") in DEFAULT_SPRINTS else 0)
@@ -733,7 +735,8 @@ def open_quick_create_dialog():
             pts_opts = [1, 2, 3, 5, 8, 13]
             q_pts = st.selectbox("Story Points", pts_opts, index=pts_opts.index(tpl["story_points"]) if tpl and tpl["story_points"] in pts_opts else 1, help=STORY_POINT_HELP_TEXT)
         with c3:
-            q_team = st.selectbox("Team", TEAMS_LIST, index=TEAMS_LIST.index(tpl["team"]) if tpl and tpl["team"] in TEAMS_LIST else 0)
+            _, _, dyn_teams_qc = load_org_structure()
+            q_team = st.selectbox("Team", dyn_teams_qc, index=dyn_teams_qc.index(tpl["team"]) if tpl and tpl["team"] in dyn_teams_qc else 0)
             q_sprint = st.selectbox("Sprint", DEFAULT_SPRINTS, index=0)
 
         q_req = st.text_area("Requirements / Acceptance Criteria", value=tpl["requirements"] if tpl else "", height=90)
