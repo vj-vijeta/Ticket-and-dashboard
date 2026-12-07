@@ -22,17 +22,6 @@
         "status": "Active"
     },
     {
-        "id": "USR-1005",
-        "name": "Neha Patel",
-        "email": "neha.patel@ei.study",
-        "role": "Team Lead",
-        "department": "School Operations & Client Success",
-        "team": "School Relationship Management Team",
-        "portal_password": "user123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
         "id": "USR-7649",
         "name": "Akshata Deshpande",
         "email": "akshata.deshpande@ei.study",
