@@ -53,5 +53,16 @@
         "portal_password": "APURV@ZOHO6595",
         "email_password": "uyVVC6bZ1Lb3",
         "status": "Active"
+    },
+    {
+        "id": "USR-7395",
+        "name": "Ankit Sharma",
+        "email": "ankit.sharma@ei.study",
+        "department": "Digital sales",
+        "team": "revenue and sales",
+        "role": "Member",
+        "portal_password": "user123",
+        "email_password": "JsAerQyHmWRx",
+        "status": "Active"
     }
 ]
