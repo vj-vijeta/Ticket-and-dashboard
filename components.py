@@ -1,5 +1,5 @@
 """
-Ei Workspace — Reusable UI Components, Ticket Detail Dialog, Quick Create Modal & Auth UI.
+Ei Workspace — Executive Reusable UI Components (100% Flat Vector Icons, Zero Emojis).
 """
 import html
 from datetime import datetime
@@ -23,6 +23,7 @@ from config import (
     TICKET_JSON,
     USERS_JSON,
 )
+from icons import icon_tile, svg_icon
 from storage import (
     ADMIN_PASSWORD,
     SENDER_EMAIL,
@@ -45,7 +46,7 @@ def _esc(val):
 def _avatar_html(name):
     if not name or name == "Unassigned":
         return (
-            '<span class="ei-avatar" style="background:#cbd5e1; color:#475569;">?</span>'
+            '<span class="ei-avatar" style="background:#cbd5e1; color:#475569;">--</span>'
             '<span style="font-size:0.77rem; color:#64748b; font-weight:600;">Unassigned</span>'
         )
     parts = [p for p in str(name).split() if p]
@@ -53,7 +54,7 @@ def _avatar_html(name):
     color = AVATAR_PALETTE[sum(ord(ch) for ch in str(name)) % len(AVATAR_PALETTE)]
     return (
         f'<span class="ei-avatar" style="background:{color};">{_esc(initials)}</span>'
-        f'<span style="font-size:0.77rem; color:#1e293b; font-weight:700;">{_esc(name)}</span>'
+        f'<span style="font-size:0.77rem; color:#0f172a; font-weight:700;">{_esc(name)}</span>'
     )
 
 
@@ -67,8 +68,17 @@ def end_session():
     st.session_state.admin_auth = False
 
 
-def render_page_header(title, subtitle="", badge_text=None, variant="ajwine", badge_bg=None, badge_color=None):
-    """Vibrant, uncluttered gradient hero header for pages."""
+def render_page_header(
+    title,
+    subtitle="",
+    badge_text=None,
+    variant="ajwine",
+    badge_icon="sparkles",
+    stats=None,
+    badge_bg=None,
+    badge_color=None,
+):
+    """Executive architectural hero banner with flat SVG icon badge and optional inline stat tiles."""
     cls_map = {
         "ajwine": "ei-hero ei-hero-ajwine",
         "apps": "ei-hero ei-hero-apps",
@@ -76,15 +86,31 @@ def render_page_header(title, subtitle="", badge_text=None, variant="ajwine", ba
         "violet": "ei-hero ei-hero-violet",
     }
     hero_cls = cls_map.get(variant, "ei-hero ei-hero-ajwine")
-    badge_html = f'<span class="ei-hero-badge">{_esc(badge_text)}</span>' if badge_text else ""
+    badge_html = ""
+    if badge_text:
+        ic = svg_icon(badge_icon, size=13, color="#ffffff", stroke_width=2.2)
+        badge_html = f'<span class="ei-hero-badge">{ic}<span>{_esc(badge_text)}</span></span>'
+
     sub_html = f'<div class="ei-hero-sub">{_esc(subtitle)}</div>' if subtitle else ""
+
+    stats_html = ""
+    if stats:
+        items = "".join(
+            f'<div class="ei-hero-stat"><div class="ei-hero-stat-val">{_esc(val)}</div>'
+            f'<div class="ei-hero-stat-lbl">{_esc(lbl)}</div></div>'
+            for val, lbl in stats
+        )
+        stats_html = f'<div class="ei-hero-stats">{items}</div>'
 
     st.markdown(
         f"""
         <div class="{hero_cls}">
-            {badge_html}
-            <div class="ei-hero-title">{_esc(title)}</div>
-            {sub_html}
+            <div style="min-width:240px; flex:1;">
+                {badge_html}
+                <div class="ei-hero-title">{_esc(title)}</div>
+                {sub_html}
+            </div>
+            {stats_html}
         </div>
         """,
         unsafe_allow_html=True,
@@ -92,21 +118,22 @@ def render_page_header(title, subtitle="", badge_text=None, variant="ajwine", ba
 
 
 def render_kpi_row(metrics):
-    """metrics: list of dicts with keys label, value, sub, color, icon (optional), bg (optional)."""
+    """metrics: list of dicts with keys label, value, sub, color, svg (flat icon name)."""
     cols = st.columns(len(metrics))
     for col, m in zip(cols, metrics):
         accent = m.get("color", "#0d9488")
-        icon = m.get("icon", "✦")
-        soft_bg = m.get("bg", f"{accent}14")
+        icon_name = m.get("svg", "chart_bar")
+        soft_bg = m.get("bg", f"{accent}12")
+        tile = icon_tile(icon_name, color=accent, bg=f"{accent}1c", border=f"{accent}30", size=36, icon_size=18, radius=10)
         with col:
             st.markdown(
                 f"""
-                <div class="ei-kpi-card" style="border-top: 4px solid {accent}; background: linear-gradient(180deg, {soft_bg} 0%, #ffffff 55%);">
+                <div class="ei-kpi-card" style="border-top: 3.5px solid {accent}; background: linear-gradient(180deg, {soft_bg} 0%, #ffffff 50%);">
                     <div class="ei-kpi-top">
                         <div class="ei-kpi-label">{_esc(m['label'])}</div>
-                        <div class="ei-kpi-icon" style="background:{accent}1f; color:{accent};">{icon}</div>
+                        {tile}
                     </div>
-                    <div class="ei-kpi-value" style="color:#18181b;">{_esc(m['value'])}</div>
+                    <div class="ei-kpi-value">{_esc(m['value'])}</div>
                     <div class="ei-kpi-sub">{_esc(m.get('sub', ''))}</div>
                 </div>
                 """,
@@ -115,21 +142,21 @@ def render_kpi_row(metrics):
 
 
 def render_story_point_help_box(title="Story Point Estimation Guide (Fibonacci Scale)", expanded=False):
-    with st.expander(f"📐 {title}", expanded=expanded):
+    with st.expander(title, expanded=expanded, icon=":material/calculate:"):
         st.markdown(
             """
             Story points estimate relative **Effort + Technical Complexity + Uncertainty**:
 
             | Points | Typical Duration | Complexity | Real-World Examples |
             | :---: | :--- | :--- | :--- |
-            | **1 pt** | 1–2 hours | Very Low | Copy fix, minor CSS tweak, config flag |
-            | **2 pts** | 2–4 hours | Low | SQL export, social poster, routine field update |
-            | **3 pts** | 4–8 hours *(1 day)* | Medium | Standard dashboard filter, bug fix, email blast |
-            | **5 pts** | 2–3 days | High | New dashboard view, multi-component workflow |
-            | **8 pts** | 4–5 days *(1 week)* | Very High | Cross-system integration, architectural update |
+            | **1 pt** | 1-2 hours | Very Low | Copy fix, minor CSS tweak, config flag |
+            | **2 pts** | 2-4 hours | Low | SQL export, social poster, routine field update |
+            | **3 pts** | 4-8 hours *(1 day)* | Medium | Standard dashboard filter, bug fix, email blast |
+            | **5 pts** | 2-3 days | High | New dashboard view, multi-component workflow |
+            | **8 pts** | 4-5 days *(1 week)* | Very High | Cross-system integration, architectural update |
             | **13 pts** | 2+ weeks *(Epic)* | Critical | Must be split into smaller stories before sprint |
 
-            **Baseline Formula:** `Estimated Work Hours ≈ Story Points × 2`
+            **Baseline Formula:** `Estimated Work Hours = Story Points x 2`
             """
         )
 
@@ -142,44 +169,50 @@ def render_status_stepper(status, blocked_by=""):
     parts = []
     for i, stg in enumerate(stages):
         if is_blocked and i == active_idx:
-            dot_bg, dot_fg, text_col, symbol = "#e11d48", "#ffffff", "#be123c", "!"
+            dot_bg, text_col = "#e11d48", "#be123c"
+            inner = svg_icon("alert_triangle", size=14, color="#ffffff", stroke_width=2.3)
             label = f"{stg} (Blocked)"
         elif i < active_idx or (status == "Done" and i == active_idx):
-            dot_bg, dot_fg, text_col, symbol = "#10b981", "#ffffff", "#047857", "✓"
+            dot_bg, text_col = "#059669", "#047857"
+            inner = svg_icon("check", size=14, color="#ffffff", stroke_width=2.5)
             label = stg
         elif i == active_idx:
-            dot_bg, dot_fg, text_col, symbol = "#4f46e5", "#ffffff", "#3730a3", str(i + 1)
+            dot_bg, text_col = "#4f46e5", "#3730a3"
+            inner = str(i + 1)
             label = stg
         else:
-            dot_bg, dot_fg, text_col, symbol = "#e2e8f0", "#64748b", "#94a3b8", str(i + 1)
+            dot_bg, text_col = "#e2e8f0", "#94a3b8"
+            inner = f'<span style="color:#64748b;">{i + 1}</span>'
             label = stg
 
         parts.append(
             f'<div class="ei-step" style="color:{text_col};">'
-            f'<span class="ei-step-dot" style="background:{dot_bg}; color:{dot_fg};">{symbol}</span>'
+            f'<span class="ei-step-dot" style="background:{dot_bg}; color:#ffffff;">{inner}</span>'
             f'<span>{label}</span></div>'
         )
         if i < len(stages) - 1:
-            line_col = "linear-gradient(90deg, #10b981, #0d9488)" if i < active_idx else "#e2e8f0"
+            line_col = "linear-gradient(90deg, #059669, #0d9488)" if i < active_idx else "#e2e8f0"
             parts.append(f'<div style="flex:1; min-width:18px; height:3px; border-radius:99px; background:{line_col};"></div>')
 
     blocked_banner = ""
     if is_blocked or blocked_by:
-        reason = f"Blocked by {_esc(blocked_by)}" if blocked_by else "Marked as Blocked — requires intervention"
+        reason = f"Blocked by {_esc(blocked_by)}" if blocked_by else "Marked as Blocked - requires intervention"
+        alert_ic = svg_icon("alert_triangle", size=15, color="#be123c", stroke_width=2.2)
         blocked_banner = (
             f'<div style="margin-top:10px; width:100%; background:#fff1f2; border:1px solid #fecdd3; '
-            f'color:#be123c; border-radius:10px; padding:8px 12px; font-size:0.83rem; font-weight:700;">'
-            f'🚨 Blocker Alert: {reason}</div>'
+            f'color:#be123c; border-radius:10px; padding:8px 12px; font-size:0.82rem; font-weight:700; '
+            f'display:flex; align-items:center; gap:8px;">'
+            f'{alert_ic}<span>Blocker Alert: {reason}</span></div>'
         )
 
     st.markdown(f'<div class="ei-stepper">{"".join(parts)}{blocked_banner}</div>', unsafe_allow_html=True)
 
 
 def render_workflow_diagram_svg():
-    """Vibrant visual SVG workflow pipeline diagram."""
+    """Executive flat vector workflow pipeline diagram."""
     st.markdown(
         """
-        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:22px; overflow-x:auto; box-shadow:0 3px 12px rgba(15,23,42,0.04);">
+        <div style="background:#ffffff; border:1px solid rgba(15,23,42,0.085); border-radius:16px; padding:22px; overflow-x:auto; box-shadow:0 2px 10px rgba(15,23,42,0.04);">
             <svg viewBox="0 0 920 195" width="100%" style="max-width:920px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -189,27 +222,24 @@ def render_workflow_diagram_svg():
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
                     </marker>
                 </defs>
-                <!-- Nodes -->
                 <rect x="15" y="30" width="130" height="54" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.8"/>
                 <text x="80" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#475569">Backlog</text>
 
-                <rect x="200" y="30" width="130" height="54" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="1.8"/>
-                <text x="265" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#4338ca">To Do</text>
+                <rect x="200" y="30" width="130" height="54" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+                <text x="265" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#3730a3">To Do</text>
 
                 <rect x="385" y="30" width="140" height="54" rx="12" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.2"/>
                 <text x="455" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#0f766e">In Progress</text>
 
-                <rect x="580" y="30" width="135" height="54" rx="12" fill="#f3e8ff" stroke="#8b5cf6" stroke-width="1.8"/>
+                <rect x="580" y="30" width="135" height="54" rx="12" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.8"/>
                 <text x="647" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#6d28d9">In Review</text>
 
-                <rect x="770" y="30" width="130" height="54" rx="12" fill="#d1fae5" stroke="#10b981" stroke-width="2.2"/>
+                <rect x="770" y="30" width="130" height="54" rx="12" fill="#d1fae5" stroke="#059669" stroke-width="2.2"/>
                 <text x="835" y="62" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#047857">Done</text>
 
-                <!-- Blocked Node -->
                 <rect x="385" y="130" width="140" height="48" rx="12" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
                 <text x="455" y="159" text-anchor="middle" font-family="Lexend, sans-serif" font-size="13" font-weight="700" fill="#be123c">Blocked</text>
 
-                <!-- Forward Arrows -->
                 <line x1="145" y1="57" x2="195" y2="57" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
                 <text x="170" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" fill="#64748b">Triage</text>
 
@@ -222,17 +252,14 @@ def render_workflow_diagram_svg():
                 <line x1="715" y1="57" x2="765" y2="57" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
                 <text x="740" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" fill="#64748b">Verify</text>
 
-                <!-- In Review back to In Progress -->
-                <path d="M 647 30 C 647 6, 455 6, 455 26" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+                <path d="M 647 30 C 647 6, 455 6, 455 26" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
                 <text x="551" y="13" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#6d28d9">Changes Requested</text>
 
-                <!-- Blocked Transitions -->
                 <line x1="435" y1="84" x2="435" y2="125" stroke="#e11d48" stroke-width="1.8" marker-end="url(#arrow-red)"/>
                 <line x1="475" y1="130" x2="475" y2="89" stroke="#0d9488" stroke-width="1.8" marker-end="url(#arrow)"/>
                 <text x="398" y="110" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" fill="#be123c">Block</text>
                 <text x="512" y="110" text-anchor="start" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" fill="#0f766e">Unblock</text>
 
-                <!-- Done Reopen -->
                 <path d="M 835 84 C 835 166, 265 166, 265 89" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
                 <text x="690" y="156" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#64748b">Reopen to To Do</text>
             </svg>
@@ -263,7 +290,7 @@ def _advance_ticket(t, tickets, next_status, note):
 
 
 def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
-    """Breathable, vibrant, scannable Kanban card with color-coded priority bar & 1-click transition."""
+    """Executive Kanban card with flat SVG icons, priority rail, avatar, and 1-click advance."""
     tid = t["id"]
     col_status = t.get("status", "To Do")
     itype = t.get("issue_type", "Task")
@@ -276,10 +303,14 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
     blocked_by = t.get("blocked_by", "")
     subtasks = t.get("subtasks", [])
 
+    type_ic = svg_icon(itype_meta.get("svg", "bolt"), size=12, color=itype_meta["color"], stroke_width=2.2)
+    pri_ic = svg_icon(pri_meta.get("svg", "flag"), size=11, color=pri_meta["color"], stroke_width=2.3)
+
     checklist_html = ""
     if subtasks:
         done_sub = sum(1 for s in subtasks if s.get("done"))
-        checklist_html = f'<span class="ei-meta-chip">✓ {done_sub}/{len(subtasks)}</span>'
+        chk_ic = svg_icon("clipboard_check", size=11, color="#475569", stroke_width=2.1)
+        checklist_html = f'<span class="ei-meta-chip">{chk_ic}{done_sub}/{len(subtasks)}</span>'
 
     with st.container(border=True):
         st.markdown(
@@ -287,13 +318,13 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
             <div class="ei-card-stripe" style="background: linear-gradient(90deg, {pri_meta['color']}, {itype_meta['color']});"></div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
                 <span class="ei-key-badge" style="background:{itype_meta['bg']}; color:{itype_meta['color']}; border:1px solid {itype_meta['border']};">
-                    {itype_meta.get('icon', '')} {_esc(tid)}
+                    {type_ic}<span>{_esc(tid)}</span>
                 </span>
                 <span class="ei-pill" style="background:{pri_meta['bg']}; color:{pri_meta['color']};">
-                    {_esc(pri_str)}
+                    {pri_ic}<span>{_esc(pri_str)}</span>
                 </span>
             </div>
-            <div style="font-family:'Lexend',sans-serif; font-weight:600; font-size:0.9rem; color:#18181b; line-height:1.4; margin-bottom:10px;">
+            <div style="font-family:'Lexend',sans-serif; font-weight:600; font-size:0.89rem; color:#0f172a; line-height:1.4; margin-bottom:10px;">
                 {_esc(summary_txt)}
             </div>
             """,
@@ -301,7 +332,11 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
         )
 
         if blocked_by:
-            st.markdown(f'<div class="ei-blocker-chip">🚨 Blocked by {_esc(blocked_by)}</div>', unsafe_allow_html=True)
+            blk_ic = svg_icon("alert_triangle", size=12, color="#be123c", stroke_width=2.2)
+            st.markdown(
+                f'<div class="ei-blocker-chip">{blk_ic}<span>Blocked by {_esc(blocked_by)}</span></div>',
+                unsafe_allow_html=True,
+            )
 
         st.markdown(
             f"""
@@ -322,30 +357,30 @@ def render_ticket_card(t, tickets, key_prefix, show_stage_btn=True):
             c1, c2 = st.columns([1.25, 1])
             with c1:
                 next_map = {
-                    "Backlog": ("To Do →", "To Do", "Moved to To Do", "secondary"),
-                    "To Do": ("Start →", "In Progress", "Started work", "primary"),
-                    "In Progress": ("Review →", "In Review", "Submitted for review", "primary"),
-                    "In Review": ("Done ✓", "Done", "Verified & completed", "primary"),
-                    "Blocked": ("Unblock →", "In Progress", "Blocker cleared, resumed work", "primary"),
-                    "Done": ("↺ Reopen", "To Do", "Reopened ticket", "secondary"),
+                    "Backlog": ("To Do", ":material/arrow_forward:", "To Do", "Moved to To Do", "secondary"),
+                    "To Do": ("Start", ":material/play_arrow:", "In Progress", "Started work", "primary"),
+                    "In Progress": ("Review", ":material/rate_review:", "In Review", "Submitted for review", "primary"),
+                    "In Review": ("Complete", ":material/check_circle:", "Done", "Verified & completed", "primary"),
+                    "Blocked": ("Unblock", ":material/lock_open:", "In Progress", "Blocker cleared, resumed work", "primary"),
+                    "Done": ("Reopen", ":material/replay:", "To Do", "Reopened ticket", "secondary"),
                 }
-                lbl, nxt, note, kind = next_map.get(col_status, ("Next →", "In Progress", "Updated stage", "secondary"))
-                if st.button(lbl, key=f"k_adv_{key_prefix}_{tid}", type=kind, use_container_width=True):
+                lbl, m_icon, nxt, note, kind = next_map.get(col_status, ("Next", ":material/arrow_forward:", "In Progress", "Updated stage", "secondary"))
+                if st.button(lbl, key=f"k_adv_{key_prefix}_{tid}", type=kind, icon=m_icon, use_container_width=True):
                     _advance_ticket(t, tickets, nxt, note)
                     st.rerun()
             with c2:
-                if st.button("Details", key=f"k_open_{key_prefix}_{tid}", use_container_width=True):
+                if st.button("Details", key=f"k_open_{key_prefix}_{tid}", icon=":material/open_in_full:", use_container_width=True):
                     st.session_state.open_ticket_id = tid
                     st.rerun()
         else:
-            if st.button("Open Details", key=f"k_open_{key_prefix}_{tid}", use_container_width=True):
+            if st.button("Open Details", key=f"k_open_{key_prefix}_{tid}", icon=":material/open_in_full:", use_container_width=True):
                 st.session_state.open_ticket_id = tid
                 st.rerun()
 
 
 @st.dialog("Issue Command Center", width="large")
 def open_ticket_dialog(ticket_id):
-    """Full-featured Issue Detail & Management Modal."""
+    """Executive Issue Detail & Management Modal."""
     tickets = load_data(TICKET_JSON)
     users = load_data(USERS_JSON)
     user_names = [u["name"] for u in users if u.get("status", "Active") == "Active"]
@@ -353,7 +388,7 @@ def open_ticket_dialog(ticket_id):
     t = next((item for item in tickets if item.get("id") == ticket_id), None)
     if not t:
         st.error(f"Issue `{ticket_id}` was not found.")
-        if st.button("Close"):
+        if st.button("Close", icon=":material/close:"):
             st.session_state.open_ticket_id = None
             st.rerun()
         return
@@ -364,17 +399,21 @@ def open_ticket_dialog(ticket_id):
     pri_meta = AJWINE_PRIORITIES.get(pri_str, AJWINE_PRIORITIES["Medium"])
     st_meta = STATUS_META.get(t.get("status", "To Do"), STATUS_META["To Do"])
 
+    type_ic = svg_icon(itype_meta.get("svg", "bolt"), size=13, color=itype_meta["color"], stroke_width=2.2)
+    st_ic = svg_icon(st_meta.get("svg", "layers"), size=12, color=st_meta["color"], stroke_width=2.2)
+    pri_ic = svg_icon(pri_meta.get("svg", "flag"), size=12, color=pri_meta["color"], stroke_width=2.2)
+
     st.markdown(
         f"""
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
             <span class="ei-key-badge" style="background:{itype_meta['bg']}; color:{itype_meta['color']}; border:1px solid {itype_meta['border']}; font-size:0.82rem;">
-                {itype_meta.get('icon', '')} {_esc(t['id'])} · {_esc(itype)}
+                {type_ic}<span>{_esc(t['id'])} / {_esc(itype)}</span>
             </span>
             <span class="ei-pill" style="background:{st_meta['bg']}; color:{st_meta['color']}; border:1px solid {st_meta['border']};">
-                {st_meta.get('icon', '')} {_esc(t.get('status'))}
+                {st_ic}<span>{_esc(t.get('status'))}</span>
             </span>
             <span class="ei-pill" style="background:{pri_meta['bg']}; color:{pri_meta['color']};">
-                {pri_meta.get('icon', '')} {_esc(pri_str)}
+                {pri_ic}<span>{_esc(pri_str)}</span>
             </span>
             <span class="ei-meta-chip">{t.get('story_points', 2)} pts</span>
             <span class="ei-meta-chip">{_esc(t.get('sprint', 'Backlog'))}</span>
@@ -408,7 +447,7 @@ def open_ticket_dialog(ticket_id):
             notify_rep = st.checkbox("Email Reporter", value=False, key=f"dlg_notif_{ticket_id}")
         with qn3:
             st.write("")
-            if st.button("Save Status", type="primary", use_container_width=True, key=f"dlg_save_st_{ticket_id}"):
+            if st.button("Save Status", type="primary", icon=":material/save:", use_container_width=True, key=f"dlg_save_st_{ticket_id}"):
                 old_st = t.get("status")
                 old_ass = t.get("assigned_to")
                 actor = get_actor_name()
@@ -428,7 +467,7 @@ def open_ticket_dialog(ticket_id):
                         "assigned_to": new_ass,
                         "by": actor,
                         "timestamp": now_str,
-                        "note": trans_note.strip() or (f"Reassigned {old_ass} → {new_ass}" if old_ass != new_ass else "Updated via Issue Dialog"),
+                        "note": trans_note.strip() or (f"Reassigned {old_ass} to {new_ass}" if old_ass != new_ass else "Updated via Issue Dialog"),
                     }
                 )
                 save_data(tickets, TICKET_JSON)
@@ -438,7 +477,7 @@ def open_ticket_dialog(ticket_id):
                     body = (
                         f"Hi {t.get('name', 'User')},\n\n"
                         f"Your issue [{t['id']}] \"{t.get('summary')}\" has been updated:\n"
-                        f"- Status: {old_st} → {new_st}\n"
+                        f"- Status: {old_st} -> {new_st}\n"
                         f"- Assignee: {new_ass}\n"
                         f"- Priority: {new_pri}\n"
                         + (f"\nNote from {actor}:\n{trans_note.strip()}\n" if trans_note.strip() else "")
@@ -456,7 +495,12 @@ def open_ticket_dialog(ticket_id):
                 st.rerun()
 
     tab_ov, tab_chk, tab_disc, tab_edit = st.tabs(
-        ["📄 Overview", "☑️ Checklist & Time", "💬 Discussion & History", "✏️ Edit Fields"]
+        [
+            ":material/description: Overview",
+            ":material/checklist: Checklist & Time",
+            ":material/forum: Discussion & History",
+            ":material/edit: Edit Fields",
+        ]
     )
 
     with tab_ov:
@@ -466,25 +510,26 @@ def open_ticket_dialog(ticket_id):
             st.info(t.get("requirements") or "No specific requirements documented.")
             st.markdown("**Detailed Description / Context**")
             st.write(t.get("description") or "No description provided.")
-            if t.get("url"):
-                st.link_button("Open Reference Asset / URL ↗", t["url"])
+            ref_url = str(t.get("url", "")).strip()
+            if ref_url.startswith(("http://", "https://")):
+                st.link_button("Open Reference URL", ref_url, icon=":material/open_in_new:")
         with ov2:
             with st.container(border=True):
-                st.markdown("**Details**")
+                st.markdown("**Metadata**")
                 st.markdown(f"**Reporter:** {t.get('name', 'Unknown')} (`{t.get('email', '')}`)")
                 st.markdown(f"**Team:** {t.get('team', 'Unassigned')}")
                 st.markdown(f"**Component:** {t.get('component', 'General')}")
                 st.markdown(f"**Epic:** {t.get('epic', 'General')}")
                 st.markdown(f"**Support Type:** {t.get('type', 'General')}")
                 st.markdown(f"**Due Date:** {t.get('due_date') or 'Not set'}")
-                st.markdown(f"**Created:** {t.get('timestamp', '—')}")
+                st.markdown(f"**Created:** {t.get('timestamp', '-')}")
                 if t.get("resolution"):
                     st.markdown(f"**Resolution:** `{t['resolution']}`")
                 if t.get("labels"):
                     st.markdown("**Labels:** " + " ".join(f"`{lb}`" for lb in t["labels"]))
 
             blk_val = st.text_input("Blocked By (Issue Key or Reason)", value=t.get("blocked_by", ""), key=f"dlg_blk_{ticket_id}")
-            if st.button("Update Blocker", use_container_width=True, key=f"dlg_blk_btn_{ticket_id}"):
+            if st.button("Update Blocker", icon=":material/block:", use_container_width=True, key=f"dlg_blk_btn_{ticket_id}"):
                 t["blocked_by"] = blk_val.strip()
                 save_data(tickets, TICKET_JSON)
                 st.toast("Blocker dependency saved")
@@ -509,7 +554,7 @@ def open_ticket_dialog(ticket_id):
                             st.session_state.open_ticket_id = ticket_id
                             st.rerun()
                     with sc2:
-                        if st.button("✕", key=f"dlg_del_sub_{ticket_id}_{s_idx}", help="Remove item"):
+                        if st.button("", icon=":material/close:", key=f"dlg_del_sub_{ticket_id}_{s_idx}", help="Remove item"):
                             subtasks.pop(s_idx)
                             save_data(tickets, TICKET_JSON)
                             st.session_state.open_ticket_id = ticket_id
@@ -518,7 +563,7 @@ def open_ticket_dialog(ticket_id):
                 st.caption("No checklist items yet.")
 
             new_sub = st.text_input("Add checklist item", placeholder="e.g., Verify SQL output with stakeholder", key=f"dlg_new_sub_{ticket_id}")
-            if st.button("Add Checklist Item", use_container_width=True, key=f"dlg_add_sub_{ticket_id}"):
+            if st.button("Add Checklist Item", icon=":material/add:", use_container_width=True, key=f"dlg_add_sub_{ticket_id}"):
                 if new_sub.strip():
                     t.setdefault("subtasks", []).append({"title": new_sub.strip(), "done": False})
                     save_data(tickets, TICKET_JSON)
@@ -536,7 +581,7 @@ def open_ticket_dialog(ticket_id):
                 add_h = st.number_input("Hours", min_value=0.25, max_value=24.0, value=1.0, step=0.25, key=f"dlg_hrs_{ticket_id}")
             with lh2:
                 add_d = st.text_input("Work note", placeholder="What did you work on?", key=f"dlg_hdesc_{ticket_id}")
-            if st.button("Log Hours", type="primary", use_container_width=True, key=f"dlg_log_btn_{ticket_id}"):
+            if st.button("Log Hours", type="primary", icon=":material/schedule:", use_container_width=True, key=f"dlg_log_btn_{ticket_id}"):
                 t["logged_hours"] = round(logged + float(add_h), 2)
                 t.setdefault("work_logs", []).append(
                     {
@@ -569,13 +614,13 @@ def open_ticket_dialog(ticket_id):
                         <div class="ei-comment">
                             <strong>{_esc(cm.get('author', 'Member'))}</strong>
                             <span style="color:#64748b; font-size:0.76rem; margin-left:6px;">{_esc(cm.get('timestamp', ''))}</span>
-                            <div style="margin-top:4px; color:#18181b;">{_esc(cm.get('text', ''))}</div>
+                            <div style="margin-top:4px; color:#0f172a;">{_esc(cm.get('text', ''))}</div>
                         </div>
                         """,
                         unsafe_allow_html=True,
                     )
             new_cm = st.text_area("Add a comment", placeholder="Share an update, question, or link...", height=80, key=f"dlg_cm_{ticket_id}")
-            if st.button("Post Comment", type="primary", use_container_width=True, key=f"dlg_cm_btn_{ticket_id}"):
+            if st.button("Post Comment", type="primary", icon=":material/send:", use_container_width=True, key=f"dlg_cm_btn_{ticket_id}"):
                 if new_cm.strip():
                     t.setdefault("comments", []).append(
                         {
@@ -596,8 +641,8 @@ def open_ticket_dialog(ticket_id):
             else:
                 for h in reversed(hist):
                     st.markdown(
-                        f"- **{h.get('from_status', 'Start')} → {h.get('to_status', '')}**  \n"
-                        f"  <span style='color:#64748b; font-size:0.8rem;'>{h.get('timestamp', '')} · {h.get('by', 'System')} — {h.get('note', '')}</span>",
+                        f"- **{h.get('from_status', 'Start')} to {h.get('to_status', '')}**  \n"
+                        f"  <span style='color:#64748b; font-size:0.8rem;'>{h.get('timestamp', '')} · {h.get('by', 'System')} - {h.get('note', '')}</span>",
                         unsafe_allow_html=True,
                     )
 
@@ -633,7 +678,7 @@ def open_ticket_dialog(ticket_id):
             e_req = st.text_area("Requirements", value=t.get("requirements", ""), height=90)
             e_desc = st.text_area("Description", value=t.get("description", ""), height=90)
 
-            if st.form_submit_button("Save All Field Changes", type="primary", use_container_width=True):
+            if st.form_submit_button("Save All Field Changes", type="primary", icon=":material/save:", use_container_width=True):
                 if e_sum.strip():
                     t["summary"] = e_sum.strip()
                     t["issue_type"] = e_itype
@@ -656,7 +701,7 @@ def open_ticket_dialog(ticket_id):
                 else:
                     st.error("Summary cannot be empty.")
 
-    if st.button("Close Window", use_container_width=True, key=f"dlg_close_{ticket_id}"):
+    if st.button("Close Window", icon=":material/close:", use_container_width=True, key=f"dlg_close_{ticket_id}"):
         st.session_state.open_ticket_id = None
         st.rerun()
 
@@ -668,7 +713,7 @@ def open_quick_create_dialog():
     users = load_data(USERS_JSON)
     user_names = [u["name"] for u in users if u.get("status", "Active") == "Active"]
 
-    tpl_labels = ["Blank Issue"] + [f"{tp.get('icon', '✨')} {tp['label']} ({tp['tag']})" for tp in REQUEST_TEMPLATES]
+    tpl_labels = ["Blank Issue"] + [f"{tp['label']} ({tp['tag']})" for tp in REQUEST_TEMPLATES]
     picked_tpl_label = st.selectbox("Start from a Template (Optional)", tpl_labels, index=0, key="qc_tpl_pick")
     tpl = None
     if picked_tpl_label != "Blank Issue":
@@ -693,7 +738,7 @@ def open_quick_create_dialog():
 
         q_req = st.text_area("Requirements / Acceptance Criteria", value=tpl["requirements"] if tpl else "", height=90)
 
-        if st.form_submit_button("Create Issue", type="primary", use_container_width=True):
+        if st.form_submit_button("Create Issue", type="primary", icon=":material/add_task:", use_container_width=True):
             if not q_sum.strip():
                 st.error("Please enter an issue summary.")
             else:
@@ -748,12 +793,12 @@ def open_quick_create_dialog():
                 save_data(tickets, TICKET_JSON)
                 st.session_state.show_quick_create = False
                 st.session_state.open_ticket_id = q_id
-                st.toast(f"Created issue {q_id}!")
+                st.toast(f"Created issue {q_id}")
                 st.rerun()
 
 
 def render_unified_login(users, destination="Ei Workspace"):
-    """Warm, centered unified Sign-In screen supporting User ID, Email, or Name."""
+    """Executive unified Sign-In screen supporting User ID, Email, or Name."""
     active_users = [u for u in users if u.get("status", "Active") == "Active"]
 
     st.write("")
@@ -762,12 +807,12 @@ def render_unified_login(users, destination="Ei Workspace"):
         with st.container(border=True):
             st.markdown(
                 f"""
-                <div style="background:linear-gradient(135deg, #0f766e 0%, #4f46e5 100%); border-radius:12px; padding:22px 18px; text-align:center; margin-bottom:16px; color:#ffffff;">
-                    <div style="width:52px; height:52px; margin:0 auto 10px auto; border-radius:14px; background:#910d1a; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(0,0,0,0.22); border:2px solid rgba(255,255,255,0.25);">
+                <div style="background:linear-gradient(135deg, #0f172a 0%, #0f4c5c 52%, #0d9488 100%); border-radius:12px; padding:24px 18px; text-align:center; margin-bottom:16px; color:#ffffff;">
+                    <div style="width:52px; height:52px; margin:0 auto 10px auto; border-radius:14px; background:#910d1a; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(0,0,0,0.28); border:2px solid rgba(255,255,255,0.25);">
                         <span style="color:#fff; font-family:'Lexend',sans-serif; font-size:23px; font-weight:800;">Ei</span>
                     </div>
                     <div style="font-family:'Lexend',sans-serif; font-size:1.35rem; font-weight:800; color:#ffffff;">Sign in to {_esc(destination)}</div>
-                    <div style="font-size:0.84rem; color:rgba(255,255,255,0.86); margin-top:4px;">One account unlocks Sprint Board, My Workspace, Capacity Monitor & Admin Console</div>
+                    <div style="font-size:0.84rem; color:rgba(255,255,255,0.84); margin-top:4px;">Unified access to Sprint Board, My Workspace, Capacity Monitor &amp; Admin Console</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -776,7 +821,7 @@ def render_unified_login(users, destination="Ei Workspace"):
             with st.form("ei_unified_login", clear_on_submit=False):
                 in_ident = st.text_input("Work Email or User ID", placeholder="e.g. admin, vijeta@ei.study, priya.sharma@ei.study")
                 in_pwd = st.text_input("Password", type="password", placeholder="Enter password")
-                submitted = st.form_submit_button("Sign In →", type="primary", use_container_width=True)
+                submitted = st.form_submit_button("Sign In", type="primary", icon=":material/login:", use_container_width=True)
 
             if submitted:
                 ident_norm = in_ident.strip().lower()
@@ -811,11 +856,11 @@ def render_unified_login(users, destination="Ei Workspace"):
                         )
                         if valid:
                             start_session(matched)
-                            st.toast(f"Welcome back, {matched['name']}!")
+                            st.toast(f"Welcome back, {matched['name']}")
                             st.rerun()
                         else:
                             st.error("Incorrect password. Please try again.")
                     else:
                         st.error("Account not found. Check your Work Email or User ID.")
 
-            st.caption("Tip: Try `vijeta@ei.study` or `admin` to explore personalized views.")
+            st.caption("Tip: Sign in with your corporate work email or `admin` for governance access.")

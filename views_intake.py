@@ -1,6 +1,6 @@
 """
-Ei Workspace — Streamlined, Uncluttered Request Intake (with Compact Template Pills)
-& Friendly Request Status Tracker.
+Ei Workspace — Executive Request Intake (with Compact Flat-Icon Template Pills)
+& Interactive Request Status Tracker (100% Flat Vector Icons, Zero Emojis).
 """
 import html
 from datetime import datetime
@@ -25,6 +25,7 @@ from config import (
     TEAMS_LIST,
     TICKET_JSON,
 )
+from icons import svg_icon
 from storage import (
     SENDER_EMAIL,
     SENDER_PWD,
@@ -57,52 +58,52 @@ def _route_defaults_from_support_type(support_type):
 
 
 def render_create_request_or_issue(tickets, users, user_names):
-    """Effortless, clutter-free Request & Issue Intake with compact Template Pills."""
+    """Streamlined, executive Request & Issue Intake with compact flat-icon Template Pills."""
     render_page_header(
-        "Create a Request or Issue",
-        "Pick an optional starter template to pre-fill common Ei workflows, then tell us what you need.",
-        badge_text="✨ Quick & Guided Intake",
+        "Create Request or Issue",
+        "Select an optional starter template to pre-fill best-practice fields and checklists, then submit in seconds.",
+        badge_text="Guided Intake",
+        badge_icon="plus",
         variant="warm",
     )
 
-    # Confirmation card after submission
     last_created = st.session_state.get("last_created_ticket")
     if isinstance(last_created, dict):
         with st.container(border=True):
             st.success(
-                f"🎉 Created **[{last_created['id']}] {last_created['summary']}** "
-                f"— routed to **{last_created['assigned_to']}** ({last_created['team']})."
+                f"Created **[{last_created['id']}] {last_created['summary']}** "
+                f"- routed to **{last_created['assigned_to']}** ({last_created['team']})."
             )
             c1, c2, c3, c4 = st.columns(4)
             with c1:
-                if st.button("Open Issue Details", type="primary", use_container_width=True, key="post_open_dlg"):
+                if st.button("Open Details", type="primary", icon=":material/open_in_full:", use_container_width=True, key="post_open_dlg"):
                     st.session_state.open_ticket_id = last_created["id"]
                     st.session_state.last_created_ticket = None
                     st.rerun()
             with c2:
-                if st.button("View on Sprint Board", use_container_width=True, key="post_go_board"):
+                if st.button("Sprint Board", icon=":material/view_kanban:", use_container_width=True, key="post_go_board"):
                     st.session_state.last_created_ticket = None
                     st.session_state.active_page = "Sprint Board"
                     st.rerun()
             with c3:
-                if st.button("Track Status", use_container_width=True, key="post_go_track"):
+                if st.button("Track Status", icon=":material/track_changes:", use_container_width=True, key="post_go_track"):
                     st.session_state.track_query_prefill = last_created["id"]
                     st.session_state.last_created_ticket = None
                     st.session_state.active_page = "Track Request"
                     st.rerun()
             with c4:
-                if st.button("Dismiss", use_container_width=True, key="post_dismiss"):
+                if st.button("Dismiss", icon=":material/close:", use_container_width=True, key="post_dismiss"):
                     st.session_state.last_created_ticket = None
                     st.rerun()
         st.write("")
 
-    # Handle deep-link prefill from Apps & Guides ("Get Help")
+    # Deep-link prefill from Ei Apps & Guides ("Request Support")
     tool_prefill = st.session_state.pop("prefill_tool_context", None)
     if isinstance(tool_prefill, dict):
         st.session_state.selected_tpl_id = "custom_tool"
         st.session_state.tpl_override = {
-            "icon": "🛠️",
-            "label": f"Tool Support: {tool_prefill.get('title', '')}",
+            "svg": "sliders",
+            "label": f"Platform Support: {tool_prefill.get('title', '')}",
             "support_type": "Existing Dashboard Modification",
             "issue_type": "Task",
             "priority": "Medium",
@@ -112,15 +113,15 @@ def render_create_request_or_issue(tickets, users, user_names):
             "epic": DEFAULT_EPICS[0],
             "summary": f"[{tool_prefill.get('title', '')}] Support / Enhancement Request",
             "url": tool_prefill.get("url", ""),
-            "requirements": f"Tool: {tool_prefill.get('title', '')}\nRequested change or issue observed:\n- ",
+            "requirements": f"Platform: {tool_prefill.get('title', '')}\nRequested change or issue observed:\n- ",
             "description": f"Submitted directly from Ei Apps & Guides for {tool_prefill.get('title', '')}.",
             "subtasks": ["Reproduce / review requested change", "Implement & verify update"],
         }
 
-    # --- STEP 1: COMPACT COLORFUL TEMPLATE PILLS (NO CLUTTERED 8-CARD WALL!) ---
+    # --- STEP 1: COMPACT FLAT-ICON TEMPLATE PILLS ---
     with st.container(border=True):
-        st.markdown("**1. Start with a Template** *(optional — click any pill to pre-fill)*")
-        tpl_label_map = {f"{tp.get('icon', '✨')} {tp['label']}": tp for tp in REQUEST_TEMPLATES}
+        st.markdown("**1. Start from a Template** *(optional - click any pill to pre-fill fields & starter checklist)*")
+        tpl_label_map = {f"{tp.get('mat', ':material/description:')} {tp['label']}": tp for tp in REQUEST_TEMPLATES}
         pill_options = list(tpl_label_map.keys())
 
         cur_tpl_id = st.session_state.get("selected_tpl_id", "")
@@ -151,34 +152,36 @@ def render_create_request_or_issue(tickets, users, user_names):
             st.session_state.selected_tpl_id = ""
 
         if active_tpl:
+            tpl_ic = svg_icon(active_tpl.get("svg", "check_circle"), size=16, color="#0f766e", stroke_width=2.2)
             bc1, bc2 = st.columns([4.8, 1])
             with bc1:
                 st.markdown(
                     f"""
-                    <div style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:10px; padding:9px 14px; font-size:0.84rem; color:#0f766e;">
-                        <strong>{active_tpl.get('icon', '✨')} { _esc(active_tpl['label']) }</strong> applied —
-                        pre-filled fields + <strong>{len(active_tpl.get('subtasks', []))} starter checklist items</strong>.
+                    <div style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:10px; padding:9px 14px; font-size:0.84rem; color:#0f766e; display:flex; align-items:center; gap:9px;">
+                        {tpl_ic}
+                        <span><strong>{_esc(active_tpl['label'])}</strong> applied - pre-filled fields + <strong>{len(active_tpl.get('subtasks', []))} starter checklist items</strong>.</span>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
             with bc2:
                 if cur_tpl_id == "custom_tool":
-                    if st.button("Clear", use_container_width=True, key="clr_custom_tpl"):
+                    if st.button("Clear", icon=":material/close:", use_container_width=True, key="clr_custom_tpl"):
                         st.session_state.selected_tpl_id = ""
                         st.session_state.tpl_override = None
                         st.rerun()
 
     st.write("")
 
-    # --- STEP 2: CLEAN FORM MODE SWITCH ---
+    # --- STEP 2: CLEAN SEGMENTED FORM MODE SWITCH ---
+    mode_opts = [":material/bolt: Quick Support Request", ":material/engineering: Detailed Agile Issue"]
     mode = st.segmented_control(
-        "Form Complexity",
-        ["⚡ Quick Support Request", "🛠️ Detailed Agile Issue"],
-        default="⚡ Quick Support Request",
+        "Intake Mode",
+        mode_opts,
+        default=mode_opts[0],
         label_visibility="collapsed",
         key="intake_form_mode",
-    ) or "⚡ Quick Support Request"
+    ) or mode_opts[0]
 
     u_auth = st.session_state.get("user_auth") or {}
     default_name = u_auth.get("name", "")
@@ -187,12 +190,12 @@ def render_create_request_or_issue(tickets, users, user_names):
     form_ver = (active_tpl["id"] if active_tpl and "id" in active_tpl else cur_tpl_id) or "blank"
 
     # ==========================================
-    # MODE 1: QUICK SUPPORT REQUEST (SIMPLE & FRIENDLY)
+    # MODE 1: QUICK SUPPORT REQUEST
     # ==========================================
-    if mode == "⚡ Quick Support Request":
+    if mode == mode_opts[0]:
         with st.container(border=True):
-            st.markdown("#### Tell us what you need")
-            st.caption("We'll automatically route your request to the right Ei team and send you a tracking key.")
+            st.markdown("#### Request Details")
+            st.caption("Automatically routed to the appropriate Ei team with instant tracking key generation.")
 
             with st.form(f"simple_req_form_{form_ver}", clear_on_submit=False):
                 c_r1, c_r2 = st.columns(2)
@@ -202,7 +205,7 @@ def render_create_request_or_issue(tickets, users, user_names):
                     req_email = st.text_input("Your Work Email*", value=default_email, placeholder="name@ei.study")
 
                 req_summary_in = st.text_input(
-                    "What do you need? (Short Headline)*",
+                    "Request Headline / Summary*",
                     value=active_tpl["summary"] if active_tpl else "",
                     placeholder="e.g., Add city filter to Skill Book Dashboard",
                 )
@@ -214,26 +217,26 @@ def render_create_request_or_issue(tickets, users, user_names):
                 with c_ctx2:
                     pri_keys = list(AJWINE_PRIORITIES.keys())
                     def_pri = active_tpl["priority"] if active_tpl and active_tpl.get("priority") in pri_keys else "Medium"
-                    req_priority = st.selectbox("Urgency*", pri_keys, index=pri_keys.index(def_pri))
+                    req_priority = st.selectbox("Priority*", pri_keys, index=pri_keys.index(def_pri))
                 with c_ctx3:
                     req_assign = st.selectbox("Preferred Assignee (Optional)", assign_options, index=0)
 
                 req_requirements = st.text_area(
-                    "Details & Deliverables*",
+                    "Deliverables & Requirements*",
                     value=active_tpl["requirements"] if active_tpl else "",
-                    placeholder="Share key details, metrics, target audience, or steps to reproduce...",
+                    placeholder="List key metrics, audience, dimensions, or steps to reproduce...",
                     height=110,
                 )
                 req_desc = st.text_area(
-                    "Context / Why is this needed?*",
+                    "Business Context & Target Timeline*",
                     value=active_tpl["description"] if active_tpl else "",
-                    placeholder="Helpful background or target deadline...",
+                    placeholder="Why is this needed and when is it required?",
                     height=85,
                 )
 
-                with st.expander("🔗 Optional Link & Email Notifications", expanded=False):
+                with st.expander("Reference Link & Email Notification Preferences", expanded=False, icon=":material/mail:"):
                     req_url = st.text_input(
-                        "Reference Dashboard / Figma / Sheet URL",
+                        "Reference Dashboard / Figma / Document URL",
                         value=active_tpl.get("url", "") if active_tpl else "",
                         placeholder="https://...",
                     )
@@ -246,11 +249,11 @@ def render_create_request_or_issue(tickets, users, user_names):
                         notify_adm = st.checkbox("Email Admin", value=True, key=f"s_nad_{form_ver}")
                     req_cc = st.text_input("Additional CC (comma-separated)", placeholder="manager@ei.study")
 
-                submit_simple = st.form_submit_button("Submit Request →", type="primary", use_container_width=True)
+                submit_simple = st.form_submit_button("Submit Support Request", type="primary", icon=":material/send:", use_container_width=True)
 
             if submit_simple:
                 if not (req_name.strip() and "@" in req_email and req_summary_in.strip() and req_requirements.strip() and req_desc.strip()):
-                    st.error("Please fill in Your Name, a valid Work Email, Headline, Details, and Context.")
+                    st.error("Please fill in Your Name, a valid Work Email, Headline, Deliverables, and Context.")
                 else:
                     t_id = generate_short_id("EI", [x.get("id") for x in tickets])
                     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -399,7 +402,7 @@ def render_create_request_or_issue(tickets, users, user_names):
                 a_req = st.text_area("Acceptance Criteria & Requirements*", value=active_tpl["requirements"] if active_tpl else "", height=105)
                 a_desc = st.text_area("Detailed Context / User Story*", value=active_tpl["description"] if active_tpl else "", height=90)
 
-                with st.expander("⚙️ Due Date, Blockers, Labels & Notifications", expanded=False):
+                with st.expander("Due Date, Blockers, Labels & Notifications", expanded=False, icon=":material/tune:"):
                     p1, p2, p3 = st.columns(3)
                     with p1:
                         a_due = st.date_input("Target Due Date", value=None)
@@ -417,7 +420,7 @@ def render_create_request_or_issue(tickets, users, user_names):
                         a_nadm = st.checkbox("Notify Admin", value=True, key=f"a_nad_{form_ver}")
                     a_cc = st.text_input("Additional CC", placeholder="colleague@ei.study", key=f"a_cc_{form_ver}")
 
-                submit_agile = st.form_submit_button("Create Agile Issue →", type="primary", use_container_width=True)
+                submit_agile = st.form_submit_button("Create Agile Issue", type="primary", icon=":material/add_task:", use_container_width=True)
 
             if submit_agile:
                 if not (a_name.strip() and "@" in a_email and a_summary.strip() and a_req.strip() and a_desc.strip()):
@@ -533,11 +536,12 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
 
 
 def render_track_request(tickets, users):
-    """Friendly, parcel-tracker style Request Status Lookup."""
+    """Executive Live Request Status Lookup with interactive milestone stepper."""
     render_page_header(
         "Track Request Status",
-        "Check live progress, owner, checklist completion, and updates using any Ticket Key or Work Email.",
-        badge_text="🔍 Live Status Tracker",
+        "Check live workflow progress, owner assignment, checklist milestones, and audit history using any Ticket Key or Work Email.",
+        badge_text="Live Status Tracker",
+        badge_icon="search",
         variant="violet",
     )
 
@@ -556,13 +560,13 @@ def render_track_request(tickets, users):
             lookup = st.text_input(
                 "Enter Ticket ID or Work Email",
                 value=default_q,
-                placeholder="🔍 e.g. EI-1001, EI-1003, or neha.patel@ei.study",
+                placeholder="Enter Ticket ID (e.g., EI-1001, EI-1003) or work email (e.g., neha.patel@ei.study)...",
                 key="track_lookup_input",
                 label_visibility="collapsed",
             ).strip()
             st.session_state.track_lookup_val = lookup
         with c2:
-            if st.button("Clear", use_container_width=True, key="track_clr"):
+            if st.button("Clear", icon=":material/close:", use_container_width=True, key="track_clr"):
                 st.session_state.track_lookup_val = ""
                 st.rerun()
 
@@ -581,7 +585,7 @@ def render_track_request(tickets, users):
     st.write("")
 
     if not lookup:
-        st.info("Enter a Ticket ID (like `EI-1001`) or click one of the ticket pills above to see live progress.")
+        st.info("Enter a Ticket ID (such as `EI-1001`) or click one of the ticket pills above to inspect live progress.")
         return
 
     q_low = lookup.lower()
@@ -594,7 +598,7 @@ def render_track_request(tickets, users):
     ]
 
     if not matches:
-        st.warning(f"No tickets matched `{lookup}`. Double-check your Ticket Key or Work Email.")
+        st.warning(f"No tickets matched `{lookup}`. Verify your Ticket Key or Work Email.")
         return
 
     st.caption(f"Showing **{len(matches)}** matching request(s)")
@@ -610,13 +614,13 @@ def render_track_request(tickets, users):
             with h1:
                 st.markdown(f"#### [{tid}] {t.get('summary', 'Untitled')}")
                 st.markdown(
-                    f"<span class='ei-pill' style='background:{st_m['bg']}; color:{st_m['color']}; border:1px solid {st_m['border']};'>{st_m.get('icon','')} {t.get('status')}</span> &nbsp;"
-                    f"<span class='ei-pill' style='background:{pri_m['bg']}; color:{pri_m['color']};'>{pri_m.get('icon','')} {t.get('priority_str')}</span> &nbsp;"
+                    f"<span class='ei-pill' style='background:{st_m['bg']}; color:{st_m['color']}; border:1px solid {st_m['border']};'>{t.get('status')}</span> &nbsp;"
+                    f"<span class='ei-pill' style='background:{pri_m['bg']}; color:{pri_m['color']};'>{t.get('priority_str')} Priority</span> &nbsp;"
                     f"<span style='font-size:0.83rem; color:#64748b;'>Owner: <strong>{_esc(t.get('assigned_to'))}</strong> · {_esc(t.get('team'))}</span>",
                     unsafe_allow_html=True,
                 )
             with h2:
-                if st.button("Open Details", key=f"trk_open_{tid}", use_container_width=True):
+                if st.button("Open Details", icon=":material/open_in_full:", key=f"trk_open_{tid}", use_container_width=True):
                     st.session_state.open_ticket_id = tid
                     st.rerun()
 
@@ -625,9 +629,12 @@ def render_track_request(tickets, users):
             subtasks = t.get("subtasks", [])
             if subtasks:
                 done_s = sum(1 for s in subtasks if s.get("done"))
-                st.progress(done_s / len(subtasks), text=f"Checklist: {done_s}/{len(subtasks)} steps completed")
+                st.progress(done_s / len(subtasks), text=f"Checklist Progress: {done_s}/{len(subtasks)} steps completed")
 
-            with st.expander(f"💬 Comments ({len(t.get('comments', []))}) & Timeline ({len(t.get('assigned_history', []))})"):
+            with st.expander(
+                f"Comments ({len(t.get('comments', []))}) & Audit Timeline ({len(t.get('assigned_history', []))})",
+                icon=":material/forum:",
+            ):
                 col_c, col_h = st.columns([1.2, 1])
                 with col_c:
                     for cm in t.get("comments", []):
@@ -636,8 +643,8 @@ def render_track_request(tickets, users):
                             f"<span style='color:#64748b; font-size:0.76rem;'>({cm.get('timestamp')})</span><br/>{_esc(cm.get('text'))}</div>",
                             unsafe_allow_html=True,
                         )
-                    follow_txt = st.text_input("Add follow-up note", key=f"trk_cm_{tid}", placeholder="Ask a question or add info...")
-                    if st.button("Post Follow-Up", type="primary", key=f"trk_cm_btn_{tid}"):
+                    follow_txt = st.text_input("Add follow-up note", key=f"trk_cm_{tid}", placeholder="Ask a question or provide additional context...")
+                    if st.button("Post Follow-Up", type="primary", icon=":material/send:", key=f"trk_cm_btn_{tid}"):
                         if follow_txt.strip():
                             t.setdefault("comments", []).append(
                                 {
@@ -647,8 +654,8 @@ def render_track_request(tickets, users):
                                 }
                             )
                             save_data(tickets, TICKET_JSON)
-                            st.toast("Follow-up comment posted!")
+                            st.toast("Follow-up comment posted")
                             st.rerun()
                 with col_h:
                     for h in reversed(t.get("assigned_history", [])):
-                        st.markdown(f"- `{h.get('timestamp')}` **{h.get('from_status')} → {h.get('to_status')}** — {h.get('note')} *({h.get('by')})*")
+                        st.markdown(f"- `{h.get('timestamp')}` **{h.get('from_status')} to {h.get('to_status')}** - {h.get('note')} *({h.get('by')})*")

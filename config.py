@@ -109,14 +109,14 @@ USER_ROLE_OPTIONS = [
     "Viewer",
 ]
 
-# --- AJWINE TAXONOMY ---
+# --- AJWINE TAXONOMY (FLAT VECTOR ICONS ONLY) ---
 AJWINE_ISSUE_TYPES = {
-    "Story": {"icon": "✨", "color": "#0d9488", "bg": "#ccfbf1", "border": "#5eead4", "desc": "User story, capability, or dashboard feature"},
-    "Bug": {"icon": "🐛", "color": "#e11d48", "bg": "#ffe4e6", "border": "#fda4af", "desc": "Defect, broken flow, or data discrepancy"},
-    "Task": {"icon": "⚡", "color": "#4f46e5", "bg": "#e0e7ff", "border": "#a5b4fc", "desc": "Operational work, SQL extraction, or maintenance"},
-    "Campaign": {"icon": "📣", "color": "#ea580c", "bg": "#ffedd5", "border": "#fdba74", "desc": "Poster, copy, email or WhatsApp campaign"},
-    "Epic": {"icon": "🚀", "color": "#7c3aed", "bg": "#ede9fe", "border": "#c4b5fd", "desc": "High-level strategic initiative or milestone"},
-    "Sub-task": {"icon": "☑️", "color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "desc": "Granular checklist action item"},
+    "Story": {"svg": "sparkles", "mat": ":material/auto_awesome:", "color": "#0d9488", "bg": "#ccfbf1", "border": "#5eead4", "desc": "User story, capability, or dashboard feature"},
+    "Bug": {"svg": "bug", "mat": ":material/bug_report:", "color": "#e11d48", "bg": "#ffe4e6", "border": "#fda4af", "desc": "Defect, broken flow, or data discrepancy"},
+    "Task": {"svg": "bolt", "mat": ":material/bolt:", "color": "#4f46e5", "bg": "#e0e7ff", "border": "#a5b4fc", "desc": "Operational work, SQL extraction, or maintenance"},
+    "Campaign": {"svg": "megaphone", "mat": ":material/campaign:", "color": "#ea580c", "bg": "#ffedd5", "border": "#fdba74", "desc": "Poster, copy, email or WhatsApp campaign"},
+    "Epic": {"svg": "rocket", "mat": ":material/rocket_launch:", "color": "#7c3aed", "bg": "#ede9fe", "border": "#c4b5fd", "desc": "High-level strategic initiative or milestone"},
+    "Sub-task": {"svg": "clipboard_check", "mat": ":material/checklist:", "color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "desc": "Granular checklist action item"},
 }
 
 AJWINE_STATUSES = [
@@ -129,19 +129,19 @@ AJWINE_STATUSES = [
 ]
 
 STATUS_META = {
-    "Backlog": {"icon": "📥", "color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "dot": "#64748b", "accent": "#64748b"},
-    "To Do": {"icon": "📌", "color": "#4338ca", "bg": "#eef2ff", "border": "#c7d2fe", "dot": "#4f46e5", "accent": "#6366f1"},
-    "In Progress": {"icon": "⚡", "color": "#0f766e", "bg": "#ccfbf1", "border": "#5eead4", "dot": "#0d9488", "accent": "#14b8a6"},
-    "In Review": {"icon": "👀", "color": "#7c3aed", "bg": "#f3e8ff", "border": "#d8b4fe", "dot": "#8b5cf6", "accent": "#8b5cf6"},
-    "Blocked": {"icon": "🚨", "color": "#be123c", "bg": "#ffe4e6", "border": "#fda4af", "dot": "#e11d48", "accent": "#f43f5e"},
-    "Done": {"icon": "✅", "color": "#047857", "bg": "#d1fae5", "border": "#6ee7b7", "dot": "#10b981", "accent": "#10b981"},
+    "Backlog": {"svg": "inbox", "color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "dot": "#64748b", "accent": "#64748b"},
+    "To Do": {"svg": "layers", "color": "#4338ca", "bg": "#eef2ff", "border": "#c7d2fe", "dot": "#4f46e5", "accent": "#6366f1"},
+    "In Progress": {"svg": "bolt", "color": "#0f766e", "bg": "#ccfbf1", "border": "#5eead4", "dot": "#0d9488", "accent": "#14b8a6"},
+    "In Review": {"svg": "eye", "color": "#7c3aed", "bg": "#f3e8ff", "border": "#d8b4fe", "dot": "#8b5cf6", "accent": "#8b5cf6"},
+    "Blocked": {"svg": "alert_triangle", "color": "#be123c", "bg": "#ffe4e6", "border": "#fda4af", "dot": "#e11d48", "accent": "#f43f5e"},
+    "Done": {"svg": "check_circle", "color": "#047857", "bg": "#d1fae5", "border": "#6ee7b7", "dot": "#10b981", "accent": "#10b981"},
 }
 
 AJWINE_PRIORITIES = {
-    "Critical": {"level": 1, "icon": "🔴", "color": "#e11d48", "bg": "#ffe4e6", "sla_response": "2 hrs", "sla_resolve": "1 business day"},
-    "High": {"level": 2, "icon": "🟠", "color": "#ea580c", "bg": "#ffedd5", "sla_response": "4 hrs", "sla_resolve": "2 business days"},
-    "Medium": {"level": 3, "icon": "🟡", "color": "#d97706", "bg": "#fef3c7", "sla_response": "1 business day", "sla_resolve": "5 business days"},
-    "Low": {"level": 4, "icon": "🟢", "color": "#059669", "bg": "#d1fae5", "sla_response": "2 business days", "sla_resolve": "10 business days"},
+    "Critical": {"level": 1, "svg": "alert_circle", "color": "#e11d48", "bg": "#ffe4e6", "sla_response": "2 hrs", "sla_resolve": "1 business day"},
+    "High": {"level": 2, "svg": "flag", "color": "#ea580c", "bg": "#ffedd5", "sla_response": "4 hrs", "sla_resolve": "2 business days"},
+    "Medium": {"level": 3, "svg": "activity", "color": "#d97706", "bg": "#fef3c7", "sla_response": "1 business day", "sla_resolve": "5 business days"},
+    "Low": {"level": 4, "svg": "check", "color": "#059669", "bg": "#d1fae5", "sla_response": "2 business days", "sla_resolve": "10 business days"},
 }
 
 PRIORITY_INT_TO_STR = {1: "Critical", 2: "High", 3: "Medium", 4: "Low"}
@@ -211,7 +211,8 @@ STORY_POINT_HELP_TEXT = (
 REQUEST_TEMPLATES = [
     {
         "id": "tpl_new_dashboard",
-        "icon": "📊",
+        "svg": "chart_bar",
+        "mat": ":material/bar_chart:",
         "color": "#0d9488",
         "label": "New Dashboard",
         "tag": "Analytics · Story",
@@ -243,7 +244,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_dashboard_mod",
-        "icon": "🎛️",
+        "svg": "sliders",
+        "mat": ":material/tune:",
         "color": "#4f46e5",
         "label": "Dashboard Update",
         "tag": "Enhancement · Task",
@@ -273,7 +275,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_bug_report",
-        "icon": "🐛",
+        "svg": "bug",
+        "mat": ":material/bug_report:",
         "color": "#e11d48",
         "label": "Bug / Data Issue",
         "tag": "Incident · Bug",
@@ -303,7 +306,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_sql_extract",
-        "icon": "🗄️",
+        "svg": "database",
+        "mat": ":material/database:",
         "color": "#0284c7",
         "label": "SQL / Data Extract",
         "tag": "Data · Task",
@@ -333,7 +337,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_creative_poster",
-        "icon": "🎨",
+        "svg": "palette",
+        "mat": ":material/palette:",
         "color": "#ea580c",
         "label": "Poster & Creative",
         "tag": "Marketing · Campaign",
@@ -363,7 +368,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_email_whatsapp",
-        "icon": "📣",
+        "svg": "megaphone",
+        "mat": ":material/campaign:",
         "color": "#d97706",
         "label": "Email / WhatsApp Blast",
         "tag": "Broadcast · Campaign",
@@ -394,7 +400,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_school_ops",
-        "icon": "🏫",
+        "svg": "building",
+        "mat": ":material/school:",
         "color": "#059669",
         "label": "School / ATS Support",
         "tag": "Operations · Task",
@@ -424,7 +431,8 @@ REQUEST_TEMPLATES = [
     },
     {
         "id": "tpl_architecture",
-        "icon": "⚙️",
+        "svg": "cpu",
+        "mat": ":material/architecture:",
         "color": "#7c3aed",
         "label": "Architecture / API",
         "tag": "Engineering · Story",

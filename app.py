@@ -1,7 +1,7 @@
 """
-Ei Workspace — Two-Product Architecture:
-  1. Ei Ajwine Workspace (/)           — Agile Delivery, Request Intake, Planning, Tracking & Insights
-  2. Ei Apps & Guides    (/app&guide)  — Vibrant Enterprise Tool Catalog, Step-by-Step Guides & Tool Finder
+Ei Workspace — Two-Product Executive Architecture (100% Flat Vector Icons, Zero Emojis):
+  1. Ei Ajwine Workspace (/)           — Home, Sprint Board, Planning, Tracking, Insights, Team Capacity, My Workspace & Admin
+  2. Ei Apps & Guides    (/app&guide)  — Explore Apps, Operating Guides, Tool Finder, Pinned Favorites & Playbook
 """
 import os
 from datetime import datetime
@@ -33,6 +33,7 @@ from components import (  # noqa: E402
     open_quick_create_dialog,
     open_ticket_dialog,
 )
+from icons import svg_icon  # noqa: E402
 from storage import is_mongo_available, load_data, merge_required_cases  # noqa: E402
 from styles import inject_global_styles  # noqa: E402
 from views_admin import render_admin_portal  # noqa: E402
@@ -44,9 +45,9 @@ from views_board import (  # noqa: E402
 )
 from views_directory import DIR_VIEWS, render_apps_and_guides  # noqa: E402
 from views_intake import render_create_request_or_issue, render_track_request  # noqa: E402
-from views_portal import render_user_portal  # noqa: E402
+from views_portal import render_team_capacity_page, render_user_portal  # noqa: E402
 
-# Inject vibrant One Ei CSS system
+# Inject executive One Ei CSS system
 inject_global_styles()
 
 # --- INITIALIZE SESSION STATE ---
@@ -62,36 +63,44 @@ page_workspace = None
 page_apps_route = None
 
 
+def _is_valid_http(url):
+    return isinstance(url, str) and url.strip().lower().startswith(("http://", "https://"))
+
+
 def _render_ajwine_sidebar(tickets, directory):
-    """Vibrant, uncluttered sidebar for Product 1: Ei Ajwine Workspace."""
+    """Executive, de-cluttered sidebar for Product 1: Ei Ajwine Workspace."""
     with st.sidebar:
+        brand_ic = svg_icon("kanban", size=20, color="#ffffff", stroke_width=2.1)
         st.markdown(
-            """
+            f"""
             <div class="ei-sb-brand-card ei-sb-brand-ajwine">
-                <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; opacity:0.85; font-weight:700;">Product 1 · Ticketing</div>
-                <div style="font-family:'Lexend',sans-serif; font-weight:800; font-size:1.05rem; margin-top:2px;">Ei Ajwine Workspace</div>
-                <div style="font-size:0.75rem; opacity:0.88; margin-top:2px;">Requests, Sprints &amp; Delivery</div>
+                <div class="ei-sb-brand-icon">{brand_ic}</div>
+                <div>
+                    <div style="font-size:0.64rem; text-transform:uppercase; letter-spacing:0.09em; opacity:0.78; font-weight:700;">Product 1 · Ticketing</div>
+                    <div style="font-family:'Lexend',sans-serif; font-weight:800; font-size:0.98rem; line-height:1.2;">Ei Ajwine</div>
+                    <div style="font-size:0.72rem; opacity:0.84;">Delivery &amp; Operations</div>
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        # Primary CTA always 1 click away
-        if st.button("✨ + New Request", type="primary", use_container_width=True, key="sb_cta_create"):
+        if st.button("New Request", type="primary", icon=":material/add_circle:", use_container_width=True, key="sb_cta_create"):
             st.session_state.active_page = "Create Request"
             st.rerun()
 
         st.markdown('<div class="ei-sb-section">Workspace</div>', unsafe_allow_html=True)
         workspace_nav = [
-            ("Home", "🏠  Home"),
-            ("Sprint Board", "📋  Sprint Board"),
-            ("Planning & Roadmap", "🗓️  Planning & Roadmap"),
-            ("Track Request", "🔍  Track Status"),
+            ("Home", "Home", ":material/home:"),
+            ("Sprint Board", "Sprint Board", ":material/view_kanban:"),
+            ("Planning & Roadmap", "Planning & Roadmap", ":material/event_note:"),
+            ("Track Request", "Track Status", ":material/track_changes:"),
         ]
-        for page_key, label in workspace_nav:
+        for page_key, label, mat_icon in workspace_nav:
             is_active = st.session_state.active_page == page_key
             if st.button(
                 label,
+                icon=mat_icon,
                 key=f"nav_{page_key.lower().replace(' ', '_').replace('&', 'and')}",
                 type="primary" if is_active else "secondary",
                 use_container_width=True,
@@ -100,16 +109,17 @@ def _render_ajwine_sidebar(tickets, directory):
                     st.session_state.active_page = page_key
                     st.rerun()
 
-        st.markdown('<div class="ei-sb-section">Team & Governance</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ei-sb-section">Team & Insights</div>', unsafe_allow_html=True)
         team_nav = [
-            ("Insights & Standup", "📊  Insights & Standup"),
-            ("My Workspace", "👤  My Workspace"),
-            ("Admin Console", "🛡️  Admin Console"),
+            ("Insights & Standup", "Insights & Standup", ":material/insights:"),
+            ("Team Capacity", "Team Capacity", ":material/groups:"),
+            ("My Workspace", "My Workspace", ":material/person:"),
         ]
-        for page_key, label in team_nav:
+        for page_key, label, mat_icon in team_nav:
             is_active = st.session_state.active_page == page_key
             if st.button(
                 label,
+                icon=mat_icon,
                 key=f"nav_{page_key.lower().replace(' ', '_').replace('&', 'and')}",
                 type="primary" if is_active else "secondary",
                 use_container_width=True,
@@ -117,42 +127,58 @@ def _render_ajwine_sidebar(tickets, directory):
                 if not is_active:
                     st.session_state.active_page = page_key
                     st.rerun()
+
+        st.markdown('<div class="ei-sb-section">Governance</div>', unsafe_allow_html=True)
+        is_admin_active = st.session_state.active_page == "Admin Console"
+        if st.button(
+            "Admin Console",
+            icon=":material/admin_panel_settings:",
+            key="nav_admin_console",
+            type="primary" if is_admin_active else "secondary",
+            use_container_width=True,
+        ):
+            if not is_admin_active:
+                st.session_state.active_page = "Admin Console"
+                st.rerun()
 
         st.markdown('<div class="ei-sb-section">Switch Product</div>', unsafe_allow_html=True)
+        apps_ic = svg_icon("grid", size=16, color="#4f46e5", stroke_width=2.1)
         st.markdown(
             f"""
-            <div style="background:linear-gradient(135deg,#eef2ff 0%,#fffbeb 100%); border:1px solid #c7d2fe; border-radius:12px; padding:10px 12px; margin-bottom:6px;">
-                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.84rem; color:#3730a3;">🚀 Ei Apps &amp; Guides</div>
-                <div style="font-size:0.73rem; color:#475569; margin-top:2px;">{len(directory)} live tools &amp; step-by-step manuals</div>
+            <div style="background:linear-gradient(135deg,#eef2ff 0%,#f8fafc 100%); border:1px solid #c7d2fe; border-radius:12px; padding:10px 12px; margin-bottom:6px; display:flex; align-items:center; gap:9px;">
+                <div style="width:30px; height:30px; border-radius:8px; background:#e0e7ff; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">{apps_ic}</div>
+                <div>
+                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.82rem; color:#312e81;">Ei Apps &amp; Guides</div>
+                    <div style="font-size:0.71rem; color:#475569;">{len(directory)} platforms &amp; manuals</div>
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        if st.button("Open Apps & Guides ↗", key="sb_switch_to_apps", use_container_width=True):
+        if st.button("Open Apps & Guides", icon=":material/open_in_new:", key="sb_switch_to_apps", use_container_width=True):
             st.switch_page(page_apps_route)
 
         st.markdown("---")
 
-        # Account Card / Sign In
         u_auth = st.session_state.get("user_auth")
         if isinstance(u_auth, dict):
             u_name = u_auth.get("name", "User")
             u_role = u_auth.get("role", "Member")
             st.markdown(
                 f"""
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #0d9488; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
-                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.86rem; color:#18181b;">{u_name}</div>
-                    <div style="font-size:0.74rem; color:#64748b;">{u_role}</div>
+                <div style="background:#f8fafc; border:1px solid rgba(15,23,42,0.08); border-left:3.5px solid #0d9488; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
+                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.85rem; color:#0f172a;">{u_name}</div>
+                    <div style="font-size:0.73rem; color:#64748b;">{u_role}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
-            if st.button("Sign Out", use_container_width=True, key="sb_signout"):
+            if st.button("Sign Out", icon=":material/logout:", use_container_width=True, key="sb_signout"):
                 end_session()
                 st.session_state.active_page = "Home"
                 st.rerun()
         else:
-            if st.button("🔐 Sign In to Workspace", use_container_width=True, key="sb_signin"):
+            if st.button("Sign In", icon=":material/login:", use_container_width=True, key="sb_signin"):
                 st.session_state.active_page = "My Workspace"
                 st.rerun()
 
@@ -161,14 +187,14 @@ def _render_ajwine_sidebar(tickets, directory):
         mode_txt = "MongoDB Live" if mongo_ok else "Local JSON Sync"
         st.markdown(
             f"""
-            <div style="font-size:0.73rem; color:#64748b; display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
+            <div style="font-size:0.72rem; color:#64748b; display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
                 <span style="display:inline-flex; align-items:center; gap:6px;">
                     <span style="width:7px; height:7px; border-radius:50%; background:{dot_c}; display:inline-block;"></span>
                     {mode_txt}
                 </span>
                 <span>{len(tickets)} tickets</span>
             </div>
-            <div style="font-size:0.7rem; color:#94a3b8; margin-top:4px;">
+            <div style="font-size:0.69rem; color:#94a3b8; margin-top:4px;">
                 <strong style="color:#910d1a;">Ei</strong> Workspace &copy; {datetime.now().year}
             </div>
             """,
@@ -177,30 +203,38 @@ def _render_ajwine_sidebar(tickets, directory):
 
 
 def _render_apps_product_sidebar(directory):
-    """Vibrant, uncluttered sidebar for Product 2: Ei Apps & Guides (/app&guide)."""
+    """Executive, de-cluttered sidebar for Product 2: Ei Apps & Guides (/app&guide)."""
     with st.sidebar:
+        brand_ic = svg_icon("grid", size=20, color="#ffffff", stroke_width=2.1)
         st.markdown(
-            """
+            f"""
             <div class="ei-sb-brand-card ei-sb-brand-apps">
-                <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; opacity:0.88; font-weight:700;">Product 2 · Yellow Pages</div>
-                <div style="font-family:'Lexend',sans-serif; font-weight:800; font-size:1.05rem; margin-top:2px;">Ei Apps &amp; Guides</div>
-                <div style="font-size:0.75rem; opacity:0.9; margin-top:2px;">Live Tools &amp; Operating Manuals</div>
+                <div class="ei-sb-brand-icon">{brand_ic}</div>
+                <div>
+                    <div style="font-size:0.64rem; text-transform:uppercase; letter-spacing:0.09em; opacity:0.8; font-weight:700;">Product 2 · Directory</div>
+                    <div style="font-family:'Lexend',sans-serif; font-weight:800; font-size:0.98rem; line-height:1.2;">Ei Apps &amp; Guides</div>
+                    <div style="font-size:0.72rem; opacity:0.86;">{len(directory)} Live Platforms</div>
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        st.markdown('<div class="ei-sb-section">Discover</div>', unsafe_allow_html=True)
+        pins = st.session_state.get("pinned_tools", set())
+
+        st.markdown('<div class="ei-sb-section">Platform Hub</div>', unsafe_allow_html=True)
         nav_defs = [
-            ("Explore Apps", f"✨  Explore Apps ({len(directory)})"),
-            ("Step-by-Step Guides", "📖  Step-by-Step Guides"),
-            ("Tool Finder", "🧭  Which Tool Do I Need?"),
-            ("Playbook & Export", "📘  Playbook & Export"),
+            ("Explore Apps", f"Explore Apps ({len(directory)})", ":material/apps:"),
+            ("Operating Guides", "Operating Guides", ":material/menu_book:"),
+            ("Tool Finder", "Tool Finder", ":material/explore:"),
+            ("Pinned Favorites", f"Pinned Favorites ({len(pins)})", ":material/star:"),
+            ("Playbook & Export", "Playbook & Export", ":material/library_books:"),
         ]
-        for view_key, label in nav_defs:
+        for view_key, label, mat_icon in nav_defs:
             is_active = st.session_state.get("dir_subview", DIR_VIEWS[0]) == view_key
             if st.button(
                 label,
+                icon=mat_icon,
                 key=f"nav_apps_{view_key.lower().replace(' ', '_').replace('&', 'and').replace('-', '_')}",
                 type="primary" if is_active else "secondary",
                 use_container_width=True,
@@ -209,28 +243,30 @@ def _render_apps_product_sidebar(directory):
                     st.session_state.dir_subview = view_key
                     st.rerun()
 
-        pins = st.session_state.get("pinned_tools", set())
         if pins:
-            pinned_docs = [d for d in directory if d.get("title") in pins]
+            pinned_docs = [d for d in directory if d.get("title") in pins and _is_valid_http(d.get("url", ""))]
             if pinned_docs:
-                st.markdown('<div class="ei-sb-section">⭐ Pinned Favorites</div>', unsafe_allow_html=True)
+                st.markdown('<div class="ei-sb-section">Quick Launch</div>', unsafe_allow_html=True)
                 for p_doc in pinned_docs[:5]:
-                    if p_doc.get("url"):
-                        st.link_button(f"★ {p_doc['title'][:22]} ↗", p_doc["url"], use_container_width=True)
+                    st.link_button(p_doc["title"][:22], p_doc["url"], icon=":material/open_in_new:", use_container_width=True)
 
         st.markdown('<div class="ei-sb-section">Switch Product</div>', unsafe_allow_html=True)
+        aj_ic = svg_icon("kanban", size=16, color="#0f766e", stroke_width=2.1)
         st.markdown(
-            """
-            <div style="background:linear-gradient(135deg,#f0fdfa 0%,#eef2ff 100%); border:1px solid #99f6e4; border-radius:12px; padding:10px 12px; margin-bottom:6px;">
-                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.84rem; color:#0f766e;">📋 Ei Ajwine Ticketing</div>
-                <div style="font-size:0.73rem; color:#475569; margin-top:2px;">Raise requests, sprint board &amp; tracking</div>
+            f"""
+            <div style="background:linear-gradient(135deg,#f0fdfa 0%,#f8fafc 100%); border:1px solid #99f6e4; border-radius:12px; padding:10px 12px; margin-bottom:6px; display:flex; align-items:center; gap:9px;">
+                <div style="width:30px; height:30px; border-radius:8px; background:#ccfbf1; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">{aj_ic}</div>
+                <div>
+                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.82rem; color:#115e59;">Ei Ajwine</div>
+                    <div style="font-size:0.71rem; color:#475569;">Ticketing &amp; sprint board</div>
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        if st.button("← Open Ajwine Ticketing ↗", type="primary", use_container_width=True, key="apps_sb_to_ajwine"):
+        if st.button("Open Ajwine Workspace", type="primary", icon=":material/view_kanban:", use_container_width=True, key="apps_sb_to_ajwine"):
             st.switch_page(page_workspace)
-        if st.button("🛠️ Request Tool Support", use_container_width=True, key="apps_sb_req_help"):
+        if st.button("Request Tool Support", icon=":material/support_agent:", use_container_width=True, key="apps_sb_req_help"):
             st.session_state.active_page = "Create Request"
             st.switch_page(page_workspace)
 
@@ -240,11 +276,11 @@ def _render_apps_product_sidebar(directory):
         mode_txt = "MongoDB Live" if mongo_ok else "Local JSON Sync"
         st.markdown(
             f"""
-            <div style="font-size:0.73rem; color:#64748b; display:flex; align-items:center; gap:6px;">
+            <div style="font-size:0.72rem; color:#64748b; display:flex; align-items:center; gap:6px;">
                 <span style="width:7px; height:7px; border-radius:50%; background:{dot_c}; display:inline-block;"></span>
                 {mode_txt}
             </div>
-            <div style="font-size:0.7rem; color:#94a3b8; margin-top:4px;">
+            <div style="font-size:0.69rem; color:#94a3b8; margin-top:4px;">
                 <strong style="color:#910d1a;">Ei</strong> Apps &amp; Guides &copy; {datetime.now().year}
             </div>
             """,
@@ -273,6 +309,8 @@ def _handle_deep_links_once(tickets):
         st.session_state.active_page = "Planning & Roadmap"
     elif qp_tab in ("insights", "analytics", "standup", "workflow"):
         st.session_state.active_page = "Insights & Standup"
+    elif qp_tab in ("capacity", "team", "workload"):
+        st.session_state.active_page = "Team Capacity"
     elif qp_tab in ("track", "status"):
         st.session_state.active_page = "Track Request"
     elif qp_tab in ("portal", "my", "myportal"):
@@ -295,7 +333,6 @@ def render_workspace_route():
     _handle_deep_links_once(tickets)
     _render_ajwine_sidebar(tickets, directory)
 
-    # Global Dialog Triggers (pop-before-open prevents ghost reopening on X close)
     dlg_tid = st.session_state.pop("open_ticket_id", None)
     if dlg_tid:
         open_ticket_dialog(dlg_tid)
@@ -303,7 +340,6 @@ def render_workspace_route():
         open_quick_create_dialog()
 
     page = st.session_state.get("active_page", "Home")
-    # Graceful alias if any state still has old "Agile Board" name
     if page == "Agile Board":
         page = "Sprint Board"
 
@@ -315,6 +351,8 @@ def render_workspace_route():
         render_planning_and_roadmap(tickets, user_names)
     elif page == "Insights & Standup":
         render_insights_and_standup(tickets)
+    elif page == "Team Capacity":
+        render_team_capacity_page(tickets, users)
     elif page == "Create Request":
         render_create_request_or_issue(tickets, users, user_names)
     elif page == "Track Request":

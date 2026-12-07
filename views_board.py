@@ -1,8 +1,8 @@
 """
-Ei Workspace — De-cluttered, Multi-Page Ajwine Views:
+Ei Workspace — Executive Ajwine Views (100% Flat Vector Icons, Zero Emojis):
   1. Home Overview
-  2. Sprint Board (Kanban + List View)
-  3. Planning & Roadmap (Backlog Grooming + Epics)
+  2. Sprint Board (Kanban + Compact List View)
+  3. Planning & Roadmap (Backlog Grooming + Strategic Epics)
   4. Insights & Standup (Analytics + Standup Generator + Workflow/SLA)
 """
 import html
@@ -29,6 +29,7 @@ from config import (
     TEAMS_LIST,
     TICKET_JSON,
 )
+from icons import icon_tile, svg_icon
 from storage import get_actor_name, save_data, search_tickets_engine
 
 
@@ -37,72 +38,10 @@ def _esc(val):
 
 
 # ============================================================
-# PAGE 1: HOME OVERVIEW (CLEAN, CALM & ACTION-FIRST)
+# PAGE 1: HOME OVERVIEW (EXECUTIVE COMMAND CENTER)
 # ============================================================
 def render_home_overview(tickets, users, directory, on_open_apps=None):
-    """Welcoming, colorful, uncluttered Home Command Center."""
-    u_auth = st.session_state.get("user_auth")
-    if isinstance(u_auth, dict) and u_auth.get("name"):
-        title = f"Welcome back, {u_auth['name']} 👋"
-        subtitle = f"{u_auth.get('role', 'Team Member')} · {u_auth.get('team') or u_auth.get('department', 'Ei Workspace')}"
-        badge = "● Signed In"
-    else:
-        title = "Ei Ajwine Workspace"
-        subtitle = "Simple, colorful ticketing and agile delivery — raise requests, track progress, and ship together."
-        badge = "✦ Live Operations Hub"
-
-    render_page_header(title, subtitle, badge_text=badge, variant="ajwine")
-
-    # --- 3 Clear, Colorful Primary Action Cards ---
-    ac1, ac2, ac3 = st.columns(3)
-    with ac1:
-        st.markdown(
-            """
-            <div class="ei-action-tile" style="background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%); border-color:#fed7aa; border-left:5px solid #f97316;">
-                <div style="font-size:1.3rem;">✨</div>
-                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.98rem; color:#9a3412; margin-top:4px;">Need Help or a Dashboard?</div>
-                <div style="font-size:0.81rem; color:#64748b; margin-top:2px;">Submit a quick support request or pick a ready-made template.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("➕ New Request / Issue", type="primary", use_container_width=True, key="home_act_create"):
-            st.session_state.active_page = "Create Request"
-            st.rerun()
-
-    with ac2:
-        st.markdown(
-            """
-            <div class="ei-action-tile" style="background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 100%); border-color:#99f6e4; border-left:5px solid #0d9488;">
-                <div style="font-size:1.3rem;">📋</div>
-                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.98rem; color:#115e59; margin-top:4px;">Work on Active Sprint</div>
-                <div style="font-size:0.81rem; color:#64748b; margin-top:2px;">Move tasks across stages, update checklists, and clear blockers.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("📋 Open Sprint Board", use_container_width=True, key="home_act_board"):
-            st.session_state.active_page = "Sprint Board"
-            st.rerun()
-
-    with ac3:
-        st.markdown(
-            f"""
-            <div class="ei-action-tile" style="background:linear-gradient(135deg,#eef2ff 0%,#ffffff 100%); border-color:#c7d2fe; border-left:5px solid #4f46e5;">
-                <div style="font-size:1.3rem;">🚀</div>
-                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.98rem; color:#3730a3; margin-top:4px;">Ei Apps & Guides ({len(directory)})</div>
-                <div style="font-size:0.81rem; color:#64748b; margin-top:2px;">Launch live dashboards, school portals, and step-by-step manuals.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("🚀 Open Apps & Guides ↗", use_container_width=True, key="home_act_apps"):
-            if on_open_apps:
-                on_open_apps()
-
-    st.write("")
-
-    # --- 4 Vibrant KPI Tiles ---
+    """Refined, action-first Executive Home Overview."""
     active_tickets = [t for t in tickets if t.get("status") != "Done"]
     in_prog = [t for t in tickets if t.get("status") == "In Progress"]
     blocked = [t for t in tickets if t.get("status") == "Blocked" or t.get("blocked_by")]
@@ -111,24 +50,120 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
     done_pts = sum(int(t.get("story_points", 2)) for t in done_tickets)
     pct_vel = int((done_pts / total_pts) * 100) if total_pts else 0
 
+    u_auth = st.session_state.get("user_auth")
+    if isinstance(u_auth, dict) and u_auth.get("name"):
+        title = f"Welcome back, {u_auth['name']}"
+        subtitle = f"{u_auth.get('role', 'Team Member')} · {u_auth.get('team') or u_auth.get('department', 'Ei Workspace')}"
+        badge = "Authenticated Session"
+        badge_ic = "user"
+    else:
+        title = "Ei Ajwine Workspace"
+        subtitle = "Unified agile delivery, structured request intake, live tracking, and cross-team operations."
+        badge = "Operations Command"
+        badge_ic = "kanban"
+
+    render_page_header(
+        title,
+        subtitle,
+        badge_text=badge,
+        badge_icon=badge_ic,
+        variant="ajwine",
+        stats=[
+            (len(active_tickets), "Active"),
+            (f"{pct_vel}%", "Velocity"),
+            (len(directory), "Ei Tools"),
+        ],
+    )
+
+    # --- 3 Executive Launch Tiles with Flat Vector Icons ---
+    ac1, ac2, ac3 = st.columns(3)
+    with ac1:
+        t1 = icon_tile("plus", color="#ea580c", bg="#ffedd5", border="#fdba74", size=38, icon_size=19, radius=10)
+        st.markdown(
+            f"""
+            <div class="ei-action-tile" style="background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%); border-color:#fed7aa; border-left:4px solid #ea580c;">
+                <div style="display:flex; align-items:center; gap:11px;">
+                    {t1}
+                    <div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:#9a3412;">Raise a Request</div>
+                        <div style="font-size:0.79rem; color:#64748b; margin-top:2px;">Submit support tickets or use pre-built templates.</div>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("New Request / Issue", type="primary", icon=":material/add_circle:", use_container_width=True, key="home_act_create"):
+            st.session_state.active_page = "Create Request"
+            st.rerun()
+
+    with ac2:
+        t2 = icon_tile("kanban", color="#0d9488", bg="#ccfbf1", border="#5eead4", size=38, icon_size=19, radius=10)
+        st.markdown(
+            f"""
+            <div class="ei-action-tile" style="background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 100%); border-color:#99f6e4; border-left:4px solid #0d9488;">
+                <div style="display:flex; align-items:center; gap:11px;">
+                    {t2}
+                    <div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:#115e59;">Active Sprint Board</div>
+                        <div style="font-size:0.79rem; color:#64748b; margin-top:2px;">Advance tasks across stages and unblock priorities.</div>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Open Sprint Board", icon=":material/view_kanban:", use_container_width=True, key="home_act_board"):
+            st.session_state.active_page = "Sprint Board"
+            st.rerun()
+
+    with ac3:
+        t3 = icon_tile("grid", color="#4f46e5", bg="#eef2ff", border="#c7d2fe", size=38, icon_size=19, radius=10)
+        st.markdown(
+            f"""
+            <div class="ei-action-tile" style="background:linear-gradient(135deg,#eef2ff 0%,#ffffff 100%); border-color:#c7d2fe; border-left:4px solid #4f46e5;">
+                <div style="display:flex; align-items:center; gap:11px;">
+                    {t3}
+                    <div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:#3730a3;">Ei Apps &amp; Guides ({len(directory)})</div>
+                        <div style="font-size:0.79rem; color:#64748b; margin-top:2px;">Launch live dashboards, school portals &amp; guides.</div>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Open Apps & Guides", icon=":material/open_in_new:", use_container_width=True, key="home_act_apps"):
+            if on_open_apps:
+                on_open_apps()
+
+    st.write("")
+
+    # --- 4 Executive KPI Cards with Duotone Flat SVG Icons ---
     render_kpi_row(
         [
-            {"label": "Active Issues", "value": len(active_tickets), "sub": f"{len(tickets)} total tracked", "color": "#4f46e5", "icon": "📌"},
-            {"label": "In Progress", "value": len(in_prog), "sub": "Currently moving", "color": "#0d9488", "icon": "⚡"},
-            {"label": "Needs Attention", "value": len(blocked), "sub": "Blocked or waiting", "color": "#e11d48", "icon": "🚨"},
-            {"label": "Sprint Velocity", "value": f"{pct_vel}%", "sub": f"{done_pts}/{total_pts} pts shipped", "color": "#10b981", "icon": "🏆"},
+            {"label": "Active Issues", "value": len(active_tickets), "sub": f"{len(tickets)} total tracked", "color": "#4f46e5", "svg": "layers"},
+            {"label": "In Progress", "value": len(in_prog), "sub": "Currently in delivery", "color": "#0d9488", "svg": "bolt"},
+            {"label": "Needs Attention", "value": len(blocked), "sub": "Blocked or waiting", "color": "#e11d48", "svg": "alert_triangle"},
+            {"label": "Sprint Velocity", "value": f"{pct_vel}%", "sub": f"{done_pts}/{total_pts} pts delivered", "color": "#059669", "svg": "trending_up"},
         ]
     )
 
     st.write("")
 
     # --- Focused 2-Column Workspace Pulse ---
-    col_left, col_right = st.columns([1.25, 1])
+    col_left, col_right = st.columns([1.28, 1])
 
     with col_left:
         with st.container(border=True):
-            st.markdown("#### 🚨 Needs Attention Right Now")
-            st.caption("Blocked items and Critical/High priorities — click any item to inspect.")
+            att_ic = svg_icon("alert_circle", size=18, color="#e11d48", stroke_width=2.1)
+            st.markdown(
+                f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">{att_ic}'
+                f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:#0f172a;">Priority &amp; Blocker Queue</span></div>',
+                unsafe_allow_html=True,
+            )
+            st.caption("Blocked items and Critical/High priorities requiring immediate visibility.")
+
             attention_list = [
                 t
                 for t in active_tickets
@@ -139,24 +174,24 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
             attention_list.sort(key=lambda x: (0 if x.get("status") == "Blocked" else 1, int(x.get("priority", 3))))
 
             if not attention_list:
-                st.success("All clear — zero blocked or critical issues right now!")
+                st.success("All clear - no blocked or critical open issues right now.")
             else:
                 for t in attention_list[:4]:
                     st_m = STATUS_META.get(t.get("status", "To Do"), STATUS_META["To Do"])
                     pri_m = AJWINE_PRIORITIES.get(t.get("priority_str", "Medium"), AJWINE_PRIORITIES["Medium"])
-                    blk_txt = f" · 🚨 Blocked by {t['blocked_by']}" if t.get("blocked_by") else ""
+                    blk_txt = f" · Blocked by {t['blocked_by']}" if t.get("blocked_by") else ""
 
                     r1, r2 = st.columns([4.2, 1.0])
                     with r1:
                         st.markdown(
                             f"""
-                            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid {pri_m['color']}; border-radius:10px; padding:10px 12px; margin-bottom:6px;">
-                                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.88rem; color:#18181b;">
+                            <div style="background:#f8fafc; border:1px solid rgba(15,23,42,0.08); border-left:4px solid {pri_m['color']}; border-radius:11px; padding:10px 13px; margin-bottom:6px;">
+                                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.87rem; color:#0f172a;">
                                     [{_esc(t['id'])}] {_esc(t.get('summary', ''))}
                                 </div>
-                                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:5px;">
-                                    <span class="ei-pill" style="background:{pri_m['bg']}; color:{pri_m['color']};">{pri_m.get('icon','')} {_esc(t.get('priority_str'))}</span>
-                                    <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']};">{st_m.get('icon','')} {_esc(t.get('status'))}</span>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px;">
+                                    <span class="ei-pill" style="background:{pri_m['bg']}; color:{pri_m['color']};">{_esc(t.get('priority_str'))}</span>
+                                    <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']};">{_esc(t.get('status'))}</span>
                                     <span style="font-size:0.78rem; color:#64748b;">Owner: <strong>{_esc(t.get('assigned_to', 'Unassigned'))}</strong>{_esc(blk_txt)}</span>
                                 </div>
                             </div>
@@ -173,10 +208,15 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
         with st.container(border=True):
             u_name = u_auth.get("name") if isinstance(u_auth, dict) else None
             if u_name:
-                st.markdown(f"#### ⚡ {u_name}'s Next Up")
+                nxt_ic = svg_icon("bolt", size=18, color="#0d9488", stroke_width=2.1)
+                st.markdown(
+                    f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">{nxt_ic}'
+                    f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:#0f172a;">{_esc(u_name)}\'s Next Up</span></div>',
+                    unsafe_allow_html=True,
+                )
                 my_open = [t for t in active_tickets if t.get("assigned_to") == u_name]
                 if not my_open:
-                    st.info("Your queue is clear! Check the Sprint Board or raise a new request.")
+                    st.info("Your queue is clear. Pick up work from the Sprint Board or raise a new request.")
                 else:
                     for t in my_open[:4]:
                         st_m = STATUS_META.get(t.get("status", "To Do"), STATUS_META["To Do"])
@@ -184,9 +224,9 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                         with c1:
                             st.markdown(
                                 f"""
-                                <div style="padding:8px 10px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; margin-bottom:6px;">
-                                    <div style="font-weight:700; font-size:0.86rem; color:#18181b;">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:58])}</div>
-                                    <div style="margin-top:4px; display:flex; gap:6px; align-items:center;">
+                                <div style="padding:9px 11px; border-radius:10px; background:#f8fafc; border:1px solid rgba(15,23,42,0.08); margin-bottom:6px;">
+                                    <div style="font-weight:700; font-size:0.85rem; color:#0f172a;">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:56])}</div>
+                                    <div style="margin-top:5px; display:flex; gap:6px; align-items:center;">
                                         <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']};">{_esc(t.get('status'))}</span>
                                         <span class="ei-meta-chip">{t.get('story_points', 2)}p</span>
                                     </div>
@@ -200,17 +240,22 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                                 st.session_state.open_ticket_id = t["id"]
                                 st.rerun()
             else:
-                st.markdown("#### 🔍 Track or Sign In")
-                st.caption("Sign in from the sidebar to see your personal tasks, or jump straight to tracking a ticket.")
+                trk_ic = svg_icon("search", size=18, color="#4f46e5", stroke_width=2.1)
+                st.markdown(
+                    f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">{trk_ic}'
+                    f'<span style="font-family:\'Lexend\',sans-serif; font-weight:700; font-size:1.05rem; color:#0f172a;">Recent Active Tickets</span></div>',
+                    unsafe_allow_html=True,
+                )
+                st.caption("Sign in from the sidebar to see your personal queue, or track any request live.")
                 for t in active_tickets[:3]:
                     st_m = STATUS_META.get(t.get("status", "To Do"), STATUS_META["To Do"])
                     c1, c2 = st.columns([3.8, 1.1])
                     with c1:
                         st.markdown(
                             f"""
-                            <div style="padding:8px 10px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; margin-bottom:6px;">
-                                <div style="font-weight:700; font-size:0.85rem; color:#18181b;">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:55])}</div>
-                                <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']}; margin-top:4px;">{_esc(t.get('status'))}</span>
+                            <div style="padding:9px 11px; border-radius:10px; background:#f8fafc; border:1px solid rgba(15,23,42,0.08); margin-bottom:6px;">
+                                <div style="font-weight:700; font-size:0.84rem; color:#0f172a;">[{_esc(t['id'])}] {_esc(t.get('summary', '')[:54])}</div>
+                                <span class="ei-pill" style="background:{st_m['bg']}; color:{st_m['color']}; margin-top:5px;">{_esc(t.get('status'))}</span>
                             </div>
                             """,
                             unsafe_allow_html=True,
@@ -221,7 +266,7 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
                             st.session_state.open_ticket_id = t["id"]
                             st.rerun()
 
-                if st.button("🔍 Go to Track Status", use_container_width=True, key="home_go_track"):
+                if st.button("Track Request Status", icon=":material/track_changes:", use_container_width=True, key="home_go_track"):
                     st.session_state.active_page = "Track Request"
                     st.rerun()
 
@@ -233,17 +278,17 @@ def render_sprint_board(tickets, users, user_names):
     """Focused, spacious Kanban & List Sprint Board with prominent Blocker Alert Bar."""
     render_page_header(
         "Sprint Board",
-        "Visual delivery board with 1-click stage transitions, smart filters, and instant ticket details.",
-        badge_text=f"📋 {len(tickets)} Issues",
+        "Visual delivery board with 1-click stage transitions, smart filtering, and instant ticket inspection.",
+        badge_text=f"{len(tickets)} Tracked Issues",
+        badge_icon="kanban",
         variant="ajwine",
     )
 
-    # Clean, compact top bar
     tb1, tb2, tb3, tb4, tb5 = st.columns([2.4, 1.15, 1.25, 0.95, 1.1])
     with tb1:
         board_search = st.text_input(
             "Search",
-            placeholder="🔍 Search key, summary, assignee, P1/Critical, tag...",
+            placeholder="Search key, summary, assignee, priority (P1/Critical), or tag...",
             key="kb_search",
             label_visibility="collapsed",
         ).strip()
@@ -262,22 +307,37 @@ def render_sprint_board(tickets, users, user_names):
             label_visibility="collapsed",
         )
     with tb4:
-        with st.popover("🎛️ Filters", use_container_width=True):
+        with st.popover("Filters", icon=":material/tune:", use_container_width=True):
             team_filter = st.selectbox("Team", ["All Teams"] + TEAMS_LIST, key="kb_team")
-            focus_filter = st.selectbox(
-                "Quick Focus",
-                ["All Cards", "Critical / High", "Bugs Only", "In Progress", "Blocked Only", "My Assigned"],
-                key="kb_focus",
-            )
             sprint_filter = st.selectbox("Sprint", ["All Sprints"] + DEFAULT_SPRINTS, key="kb_sprint")
             type_filter = st.selectbox("Issue Type", ["All Types"] + list(AJWINE_ISSUE_TYPES.keys()), key="kb_type")
             priority_filter = st.selectbox("Priority", ["All Priorities"] + list(AJWINE_PRIORITIES.keys()), key="kb_pri")
             assignee_filter = st.selectbox("Assignee", ["All Assignees", "Unassigned"] + user_names, key="kb_ass")
             swimlane = st.selectbox("Group By", ["None", "By Team", "By Assignee", "By Priority", "By Component"], key="kb_swim")
     with tb5:
-        if st.button("➕ Quick Add", type="primary", use_container_width=True, key="board_quick_add_btn"):
+        if st.button("Quick Add", type="primary", icon=":material/add:", use_container_width=True, key="board_quick_add_btn"):
             st.session_state.show_quick_create = True
             st.rerun()
+
+    # Instant 1-Click Focus Pills
+    focus_map = {
+        ":material/apps: All Cards": "All Cards",
+        ":material/priority_high: Critical / High": "Critical / High",
+        ":material/bug_report: Bugs": "Bugs Only",
+        ":material/bolt: In Progress": "In Progress",
+        ":material/block: Blocked": "Blocked Only",
+        ":material/person: My Assigned": "My Assigned",
+    }
+    focus_opts = list(focus_map.keys())
+    picked_focus = st.pills(
+        "Quick Focus",
+        focus_opts,
+        default=focus_opts[0],
+        selection_mode="single",
+        label_visibility="collapsed",
+        key="kb_focus_pills",
+    )
+    focus_filter = focus_map.get(picked_focus or focus_opts[0], "All Cards")
 
     u_auth = st.session_state.get("user_auth")
     current_logged = u_auth.get("name", "") if isinstance(u_auth, dict) else ""
@@ -303,7 +363,6 @@ def render_sprint_board(tickets, users, user_names):
     elif focus_filter == "Blocked Only":
         filtered = [t for t in filtered if t.get("status") == "Blocked" or t.get("blocked_by")]
 
-    # Lightweight Progress Strip
     tot_pts = sum(int(t.get("story_points", 2)) for t in filtered)
     done_pts = sum(int(t.get("story_points", 2)) for t in filtered if t.get("status") == "Done")
     in_prog_cnt = sum(1 for t in filtered if t.get("status") == "In Progress")
@@ -313,16 +372,16 @@ def render_sprint_board(tickets, users, user_names):
 
     st.markdown(
         f"""
-        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:10px 16px; margin:6px 0 12px 0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-            <div style="font-size:0.84rem; color:#475569; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
-                <span><strong style="color:#18181b;">{len(filtered)}</strong> issues</span>
-                <span><strong style="color:#0d9488;">⚡ {in_prog_cnt}</strong> in progress</span>
-                <span><strong style="color:#4f46e5;">📥 {backlog_cnt}</strong> in backlog</span>
-                <span><strong style="color:#e11d48;">🚨 {len(blocked_items)}</strong> blocked</span>
-                <span><strong style="color:#059669;">🏆 {done_pts}/{tot_pts} pts</strong> ({pct}%)</span>
+        <div style="background:#ffffff; border:1px solid rgba(15,23,42,0.085); border-radius:12px; padding:10px 16px; margin:6px 0 12px 0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
+            <div style="font-size:0.83rem; color:#475569; display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+                <span><strong style="color:#0f172a;">{len(filtered)}</strong> Issues</span>
+                <span><strong style="color:#0d9488;">{in_prog_cnt}</strong> In Progress</span>
+                <span><strong style="color:#4f46e5;">{backlog_cnt}</strong> Backlog</span>
+                <span><strong style="color:#e11d48;">{len(blocked_items)}</strong> Blocked</span>
+                <span><strong style="color:#059669;">{done_pts}/{tot_pts} pts</strong> ({pct}%)</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <div style="width:130px; height:8px; background:#e2e8f0; border-radius:9999px; overflow:hidden;">
+                <div style="width:130px; height:7px; background:#e2e8f0; border-radius:9999px; overflow:hidden;">
                     <div style="width:{pct}%; height:100%; background:linear-gradient(90deg,#0d9488,#4f46e5); border-radius:9999px;"></div>
                 </div>
                 <span style="font-size:0.78rem; font-weight:800; color:#0f766e;">{pct}%</span>
@@ -336,7 +395,6 @@ def render_sprint_board(tickets, users, user_names):
         st.info("No issues match your current filters. Clear search or open Filters to broaden the view.")
         return
 
-    # Compact List View
     if view_style == "Compact List":
         df_list = pd.DataFrame(
             [
@@ -364,21 +422,25 @@ def render_sprint_board(tickets, users, user_names):
                 label_visibility="collapsed",
             )
         with op2:
-            if st.button("Open Issue Details", type="primary", use_container_width=True, key="kb_list_open_btn"):
+            if st.button("Open Details", type="primary", icon=":material/open_in_full:", use_container_width=True, key="kb_list_open_btn"):
                 st.session_state.open_ticket_id = pick_open.split("]")[0].replace("[", "").strip()
                 st.rerun()
         return
 
-    # Prominent Blocker Banner when using spacious 4-column mode
+    # Prominent Blocker Banner in 4-column mode
     if col_mode == "4 Active Columns" and blocked_items:
+        blk_tile = icon_tile("alert_triangle", color="#e11d48", bg="#ffe4e6", border="#fda4af", size=36, icon_size=18, radius=10)
         st.markdown(
             f"""
             <div class="ei-blocker-banner">
-                <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.9rem; color:#be123c;">
-                    🚨 {len(blocked_items)} Blocked Issue(s) Need Unblocking
-                </div>
-                <div style="font-size:0.8rem; color:#7f1d1d; margin-top:2px;">
-                    Click below to resolve blockers or switch Columns to "All 6 Stages" to view Blocked &amp; Backlog columns side-by-side.
+                {blk_tile}
+                <div>
+                    <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.89rem; color:#be123c;">
+                        {len(blocked_items)} Blocked Issue(s) Requiring Resolution
+                    </div>
+                    <div style="font-size:0.79rem; color:#7f1d1d; margin-top:2px;">
+                        Click any item below to inspect or switch Columns to "All 6 Stages" to view Blocked &amp; Backlog side-by-side.
+                    </div>
                 </div>
             </div>
             """,
@@ -387,15 +449,12 @@ def render_sprint_board(tickets, users, user_names):
         b_cols = st.columns(min(3, len(blocked_items)))
         for idx, bt in enumerate(blocked_items[:3]):
             with b_cols[idx]:
-                if st.button(f"🚨 [{bt['id']}] {bt.get('summary', '')[:28]}...", key=f"kb_blk_jump_{bt['id']}", use_container_width=True):
+                if st.button(f"[{bt['id']}] {bt.get('summary', '')[:26]}...", icon=":material/warning:", key=f"kb_blk_jump_{bt['id']}", use_container_width=True):
                     st.session_state.open_ticket_id = bt["id"]
                     st.rerun()
         st.write("")
 
-    if col_mode == "4 Active Columns":
-        board_cols = ["To Do", "In Progress", "In Review", "Done"]
-    else:
-        board_cols = list(AJWINE_STATUSES)
+    board_cols = ["To Do", "In Progress", "In Review", "Done"] if col_mode == "4 Active Columns" else list(AJWINE_STATUSES)
 
     def _draw_columns(subset, prefix):
         cols = st.columns(len(board_cols))
@@ -403,15 +462,16 @@ def render_sprint_board(tickets, users, user_names):
             meta = STATUS_META[stg]
             items = [t for t in subset if t.get("status") == stg]
             c_pts = sum(int(t.get("story_points", 2)) for t in items)
+            stg_ic = svg_icon(meta.get("svg", "layers"), size=14, color=meta["color"], stroke_width=2.2)
             with cols[idx]:
                 st.markdown(
                     f"""
                     <div class="ei-col-header" style="background:{meta['bg']}; color:{meta['color']}; border:1px solid {meta['border']}; border-top:3px solid {meta['accent']};">
-                        <span style="display:inline-flex; align-items:center; gap:6px;">
-                            <span>{meta.get('icon', '')}</span>
+                        <span style="display:inline-flex; align-items:center; gap:7px;">
+                            {stg_ic}
                             <span>{stg}</span>
                         </span>
-                        <span style="background:#ffffff; color:{meta['color']}; border:1px solid {meta['border']}; padding:2px 8px; border-radius:9999px; font-family:'JetBrains Mono',monospace; font-size:0.72rem;">
+                        <span style="background:#ffffff; color:{meta['color']}; border:1px solid {meta['border']}; padding:2px 8px; border-radius:9999px; font-family:'JetBrains Mono',monospace; font-size:0.71rem;">
                             {len(items)} · {c_pts}p
                         </span>
                     </div>
@@ -420,7 +480,7 @@ def render_sprint_board(tickets, users, user_names):
                 )
                 if not items:
                     st.markdown(
-                        '<div style="text-align:center; padding:18px 8px; color:#94a3b8; font-size:0.8rem; border:1px dashed #cbd5e1; border-radius:12px;">No cards here</div>',
+                        '<div style="text-align:center; padding:18px 8px; color:#94a3b8; font-size:0.79rem; border:1px dashed #cbd5e1; border-radius:12px;">No cards in stage</div>',
                         unsafe_allow_html=True,
                     )
                 else:
@@ -430,41 +490,46 @@ def render_sprint_board(tickets, users, user_names):
     if swimlane == "None":
         _draw_columns(filtered, "std")
     elif swimlane == "By Team":
+        ic = svg_icon("building", size=15, color="#4f46e5")
         for tm in sorted({t.get("team", "Unassigned") for t in filtered}):
             grp = [t for t in filtered if t.get("team") == tm]
-            st.markdown(f'<div class="ei-swimlane">🏢 Team: {_esc(tm)} ({len(grp)} issues)</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ei-swimlane">{ic}<span>Team: {_esc(tm)} ({len(grp)} issues)</span></div>', unsafe_allow_html=True)
             _draw_columns(grp, f"tm_{abs(hash(tm)) % 10000}")
     elif swimlane == "By Assignee":
+        ic = svg_icon("user", size=15, color="#4f46e5")
         for ass in sorted({t.get("assigned_to", "Unassigned") for t in filtered}):
             grp = [t for t in filtered if t.get("assigned_to") == ass]
-            st.markdown(f'<div class="ei-swimlane">👤 Assignee: {_esc(ass)} ({len(grp)} issues)</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ei-swimlane">{ic}<span>Assignee: {_esc(ass)} ({len(grp)} issues)</span></div>', unsafe_allow_html=True)
             _draw_columns(grp, f"as_{abs(hash(ass)) % 10000}")
     elif swimlane == "By Priority":
+        ic = svg_icon("flag", size=15, color="#4f46e5")
         for pri in ["Critical", "High", "Medium", "Low"]:
             grp = [t for t in filtered if t.get("priority_str") == pri]
             if grp:
-                st.markdown(f'<div class="ei-swimlane">🔥 Priority: {pri} ({len(grp)} issues)</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="ei-swimlane">{ic}<span>Priority: {pri} ({len(grp)} issues)</span></div>', unsafe_allow_html=True)
                 _draw_columns(grp, f"pr_{pri}")
     elif swimlane == "By Component":
+        ic = svg_icon("grid", size=15, color="#4f46e5")
         for comp in sorted({t.get("component", "General") for t in filtered}):
             grp = [t for t in filtered if t.get("component") == comp]
-            st.markdown(f'<div class="ei-swimlane">🧩 Component: {_esc(comp)} ({len(grp)} issues)</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ei-swimlane">{ic}<span>Component: {_esc(comp)} ({len(grp)} issues)</span></div>', unsafe_allow_html=True)
             _draw_columns(grp, f"cp_{abs(hash(comp)) % 10000}")
 
 
 # ============================================================
-# PAGE 3: PLANNING & ROADMAP (DEDICATED CLEAN SPACE)
+# PAGE 3: PLANNING & ROADMAP
 # ============================================================
 def render_planning_and_roadmap(tickets, user_names):
-    """Dedicated page for Backlog Grooming & Strategic Epics Roadmap."""
+    """Dedicated executive page for Backlog Grooming & Strategic Epics Roadmap."""
     render_page_header(
         "Planning & Roadmap",
-        "Groom upcoming backlog items into sprints, estimate story points, and monitor strategic epic milestones.",
-        badge_text="🗓️ Sprint & Epics",
+        "Prioritize incoming backlog work into active sprints, calibrate story points, and monitor strategic epic progress.",
+        badge_text="Sprint & Epics",
+        badge_icon="calendar",
         variant="violet",
     )
 
-    tab_bl, tab_rm = st.tabs(["📥 Backlog & Sprint Planner", "🚀 Epics & Milestones"])
+    tab_bl, tab_rm = st.tabs([":material/inbox: Backlog & Sprint Planner", ":material/rocket_launch: Epics & Milestones"])
 
     with tab_bl:
         _render_backlog_subview(tickets, user_names)
@@ -474,18 +539,25 @@ def render_planning_and_roadmap(tickets, user_names):
 
 
 # ============================================================
-# PAGE 4: INSIGHTS, STANDUP & WORKFLOW (DEDICATED CLEAN SPACE)
+# PAGE 4: INSIGHTS, STANDUP & STANDARDS
 # ============================================================
 def render_insights_and_standup(tickets):
-    """Dedicated page for Analytics, Standup Export & Workflow/SLA Standards."""
+    """Dedicated page for Team Velocity Analytics, Standup Export & Workflow/SLA Standards."""
     render_page_header(
         "Insights, Standup & Standards",
-        "Track cross-team velocity, generate copy-ready standup updates, and review Ei workflow SLAs.",
-        badge_text="📊 Analytics & Reports",
+        "Monitor cross-team delivery velocity, export Markdown standup summaries, and review Ei workflow SLAs.",
+        badge_text="Analytics & Reports",
+        badge_icon="chart_bar",
         variant="ajwine",
     )
 
-    tab_an, tab_st, tab_wf = st.tabs(["📊 Team Analytics", "📝 Standup Generator", "🔄 Workflow & SLA"])
+    tab_an, tab_st, tab_wf = st.tabs(
+        [
+            ":material/bar_chart: Team Analytics",
+            ":material/description: Standup Generator",
+            ":material/account_tree: Workflow & SLA",
+        ]
+    )
 
     with tab_an:
         _render_analytics_subview(tickets)
@@ -497,7 +569,6 @@ def render_insights_and_standup(tickets):
         _render_workflow_subview()
 
 
-# Keep backwards-compatible alias
 def render_agile_board(tickets, users, user_names):
     render_sprint_board(tickets, users, user_names)
 
@@ -505,7 +576,7 @@ def render_agile_board(tickets, users, user_names):
 def _render_backlog_subview(tickets, user_names):
     backlog_items = [t for t in tickets if t.get("status") in ("Backlog", "To Do", "Blocked")]
     if not backlog_items:
-        st.success("Backlog is clear — no unstarted or blocked items waiting!")
+        st.success("Backlog is clear - no unstarted or blocked items waiting.")
         return
 
     df_bl = pd.DataFrame(
@@ -528,7 +599,7 @@ def _render_backlog_subview(tickets, user_names):
 
     st.write("")
     with st.container(border=True):
-        st.markdown("#### 🎯 Quick Sprint Planner & Estimator")
+        st.markdown("#### Quick Sprint Planner & Estimator")
         render_story_point_help_box(expanded=False)
 
         sel_opts = [f"[{t['id']}] {t.get('summary', '')[:65]}" for t in backlog_items]
@@ -554,7 +625,7 @@ def _render_backlog_subview(tickets, user_names):
 
         b1, b2 = st.columns([2, 1])
         with b1:
-            if st.button("Save Sprint Plan Changes", type="primary", use_container_width=True, key="bl_save_btn"):
+            if st.button("Save Sprint Plan Changes", type="primary", icon=":material/save:", use_container_width=True, key="bl_save_btn"):
                 old_st = target_t.get("status")
                 target_t["sprint"] = new_sp
                 target_t["story_points"] = new_pts
@@ -575,13 +646,13 @@ def _render_backlog_subview(tickets, user_names):
                 st.toast(f"Saved sprint plan for {b_id}")
                 st.rerun()
         with b2:
-            if st.button("Open Full Issue Details", use_container_width=True, key="bl_open_btn"):
+            if st.button("Open Issue Details", icon=":material/open_in_full:", use_container_width=True, key="bl_open_btn"):
                 st.session_state.open_ticket_id = b_id
                 st.rerun()
 
 
 def _render_roadmap_subview(tickets):
-    epic_colors = ["#0d9488", "#4f46e5", "#f97316", "#7c3aed", "#10b981"]
+    epic_colors = ["#0d9488", "#4f46e5", "#ea580c", "#7c3aed", "#059669"]
 
     for idx, ep in enumerate(DEFAULT_EPICS):
         ep_items = [t for t in tickets if t.get("epic") == ep]
@@ -592,13 +663,13 @@ def _render_roadmap_subview(tickets):
         accent = epic_colors[idx % len(epic_colors)]
 
         if tot_p > 0 and pct == 100:
-            health, h_bg, h_fg = "✅ Completed", "#d1fae5", "#047857"
+            health, h_bg, h_fg = "Completed", "#d1fae5", "#047857"
         elif blk_cnt > 0:
-            health, h_bg, h_fg = f"🚨 At Risk ({blk_cnt} Blocked)", "#ffe4e6", "#be123c"
+            health, h_bg, h_fg = f"At Risk ({blk_cnt} Blocked)", "#ffe4e6", "#be123c"
         elif done_p > 0 or any(t.get("status") == "In Progress" for t in ep_items):
-            health, h_bg, h_fg = "⚡ In Flight", "#ccfbf1", "#0f766e"
+            health, h_bg, h_fg = "In Flight", "#ccfbf1", "#0f766e"
         else:
-            health, h_bg, h_fg = "🗓️ Planned", "#eef2ff", "#4338ca"
+            health, h_bg, h_fg = "Planned", "#eef2ff", "#3730a3"
 
         with st.container(border=True):
             st.markdown(f'<div class="ei-card-stripe" style="background:{accent};"></div>', unsafe_allow_html=True)
@@ -615,12 +686,12 @@ def _render_roadmap_subview(tickets):
             st.progress(pct / 100.0, text=f"{pct}% complete")
 
             if ep_items:
-                with st.expander(f"View {len(ep_items)} linked issues"):
+                with st.expander(f"View {len(ep_items)} linked issues", icon=":material/list:"):
                     for et in ep_items:
                         r1, r2 = st.columns([4.5, 1])
                         with r1:
                             st.markdown(
-                                f"**[{et['id']}]** `{et.get('status')}` — {et.get('summary')} "
+                                f"**[{et['id']}]** `{et.get('status')}` - {et.get('summary')} "
                                 f"*(Assignee: {et.get('assigned_to')} · {et.get('story_points')} pts)*"
                             )
                         with r2:
@@ -651,10 +722,10 @@ def _render_analytics_subview(tickets):
 
     render_kpi_row(
         [
-            {"label": "Scoped Issues", "value": len(scoped), "sub": sel_team, "color": "#4f46e5", "icon": "📦"},
-            {"label": "Delivered Points", "value": f"{done_pts}/{tot_pts}", "sub": f"{vel}% velocity", "color": "#10b981", "icon": "🏆"},
-            {"label": "In-Flight Points", "value": f"{wip_pts} pts", "sub": "Currently moving", "color": "#0d9488", "icon": "⚡"},
-            {"label": "Blockers", "value": blk_cnt, "sub": "Requires escalation", "color": "#e11d48", "icon": "🚨"},
+            {"label": "Scoped Issues", "value": len(scoped), "sub": sel_team, "color": "#4f46e5", "svg": "layers"},
+            {"label": "Delivered Points", "value": f"{done_pts}/{tot_pts}", "sub": f"{vel}% velocity", "color": "#059669", "svg": "trending_up"},
+            {"label": "In-Flight Points", "value": f"{wip_pts} pts", "sub": "Currently moving", "color": "#0d9488", "svg": "bolt"},
+            {"label": "Blockers", "value": blk_cnt, "sub": "Requires escalation", "color": "#e11d48", "svg": "alert_triangle"},
         ]
     )
 
@@ -721,25 +792,27 @@ def _render_analytics_subview(tickets):
         with d1:
             if not df_matrix.empty:
                 st.download_button(
-                    "⬇️ Download Team Velocity CSV",
+                    "Download Team Velocity CSV",
                     data=df_matrix.to_csv(index=False).encode("utf-8"),
                     file_name=f"ei_team_velocity_{datetime.now().strftime('%Y%m%d')}.csv",
                     mime="text/csv",
+                    icon=":material/download:",
                     use_container_width=True,
                 )
         with d2:
             if scoped:
                 st.download_button(
-                    "⬇️ Download Scoped Issues CSV",
+                    "Download Scoped Issues CSV",
                     data=pd.DataFrame(scoped).to_csv(index=False).encode("utf-8"),
                     file_name=f"ei_issues_{datetime.now().strftime('%Y%m%d')}.csv",
                     mime="text/csv",
+                    icon=":material/download:",
                     use_container_width=True,
                 )
 
 
 def _render_standup_subview(tickets):
-    st.caption("Generate clean, copy-ready Markdown standup summaries for Slack, Zoho Cliq, or executive emails.")
+    st.caption("Generate copy-ready Markdown standup summaries for Slack, Zoho Cliq, or executive emails.")
 
     sel_sp = st.selectbox("Sprint Scope", ["All Sprints"] + DEFAULT_SPRINTS, index=0, key="st_sprint")
     rep = tickets if sel_sp == "All Sprints" else [t for t in tickets if t.get("sprint") == sel_sp]
@@ -751,7 +824,7 @@ def _render_standup_subview(tickets):
     todo_r = [t for t in rep if t.get("status") == "To Do"]
 
     lines = [
-        f"### Ei Workspace Standup & Release Summary — {sel_sp}",
+        f"### Ei Workspace Standup & Release Summary - {sel_sp}",
         f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M')}",
         f"**Completed Velocity:** {sum(int(t.get('story_points', 2)) for t in done_r)} pts across {len(done_r)} resolved issues",
         "",
@@ -773,8 +846,8 @@ def _render_standup_subview(tickets):
     )
     lines += ["", "#### Blockers Needing Attention"]
     lines += (
-        [f"- **[{t['id']}]** {t.get('summary')} — Blocked by: `{t.get('blocked_by') or 'Dependency pending'}`" for t in blk_r]
-        or ["- *No active blockers — all clear.*"]
+        [f"- **[{t['id']}]** {t.get('summary')} - Blocked by: `{t.get('blocked_by') or 'Dependency pending'}`" for t in blk_r]
+        or ["- *No active blockers - all clear.*"]
     )
     lines += ["", "#### Up Next (To Do)"]
     lines += (
@@ -788,19 +861,21 @@ def _render_standup_subview(tickets):
     c1, c2 = st.columns(2)
     with c1:
         st.download_button(
-            "⬇️ Download Markdown Summary (.md)",
+            "Download Markdown Summary (.md)",
             data=md_text.encode("utf-8"),
             file_name=f"standup_{sel_sp.replace(' ', '_')}.md",
             mime="text/markdown",
+            icon=":material/download:",
             use_container_width=True,
         )
     with c2:
         if rep:
             st.download_button(
-                "⬇️ Export Filtered Issues (.csv)",
+                "Export Filtered Issues (.csv)",
                 data=pd.DataFrame(rep).to_csv(index=False).encode("utf-8"),
                 file_name=f"ajwine_{sel_sp.replace(' ', '_')}.csv",
                 mime="text/csv",
+                icon=":material/download:",
                 use_container_width=True,
             )
 
@@ -833,7 +908,7 @@ def _render_workflow_subview():
             sla_df = pd.DataFrame(
                 [
                     {
-                        "Priority": f"{v.get('icon','')} P{v['level']} — {k}",
+                        "Priority": f"P{v['level']} - {k}",
                         "First Response": v["sla_response"],
                         "Target Resolution": v["sla_resolve"],
                     }

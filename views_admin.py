@@ -51,17 +51,23 @@ def render_admin_portal(tickets, users, user_names, directory):
 
     if not st.session_state.get("admin_auth"):
         u = st.session_state.user_auth
-        render_page_header("Admin Console", "Governance, triage, user management, and directory publishing.", badge_text="🔒 Restricted", variant="violet")
+        render_page_header(
+            "Admin Console",
+            "Governance, triage, user management, and directory publishing.",
+            badge_text="Restricted Access",
+            badge_icon="lock",
+            variant="violet",
+        )
         st.warning(
             f"Administrator privileges required. You are signed in as **{u.get('name')}** ({u.get('role')})."
         )
         c1, c2 = st.columns(2)
         with c1:
-            if st.button("Back to Sprint Board", type="primary", use_container_width=True, key="adm_guard_board"):
+            if st.button("Back to Sprint Board", type="primary", icon=":material/view_kanban:", use_container_width=True, key="adm_guard_board"):
                 st.session_state.active_page = "Sprint Board"
                 st.rerun()
         with c2:
-            if st.button("Switch Account (Sign Out)", use_container_width=True, key="adm_guard_out"):
+            if st.button("Switch Account (Sign Out)", icon=":material/logout:", use_container_width=True, key="adm_guard_out"):
                 end_session()
                 st.rerun()
         return
@@ -69,17 +75,19 @@ def render_admin_portal(tickets, users, user_names, directory):
     render_page_header(
         "Admin Console",
         "Triage issues, monitor team & requester leaderboards, manage users, and maintain the Enterprise Directory.",
-        badge_text="🛡️ Administrator",
+        badge_text="Administrator",
+        badge_icon="shield",
         variant="violet",
+        stats=[(len(tickets), "Tickets"), (len(users), "Users"), (len(directory), "Platforms")],
     )
 
     tab_triage, tab_leader, tab_users, tab_dir, tab_cases = st.tabs(
         [
-            "🎯 Issue Triage",
-            "🏆 Leaderboard",
-            "👥 Users",
-            "🚀 Directory CMS",
-            "📦 Starter Cases & Backup",
+            ":material/tune: Issue Triage",
+            ":material/leaderboard: Leaderboard",
+            ":material/group: Users",
+            ":material/apps: Directory CMS",
+            ":material/backup: Starter Cases & Backup",
         ]
     )
 
@@ -350,10 +358,10 @@ def render_admin_portal(tickets, users, user_names, directory):
         admin_u = sum(1 for u in users if u.get("role") == "Administrator")
         render_kpi_row(
             [
-                {"label": "Total Profiles", "value": len(users), "sub": "Registered users", "color": "#4f46e5", "icon": "👥"},
-                {"label": "Active Members", "value": active_u, "sub": f"{len(users) - active_u} inactive", "color": "#10b981", "icon": "✅"},
-                {"label": "Administrators", "value": admin_u, "sub": "Full console access", "color": "#7c3aed", "icon": "🛡️"},
-                {"label": "Departments", "value": len(DEPARTMENTS_LIST), "sub": f"{len(TEAMS_LIST)} teams", "color": "#f97316", "icon": "🏢"},
+                {"label": "Total Profiles", "value": len(users), "sub": "Registered users", "color": "#4f46e5", "svg": "users"},
+                {"label": "Active Members", "value": active_u, "sub": f"{len(users) - active_u} inactive", "color": "#059669", "svg": "check_circle"},
+                {"label": "Administrators", "value": admin_u, "sub": "Full console access", "color": "#7c3aed", "svg": "shield"},
+                {"label": "Departments", "value": len(DEPARTMENTS_LIST), "sub": f"{len(TEAMS_LIST)} teams", "color": "#ea580c", "svg": "building"},
             ]
         )
         st.write("")
