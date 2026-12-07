@@ -1352,7 +1352,7 @@
         "subtasks": [
             {
                 "title": "Verify school record in master database",
-                "done": false
+                "done": true
             },
             {
                 "title": "Provision dashboard link / verify PAN status",
