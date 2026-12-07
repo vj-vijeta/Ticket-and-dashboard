@@ -22,17 +22,6 @@
         "status": "Active"
     },
     {
-        "id": "USR-1004",
-        "name": "Rohan Verma",
-        "email": "rohan.verma@ei.study",
-        "role": "Manager",
-        "department": "Growth, Marketing & Digital Campaigns",
-        "team": "Campaigns & Content Strategy Team",
-        "portal_password": "user123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
         "id": "USR-1005",
         "name": "Neha Patel",
         "email": "neha.patel@ei.study",
