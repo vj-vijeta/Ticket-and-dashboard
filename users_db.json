@@ -64,5 +64,16 @@
         "portal_password": "user123",
         "email_password": "",
         "status": "Active"
+    },
+    {
+        "id": "USR-7649",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "department": "Executive Leadership & Administration",
+        "team": "Finance & Resource Governance Team",
+        "role": "Team Lead",
+        "portal_password": "Ajwine@123",
+        "email_password": "D7q1 7Mtt QTc1",
+        "status": "Active"
     }
 ]
