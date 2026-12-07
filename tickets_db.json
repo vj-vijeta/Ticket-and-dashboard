@@ -504,7 +504,7 @@
             "p1-hotfix"
         ],
         "due_date": "2026-12-05",
-        "status": "In Progress",
+        "status": "In Review",
         "resolution": "",
         "subtasks": [
             {
@@ -548,6 +548,14 @@
                 "by": "Vijeta",
                 "timestamp": "2026-11-15 10:15",
                 "note": "Started investigation"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-07 12:28",
+                "note": "Submitted for review"
             }
         ],
         "timestamp": "2026-11-15 09:35",
