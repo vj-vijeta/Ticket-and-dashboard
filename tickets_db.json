@@ -31,6 +31,430 @@
         "resolution": "Done / Completed"
     },
     {
+        "id": "EI-5371",
+        "name": "Neha",
+        "email": "neha.gupta1@ei.study",
+        "type": "Poster & Creative Graphic Design",
+        "priority": 4,
+        "priority_str": "Low",
+        "url": "",
+        "requirements": "test request ",
+        "description": "specification",
+        "assigned_to": "Vijeta",
+        "assigned_history": [
+            {
+                "assigned_to": "Vijeta",
+                "assigned_by": "Neha",
+                "timestamp": "2026-10-28 08:34",
+                "note": "Initial request submission"
+            }
+        ],
+        "status": "Done",
+        "timestamp": "2026-10-28 08:34",
+        "summary": "Poster & Creative Graphic Design",
+        "issue_type": "Campaign",
+        "story_points": 2,
+        "sprint": "Backlog",
+        "component": "General",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Campaigns & Content Strategy Team",
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "labels": [],
+        "comments": [],
+        "subtasks": [],
+        "due_date": "",
+        "resolution": "Done / Completed"
+    },
+    {
+        "id": "EI-8063",
+        "name": "Venika Kamal",
+        "email": "venika.kamal@ei.study",
+        "type": "Social Media & Marketing Campaign",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "test.com",
+        "requirements": "Create ",
+        "description": "Create a poster",
+        "assigned_to": "Vijeta",
+        "assigned_history": [
+            {
+                "assigned_to": "Vijeta",
+                "assigned_by": "Venika Kamal",
+                "timestamp": "2026-10-28 13:08",
+                "note": "Initial request submission"
+            }
+        ],
+        "status": "To Do",
+        "timestamp": "2026-10-28 13:08",
+        "summary": "Social Media & Marketing Campaign",
+        "issue_type": "Campaign",
+        "story_points": 2,
+        "sprint": "Sprint 1 - Q4 Launch",
+        "component": "General",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Core Engineering & Platform Team",
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "labels": [],
+        "comments": [],
+        "subtasks": [],
+        "due_date": "",
+        "resolution": ""
+    },
+    {
+        "id": "EI-8048",
+        "name": "pradeep Sharma",
+        "email": "pradeep.sharma@ei.study",
+        "type": "Poster & Creative Graphic Design",
+        "priority": 2,
+        "priority_str": "High",
+        "url": "google.com",
+        "requirements": "I want a poster",
+        "description": "test",
+        "assigned_to": "Vijeta",
+        "assigned_history": [
+            {
+                "assigned_to": "Vijeta",
+                "assigned_by": "pradeep Sharma",
+                "timestamp": "2026-10-28 13:58",
+                "note": "Initial request submission"
+            }
+        ],
+        "status": "To Do",
+        "timestamp": "2026-10-28 13:58",
+        "summary": "Poster & Creative Graphic Design",
+        "issue_type": "Campaign",
+        "story_points": 3,
+        "sprint": "Sprint 1 - Q4 Launch",
+        "component": "General",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Campaigns & Content Strategy Team",
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "labels": [],
+        "comments": [],
+        "subtasks": [],
+        "due_date": "",
+        "resolution": ""
+    },
+    {
+        "id": "EI-4895",
+        "summary": "Add new filter & drilldown column to existing dashboard",
+        "issue_type": "Task",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "type": "Existing Dashboard Modification",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Target Dashboard: [Specify Dashboard Name]\n- Requested Change: Add new filter / metric column / export field\n- Expected Behavior: Filtered totals update dynamically",
+        "description": "Enhance an existing production dashboard with additional analytical slicing requested by regional managers during weekly reviews.",
+        "assigned_to": "Unassigned",
+        "story_points": 3,
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Backlog",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Skill Book & Learning Analytics Team",
+        "component": "Skill Book Dashboard",
+        "labels": [
+            "support-request",
+            "existing"
+        ],
+        "due_date": "",
+        "status": "Backlog",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Audit existing query & UI component",
+                "done": false
+            },
+            {
+                "title": "Implement requested filter / chart update",
+                "done": false
+            },
+            {
+                "title": "Verify numbers match source database",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Akshata Deshpande",
+                "timestamp": "2026-12-07 10:59",
+                "text": "Submitted support request (Existing Dashboard Modification)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "Backlog",
+                "assigned_to": "Unassigned",
+                "by": "Akshata Deshpande",
+                "timestamp": "2026-12-07 10:59",
+                "note": "Submitted via Template: Dashboard Update"
+            }
+        ],
+        "timestamp": "2026-12-07 10:59"
+    },
+    {
+        "id": "EI-3869",
+        "summary": "Add new filter & drilldown column to existing dashboard",
+        "issue_type": "Task",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "type": "Existing Dashboard Modification",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Target Dashboard: [Specify Dashboard Name]\n- Requested Change: Add new filter / metric column / export field\n- Expected Behavior: Filtered totals update dynamically",
+        "description": "Enhance an existing production dashboard with additional analytical slicing requested by regional managers during weekly reviews.",
+        "assigned_to": "Vijeta",
+        "story_points": 3,
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Skill Book & Learning Analytics Team",
+        "component": "Skill Book Dashboard",
+        "labels": [
+            "support-request",
+            "existing"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Audit existing query & UI component",
+                "done": false
+            },
+            {
+                "title": "Implement requested filter / chart update",
+                "done": false
+            },
+            {
+                "title": "Verify numbers match source database",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "text": "Submitted support request (Existing Dashboard Modification)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "note": "Submitted via Template: Dashboard Update"
+            }
+        ],
+        "timestamp": "2026-12-07 11:00"
+    },
+    {
+        "id": "EI-1298",
+        "summary": "Add new filter & drilldown column to existing dashboard",
+        "issue_type": "Task",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "type": "Existing Dashboard Modification",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Target Dashboard: [Specify Dashboard Name]\n- Requested Change: Add new filter / metric column / export field\n- Expected Behavior: Filtered totals update dynamically",
+        "description": "Enhance an existing production dashboard with additional analytical slicing requested by regional managers during weekly reviews.",
+        "assigned_to": "Vijeta",
+        "story_points": 3,
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Skill Book & Learning Analytics Team",
+        "component": "Skill Book Dashboard",
+        "labels": [
+            "support-request",
+            "existing"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Audit existing query & UI component",
+                "done": false
+            },
+            {
+                "title": "Implement requested filter / chart update",
+                "done": false
+            },
+            {
+                "title": "Verify numbers match source database",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "text": "Submitted support request (Existing Dashboard Modification)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "note": "Submitted via Template: Dashboard Update"
+            }
+        ],
+        "timestamp": "2026-12-07 11:00"
+    },
+    {
+        "id": "EI-7758",
+        "summary": "Add new filter & drilldown column to existing dashboard",
+        "issue_type": "Task",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "type": "Existing Dashboard Modification",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Target Dashboard: [Specify Dashboard Name]\n- Requested Change: Add new filter / metric column / export field\n- Expected Behavior: Filtered totals update dynamically",
+        "description": "Enhance an existing production dashboard with additional analytical slicing requested by regional managers during weekly reviews.",
+        "assigned_to": "Vijeta",
+        "story_points": 3,
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Skill Book & Learning Analytics Team",
+        "component": "Skill Book Dashboard",
+        "labels": [
+            "support-request",
+            "existing"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Audit existing query & UI component",
+                "done": false
+            },
+            {
+                "title": "Implement requested filter / chart update",
+                "done": false
+            },
+            {
+                "title": "Verify numbers match source database",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "text": "Submitted support request (Existing Dashboard Modification)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "note": "Submitted via Template: Dashboard Update"
+            }
+        ],
+        "timestamp": "2026-12-07 11:00"
+    },
+    {
+        "id": "EI-9102",
+        "summary": "Add new filter & drilldown column to existing dashboard",
+        "issue_type": "Task",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "type": "Existing Dashboard Modification",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Target Dashboard: [Specify Dashboard Name]\n- Requested Change: Add new filter / metric column / export field\n- Expected Behavior: Filtered totals update dynamically",
+        "description": "Enhance an existing production dashboard with additional analytical slicing requested by regional managers during weekly reviews.",
+        "assigned_to": "Vijeta",
+        "story_points": 3,
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Skill Book & Learning Analytics Team",
+        "component": "Skill Book Dashboard",
+        "labels": [
+            "support-request",
+            "existing"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Audit existing query & UI component",
+                "done": false
+            },
+            {
+                "title": "Implement requested filter / chart update",
+                "done": false
+            },
+            {
+                "title": "Verify numbers match source database",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "text": "Submitted support request (Existing Dashboard Modification)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Akshata Deshpande",
+                "timestamp": "2026-12-07 11:00",
+                "note": "Submitted via Template: Dashboard Update"
+            }
+        ],
+        "timestamp": "2026-12-07 11:00"
+    },
+    {
         "id": "EI-1001",
         "summary": "ATS 2026 India Dashboard: Fix regional conversion percentage mismatch for West Zone",
         "issue_type": "Bug",
