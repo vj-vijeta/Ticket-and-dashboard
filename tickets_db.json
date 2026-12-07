@@ -1109,5 +1109,93 @@
                 "timestamp": "2026-12-07 11:46"
             }
         ]
+    },
+    {
+        "summary": "Design branded campaign banners & social media creatives",
+        "issue_type": "Campaign",
+        "name": "Apurv",
+        "email": "apurva.khajuria@ei.study",
+        "type": "Poster & Creative Graphic Design",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Deliverables: 1080x1080 (Instagram/LinkedIn), 1920x1080 (Banner), A4 PDF\n- Key Headline & CTA: [Event / Program Name & Registration Link]\n- Brand Guidelines: One Ei palette, official Ei logo mark",
+        "description": "Create visual collateral to drive registrations and awareness for an upcoming Ei academic initiative or webinar.",
+        "assigned_to": "Unassigned",
+        "story_points": 2,
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Backlog",
+        "epic": "Marketing & Campaign Automation",
+        "team": "Creative Design & Media Team",
+        "component": "Marketing & Creative Campaigns",
+        "labels": [
+            "support-request",
+            "poster"
+        ],
+        "due_date": "",
+        "status": "Backlog",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Finalize copy & key dates with campaign owner",
+                "done": false
+            },
+            {
+                "title": "Create initial design draft in Figma/Canva",
+                "done": false
+            },
+            {
+                "title": "Incorporate review feedback & export final assets",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Apurv",
+                "timestamp": "2026-12-07 11:46",
+                "text": "Submitted support request (Poster & Creative Graphic Design)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "Backlog",
+                "assigned_to": "Unassigned",
+                "by": "Apurv",
+                "timestamp": "2026-12-07 11:46",
+                "note": "Submitted via Template: Poster & Creative"
+            }
+        ],
+        "id": "EI-6478",
+        "timestamp": "2026-12-07 11:46",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Apurv)",
+                "email": "apurva.khajuria@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee",
+                "email": "Unassigned",
+                "status": "skipped",
+                "detail": "Unassigned (will notify upon assignment)",
+                "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:46"
+            }
+        ]
     }
 ]
