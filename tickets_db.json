@@ -504,8 +504,8 @@
             "p1-hotfix"
         ],
         "due_date": "2026-12-05",
-        "status": "In Review",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Reproduce variance on West Zone export",
@@ -556,6 +556,14 @@
                 "by": "Vijeta",
                 "timestamp": "2026-12-07 12:28",
                 "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-07 12:29",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-11-15 09:35",
