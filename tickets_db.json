@@ -31,567 +31,179 @@
         "resolution": "Done / Completed"
     },
     {
-        "id": "EI-1001",
-        "summary": "ATS 2026 India Dashboard: Fix regional conversion percentage mismatch for West Zone",
-        "issue_type": "Bug",
-        "name": "Neha Patel",
-        "email": "neha.patel@ei.study",
-        "type": "Bug / Error Resolution",
-        "priority": 1,
-        "priority_str": "Critical",
-        "url": "https://ats-in.ei-lab.study/",
-        "requirements": "Conversion rate for Maharashtra & Gujarat schools excludes earlier qualifiers in live sync. Reconcile denominator against 31,421 total qualifiers.",
-        "description": "Regional managers reported a 0.6% variance between the consolidated school table export and the top KPI card on the ATS India Dashboard.",
-        "assigned_to": "Vijeta",
-        "story_points": 3,
-        "estimated_hours": 6.0,
-        "logged_hours": 3.5,
-        "work_logs": [
-            {
-                "author": "Vijeta",
-                "hours": 2.0,
-                "date": "2026-11-15 11:30",
-                "description": "Traced aggregation discrepancy to earlier-qualifier join filter"
-            },
-            {
-                "author": "Vijeta",
-                "hours": 1.5,
-                "date": "2026-11-16 14:15",
-                "description": "Patched SQL view and verified against 337 school records"
-            }
-        ],
-        "blocked_by": "",
-        "sprint": "Sprint 1 - Q4 Launch",
-        "epic": "ASSET Talent Search 2026 Scale",
-        "team": "Core Engineering & Platform Team",
-        "component": "ASSET Talent Search Portal",
-        "labels": [
-            "ats-2026",
-            "data-integrity",
-            "p1-hotfix"
-        ],
-        "due_date": "2026-12-05",
-        "status": "In Progress",
-        "resolution": "",
-        "subtasks": [
-            {
-                "title": "Reproduce variance on West Zone export",
-                "done": true
-            },
-            {
-                "title": "Fix SQL aggregation for earlier qualifiers",
-                "done": true
-            },
-            {
-                "title": "Deploy patch & confirm with Neha Patel",
-                "done": false
-            }
-        ],
-        "comments": [
-            {
-                "author": "Neha Patel",
-                "timestamp": "2026-11-15 09:40",
-                "text": "Flagged during Monday morning leadership review \u2014 West Zone totals need to match before Friday's board deck."
-            },
-            {
-                "author": "Vijeta",
-                "timestamp": "2026-11-16 14:20",
-                "text": "Root cause isolated! Deploying verified fix to staging for final QA."
-            }
-        ],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Vijeta",
-                "by": "Neha Patel",
-                "timestamp": "2026-11-15 09:35",
-                "note": "Submitted via Bug Report template"
-            },
-            {
-                "from_status": "To Do",
-                "to_status": "In Progress",
-                "assigned_to": "Vijeta",
-                "by": "Vijeta",
-                "timestamp": "2026-11-15 10:15",
-                "note": "Started investigation"
-            }
-        ],
-        "timestamp": "2026-11-15 09:35"
-    },
-    {
-        "id": "EI-1002",
-        "summary": "Skill Book Dashboard: Add State & City headroom comparison view",
-        "issue_type": "Story",
-        "name": "Arun Kumar",
-        "email": "arun.kumar@ei.study",
-        "type": "New Dashboard Creation",
-        "priority": 2,
-        "priority_str": "High",
-        "url": "https://skill-book-dashboard.ei-lab.study/",
-        "requirements": "Add side-by-side headroom vs realized revenue chart by State/UT with Account Owner & ACAD Consultant drilldowns and CSV export.",
-        "description": "Leadership wants to identify top 15 under-penetrated cities for Q4 Skill Book retention & new-school expansion.",
-        "assigned_to": "Priya Sharma",
-        "story_points": 5,
-        "estimated_hours": 10.0,
-        "logged_hours": 7.0,
-        "work_logs": [
-            {
-                "author": "Priya Sharma",
-                "hours": 4.0,
-                "date": "2026-11-14 16:00",
-                "description": "Built headroom metric model and geospatial aggregation"
-            },
-            {
-                "author": "Priya Sharma",
-                "hours": 3.0,
-                "date": "2026-11-16 12:00",
-                "description": "Implemented interactive table & filter bindings"
-            }
-        ],
-        "blocked_by": "",
-        "sprint": "Sprint 1 - Q4 Launch",
-        "epic": "Skill Book Analytics & Revenue Hub",
-        "team": "Skill Book & Learning Analytics Team",
-        "component": "Skill Book Dashboard",
-        "labels": [
-            "skillbook",
-            "analytics",
-            "q4-okr"
-        ],
-        "due_date": "2026-12-08",
-        "status": "In Review",
-        "resolution": "",
-        "subtasks": [
-            {
-                "title": "Validate headroom formula with Finance",
-                "done": true
-            },
-            {
-                "title": "Build interactive State/City chart",
-                "done": true
-            },
-            {
-                "title": "Final stakeholder review by Arun Kumar",
-                "done": false
-            }
-        ],
-        "comments": [
-            {
-                "author": "Priya Sharma",
-                "timestamp": "2026-11-16 12:15",
-                "text": "Ready for review \u2014 please check the City drilldown export button."
-            }
-        ],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Priya Sharma",
-                "by": "Arun Kumar",
-                "timestamp": "2026-11-12 10:00",
-                "note": "Q4 roadmap item"
-            },
-            {
-                "from_status": "To Do",
-                "to_status": "In Progress",
-                "assigned_to": "Priya Sharma",
-                "by": "Priya Sharma",
-                "timestamp": "2026-11-13 09:30",
-                "note": "Development started"
-            },
-            {
-                "from_status": "In Progress",
-                "to_status": "In Review",
-                "assigned_to": "Priya Sharma",
-                "by": "Priya Sharma",
-                "timestamp": "2026-11-16 12:15",
-                "note": "Submitted for UAT review"
-            }
-        ],
-        "timestamp": "2026-11-12 10:00"
-    },
-    {
-        "id": "EI-1003",
-        "summary": "Launch ATS 2026 Qualifier Email & WhatsApp Registration Reminder Broadcast",
-        "issue_type": "Campaign",
-        "name": "Rohan Verma",
-        "email": "rohan.verma@ei.study",
-        "type": "Email Campaign Setup & Broadcast",
-        "priority": 2,
-        "priority_str": "High",
-        "url": "https://mail-automation-ei.streamlit.app/",
-        "requirements": "Segment 12,400 qualified students who have not yet registered. Prepare personalized email + WhatsApp copy with PAN lookup link.",
-        "description": "Drive conversion from 2.4% toward 6.0% target ahead of the December registration deadline.",
-        "assigned_to": "Rohan Verma",
-        "story_points": 3,
-        "estimated_hours": 6.0,
-        "logged_hours": 1.0,
-        "work_logs": [
-            {
-                "author": "Rohan Verma",
-                "hours": 1.0,
-                "date": "2026-11-16 10:00",
-                "description": "Drafted email & WhatsApp templates for approval"
-            }
-        ],
-        "blocked_by": "EI-1001",
-        "sprint": "Sprint 1 - Q4 Launch",
-        "epic": "Marketing & Campaign Automation",
-        "team": "Digital Marketing & Broadcast Team",
-        "component": "Mail Automation Engine",
-        "labels": [
-            "campaign",
-            "whatsapp",
-            "ats-conversion"
-        ],
-        "due_date": "2026-12-06",
-        "status": "Blocked",
-        "resolution": "",
-        "subtasks": [
-            {
-                "title": "Finalize bilingual email & WhatsApp copy",
-                "done": true
-            },
-            {
-                "title": "Sync verified non-registered PAN list",
-                "done": false
-            },
-            {
-                "title": "Run test batch & schedule live send",
-                "done": false
-            }
-        ],
-        "comments": [
-            {
-                "author": "Rohan Verma",
-                "timestamp": "2026-11-16 15:00",
-                "text": "Waiting on EI-1001 West Zone data reconciliation so we don't email already-registered students."
-            }
-        ],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Rohan Verma",
-                "by": "Rohan Verma",
-                "timestamp": "2026-11-14 11:00",
-                "note": "Campaign scheduled"
-            },
-            {
-                "from_status": "To Do",
-                "to_status": "Blocked",
-                "assigned_to": "Rohan Verma",
-                "by": "Rohan Verma",
-                "timestamp": "2026-11-16 15:00",
-                "note": "Blocked by EI-1001 qualifier list sync"
-            }
-        ],
-        "timestamp": "2026-11-14 11:00"
-    },
-    {
-        "id": "EI-1004",
-        "summary": "Design Misconception-Mastery Webinar Series Posters & Social Kit",
-        "issue_type": "Campaign",
-        "name": "Priya Sharma",
-        "email": "priya.sharma@ei.study",
+        "id": "EI-5371",
+        "name": "Neha",
+        "email": "neha.gupta1@ei.study",
         "type": "Poster & Creative Graphic Design",
-        "priority": 3,
-        "priority_str": "Medium",
-        "url": "https://academy.ei-lab.study/",
-        "requirements": "Create 4 branded creatives (Math, Science, Social Studies, SkillBook V2) in 1080x1080 and 1920x1080 formats with QR registration link.",
-        "description": "Support December educator webinar calendar visibility across LinkedIn, Instagram, and school WhatsApp groups.",
-        "assigned_to": "Rohan Verma",
+        "priority": 4,
+        "priority_str": "Low",
+        "url": "",
+        "requirements": "test request ",
+        "description": "specification",
+        "assigned_to": "Vijeta",
+        "assigned_history": [
+            {
+                "assigned_to": "Vijeta",
+                "assigned_by": "Neha",
+                "timestamp": "2026-10-28 08:34",
+                "note": "Initial request submission"
+            }
+        ],
+        "status": "Done",
+        "timestamp": "2026-10-28 08:34",
+        "summary": "Poster & Creative Graphic Design",
+        "issue_type": "Campaign",
         "story_points": 2,
+        "sprint": "Backlog",
+        "component": "General",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Campaigns & Content Strategy Team",
         "estimated_hours": 4.0,
         "logged_hours": 0.0,
         "work_logs": [],
         "blocked_by": "",
-        "sprint": "Sprint 1 - Q4 Launch",
-        "epic": "Marketing & Campaign Automation",
-        "team": "Campaigns & Content Strategy Team",
-        "component": "Webinar Calendar Hub",
-        "labels": [
-            "creative",
-            "webinar",
-            "branding"
-        ],
-        "due_date": "2026-12-10",
-        "status": "To Do",
-        "resolution": "",
-        "subtasks": [
-            {
-                "title": "Confirm presenter headshots & session timings",
-                "done": true
-            },
-            {
-                "title": "Export final PNG/PDF assets",
-                "done": false
-            }
-        ],
+        "labels": [],
         "comments": [],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Rohan Verma",
-                "by": "Priya Sharma",
-                "timestamp": "2026-11-15 16:45",
-                "note": "Submitted via Poster & Creative template"
-            }
-        ],
-        "timestamp": "2026-11-15 16:45"
+        "subtasks": [],
+        "due_date": "",
+        "resolution": "Done / Completed"
     },
     {
-        "id": "EI-1005",
-        "summary": "Extract Master PAN Audit CSV for 45 New Partner Schools in South Zone",
-        "issue_type": "Task",
-        "name": "Neha Patel",
-        "email": "neha.patel@ei.study",
-        "type": "Data Extraction & SQL Help",
-        "priority": 2,
-        "priority_str": "High",
-        "url": "https://ats-schools.ei-lab.study/admin",
-        "requirements": "Generate audited CSV containing School Code, PAN, Student Name, Grade, and Qualification Status for Campaign Checker upload.",
-        "description": "School coordinators need verified lists prior to parent orientation webinars next week.",
-        "assigned_to": "Neha Patel",
-        "story_points": 2,
-        "estimated_hours": 4.0,
-        "logged_hours": 1.5,
-        "work_logs": [
-            {
-                "author": "Neha Patel",
-                "hours": 1.5,
-                "date": "2026-11-16 11:00",
-                "description": "Pulled South Zone school codes and cross-checked active cohorts"
-            }
-        ],
-        "blocked_by": "",
-        "sprint": "Sprint 1 - Q4 Launch",
-        "epic": "ASSET Talent Search 2026 Scale",
-        "team": "School Relationship Management Team",
-        "component": "School Dashboards Directory",
-        "labels": [
-            "sql",
-            "south-zone",
-            "school-ops"
-        ],
-        "due_date": "2026-12-07",
-        "status": "In Progress",
-        "resolution": "",
-        "subtasks": [
-            {
-                "title": "Run Master Data Campaign Checker validation",
-                "done": true
-            },
-            {
-                "title": "Share verified links with 45 school coordinators",
-                "done": false
-            }
-        ],
-        "comments": [],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Neha Patel",
-                "by": "Neha Patel",
-                "timestamp": "2026-11-15 13:00",
-                "note": "Created for South Zone rollout"
-            },
-            {
-                "from_status": "To Do",
-                "to_status": "In Progress",
-                "assigned_to": "Neha Patel",
-                "by": "Neha Patel",
-                "timestamp": "2026-11-16 10:30",
-                "note": "Started PAN validation"
-            }
-        ],
-        "timestamp": "2026-11-15 13:00"
-    },
-    {
-        "id": "EI-1006",
-        "summary": "Integrate Lead Management System with Skill Book Sales Commercial Portal",
-        "issue_type": "Epic",
-        "name": "Arun Kumar",
-        "email": "arun.kumar@ei.study",
-        "type": "Consultation & System Architecture",
+        "id": "EI-8063",
+        "name": "Venika Kamal",
+        "email": "venika.kamal@ei.study",
+        "type": "Social Media & Marketing Campaign",
         "priority": 3,
         "priority_str": "Medium",
-        "url": "https://lead-management-system.ei-lab.study/",
-        "requirements": "Sync qualified school leads directly into Commercial Proposal drafts with automatic account owner mapping and status webhooks.",
-        "description": "Eliminate duplicate manual lead entry between the Sales CRM and the B2B Commercial Checkout Portal.",
+        "url": "test.com",
+        "requirements": "Create ",
+        "description": "Create a poster",
+        "assigned_to": "Vijeta",
+        "assigned_history": [
+            {
+                "assigned_to": "Vijeta",
+                "assigned_by": "Venika Kamal",
+                "timestamp": "2026-10-28 13:08",
+                "note": "Initial request submission"
+            }
+        ],
+        "status": "To Do",
+        "timestamp": "2026-10-28 13:08",
+        "summary": "Social Media & Marketing Campaign",
+        "issue_type": "Campaign",
+        "story_points": 2,
+        "sprint": "Sprint 1 - Q4 Launch",
+        "component": "General",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Core Engineering & Platform Team",
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "labels": [],
+        "comments": [],
+        "subtasks": [],
+        "due_date": "",
+        "resolution": ""
+    },
+    {
+        "id": "EI-8048",
+        "name": "pradeep Sharma",
+        "email": "pradeep.sharma@ei.study",
+        "type": "Poster & Creative Graphic Design",
+        "priority": 2,
+        "priority_str": "High",
+        "url": "google.com",
+        "requirements": "I want a poster",
+        "description": "test",
+        "assigned_to": "Vijeta",
+        "assigned_history": [
+            {
+                "assigned_to": "Vijeta",
+                "assigned_by": "pradeep Sharma",
+                "timestamp": "2026-10-28 13:58",
+                "note": "Initial request submission"
+            }
+        ],
+        "status": "To Do",
+        "timestamp": "2026-10-28 13:58",
+        "summary": "Poster & Creative Graphic Design",
+        "issue_type": "Campaign",
+        "story_points": 3,
+        "sprint": "Sprint 1 - Q4 Launch",
+        "component": "General",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Campaigns & Content Strategy Team",
+        "estimated_hours": 6.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "labels": [],
+        "comments": [],
+        "subtasks": [],
+        "due_date": "",
+        "resolution": ""
+    },
+    {
+        "id": "EI-4895",
+        "summary": "Add new filter & drilldown column to existing dashboard",
+        "issue_type": "Task",
+        "name": "Akshata Deshpande",
+        "email": "akshata.deshpande@ei.study",
+        "type": "Existing Dashboard Modification",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Target Dashboard: [Specify Dashboard Name]\n- Requested Change: Add new filter / metric column / export field\n- Expected Behavior: Filtered totals update dynamically",
+        "description": "Enhance an existing production dashboard with additional analytical slicing requested by regional managers during weekly reviews.",
         "assigned_to": "Unassigned",
-        "story_points": 8,
-        "estimated_hours": 16.0,
+        "story_points": 3,
+        "estimated_hours": 6.0,
         "logged_hours": 0.0,
         "work_logs": [],
         "blocked_by": "",
         "sprint": "Backlog",
-        "epic": "Platform Infrastructure & Performance",
-        "team": "Core Engineering & Platform Team",
-        "component": "Lead Management System",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Skill Book & Learning Analytics Team",
+        "component": "Skill Book Dashboard",
         "labels": [
-            "architecture",
-            "crm-sync",
-            "q1-roadmap"
+            "support-request",
+            "existing"
         ],
-        "due_date": "2026-12-22",
+        "due_date": "",
         "status": "Backlog",
         "resolution": "",
         "subtasks": [
             {
-                "title": "Document LMS & Commercial Portal API payloads",
+                "title": "Audit existing query & UI component",
                 "done": false
             },
             {
-                "title": "Design idempotent webhook handler",
+                "title": "Implement requested filter / chart update",
                 "done": false
             },
             {
-                "title": "Pilot with Enterprise Sales team",
+                "title": "Verify numbers match source database",
                 "done": false
             }
         ],
-        "comments": [],
+        "comments": [
+            {
+                "author": "Akshata Deshpande",
+                "timestamp": "2026-12-07 10:59",
+                "text": "Submitted support request (Existing Dashboard Modification)."
+            }
+        ],
         "assigned_history": [
             {
                 "from_status": "Created",
                 "to_status": "Backlog",
                 "assigned_to": "Unassigned",
-                "by": "Arun Kumar",
-                "timestamp": "2026-11-13 17:00",
-                "note": "Added to product backlog for Sprint 2 grooming"
+                "by": "Akshata Deshpande",
+                "timestamp": "2026-12-07 10:59",
+                "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-11-13 17:00"
-    },
-    {
-        "id": "EI-1007",
-        "summary": "Automate Verifiable Open Badges Dispatch for October Math Workshop Attendees",
-        "issue_type": "Task",
-        "name": "Priya Sharma",
-        "email": "priya.sharma@ei.study",
-        "type": "WhatsApp Campaign & Automation",
-        "priority": 4,
-        "priority_str": "Low",
-        "url": "https://badge-self-mu.vercel.app/",
-        "requirements": "Upload 210 verified educator emails, set Mastery proficiency badge template, and archive delivery confirmation log.",
-        "description": "Issue digital credentials to educators who completed the October Misconception-Mastery Math workshop.",
-        "assigned_to": "Vijeta",
-        "story_points": 2,
-        "estimated_hours": 4.0,
-        "logged_hours": 3.5,
-        "work_logs": [
-            {
-                "author": "Vijeta",
-                "hours": 3.5,
-                "date": "2026-11-14 15:30",
-                "description": "Validated 210 attendees and dispatched verifiable badges via Automated Badge E-mailer"
-            }
-        ],
-        "blocked_by": "",
-        "sprint": "Sprint 1 - Q4 Launch",
-        "epic": "General Operational Support",
-        "team": "Core Engineering & Platform Team",
-        "component": "Badge E-mailer",
-        "labels": [
-            "badges",
-            "webinar",
-            "automation"
-        ],
-        "due_date": "2026-11-15",
-        "status": "Done",
-        "resolution": "Done / Completed",
-        "subtasks": [
-            {
-                "title": "Verify attendance sheet & emails",
-                "done": true
-            },
-            {
-                "title": "Dispatch 210 open badges & verify bounce rate < 1%",
-                "done": true
-            }
-        ],
-        "comments": [
-            {
-                "author": "Vijeta",
-                "timestamp": "2026-11-14 15:45",
-                "text": "All 210 badges delivered with 99.5% delivery success."
-            }
-        ],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Vijeta",
-                "by": "Priya Sharma",
-                "timestamp": "2026-11-12 11:00",
-                "note": "Post-webinar badge dispatch"
-            },
-            {
-                "from_status": "To Do",
-                "to_status": "Done",
-                "assigned_to": "Vijeta",
-                "by": "Vijeta",
-                "timestamp": "2026-11-14 15:45",
-                "note": "Completed & verified"
-            }
-        ],
-        "timestamp": "2026-11-12 11:00"
-    },
-    {
-        "id": "EI-1008",
-        "summary": "School Dashboards Directory: Add Copy-Link toast & State quick filter",
-        "issue_type": "Story",
-        "name": "Neha Patel",
-        "email": "neha.patel@ei.study",
-        "type": "Existing Dashboard Modification",
-        "priority": 3,
-        "priority_str": "Medium",
-        "url": "https://ats-schools.ei-lab.study/directory",
-        "requirements": "Add visual confirmation toast on Copy Link click and allow filtering 337 partner schools by State.",
-        "description": "Improves daily efficiency for School Relationship Managers sharing school-specific dashboard URLs.",
-        "assigned_to": "Vijeta",
-        "story_points": 3,
-        "estimated_hours": 6.0,
-        "logged_hours": 0.0,
-        "work_logs": [],
-        "blocked_by": "",
-        "sprint": "Sprint 2 - Scale & Enhancements",
-        "epic": "ASSET Talent Search 2026 Scale",
-        "team": "Frontend & UI/UX Design Team",
-        "component": "School Dashboards Directory",
-        "labels": [
-            "ux",
-            "directory",
-            "quick-win"
-        ],
-        "due_date": "2026-12-14",
-        "status": "To Do",
-        "resolution": "",
-        "subtasks": [
-            {
-                "title": "Add State dropdown to directory search bar",
-                "done": false
-            },
-            {
-                "title": "Add clipboard confirmation toast notification",
-                "done": false
-            }
-        ],
-        "comments": [],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Vijeta",
-                "by": "Neha Patel",
-                "timestamp": "2026-11-16 09:00",
-                "note": "Added to Sprint 2"
-            }
-        ],
-        "timestamp": "2026-11-16 09:00"
+        "timestamp": "2026-12-07 10:59"
     }
 ]
