@@ -22,17 +22,6 @@
         "status": "Active"
     },
     {
-        "id": "USR-1002",
-        "name": "Arun Kumar",
-        "email": "arun.kumar@ei.study",
-        "role": "Administrator",
-        "department": "Executive Leadership & Administration",
-        "team": "Operations Leadership Team",
-        "portal_password": "admin123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
         "id": "USR-1003",
         "name": "Priya Sharma",
         "email": "priya.sharma@ei.study",
