@@ -75,5 +75,16 @@
         "portal_password": "Ajwine@123",
         "email_password": "D7q1 7Mtt QTc1",
         "status": "Active"
+    },
+    {
+        "id": "USR-9542",
+        "name": "Darshit",
+        "email": "darshit.vaidhya@ei.study",
+        "department": "Technology & Product Engineering",
+        "team": "Core Engineering & Platform Team",
+        "role": "Support Specialist",
+        "portal_password": "Darshit123",
+        "email_password": "ivxPMefZGfMu",
+        "status": "Active"
     }
 ]
