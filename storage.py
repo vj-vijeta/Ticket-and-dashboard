@@ -50,7 +50,7 @@ SENDER_EMAIL = _get_secret("SENDER_EMAIL", "vijeta@ei.study")
 GITHUB_TOKEN = _get_secret("GITHUB_TOKEN", "")
 GITHUB_REPO = _get_secret("GITHUB_REPO", "")
 GITHUB_BRANCH = _get_secret("GITHUB_BRANCH", "main")
-ZOHO_SMTP = "smtp.zoho.in"
+ZOHO_SMTP = _get_secret("ZOHO_SMTP", "smtp.zoho.in")
 MONGO_URI = _get_secret("MONGO_URI", "mongodb://localhost:27017/")
 MONGO_DB_NAME = _get_secret("MONGO_DB_NAME", "ei_workspace_db")
 
@@ -459,13 +459,147 @@ def get_user_email_by_name(user_name, users_list):
     return u.get("email", "") if u else ""
 
 
+def get_fresh_user_record(user_ref, users_list=None):
+    """Resolves the freshest persisted user record by dict, id, email, or name."""
+    if not user_ref:
+        return None
+    if users_list is None:
+        users_list = load_data(USERS_JSON)
+    if isinstance(user_ref, dict):
+        uid = str(user_ref.get("id", "")).strip().lower()
+        uemail = str(user_ref.get("email", "")).strip().lower()
+        uname = str(user_ref.get("name", "")).strip().lower()
+        for u in users_list:
+            if uid and str(u.get("id", "")).strip().lower() == uid:
+                return u
+        for u in users_list:
+            if uemail and str(u.get("email", "")).strip().lower() == uemail:
+                return u
+        for u in users_list:
+            if uname and str(u.get("name", "")).strip().lower() == uname:
+                return u
+        return user_ref
+    key = str(user_ref).strip().lower()
+    if not key or key == "unassigned":
+        return None
+    for u in users_list:
+        if (
+            str(u.get("name", "")).strip().lower() == key
+            or str(u.get("email", "")).strip().lower() == key
+            or str(u.get("id", "")).strip().lower() == key
+        ):
+            return u
+    return None
+
+
+def resolve_sender_credentials(preferred_user=None, users_list=None, fallback_user=None, context_label="User"):
+    """
+    Resolves outgoing Zoho Mail SMTP credentials strictly from the target user's Zoho account,
+    falling back cleanly to the workspace default account (SENDER_EMAIL) only when no user
+    Zoho App Password is available. Never pairs a user's email with SENDER_PWD.
+    """
+    pref = get_fresh_user_record(preferred_user, users_list)
+    pref_email = str(pref.get("email", "")).strip() if isinstance(pref, dict) else ""
+    pref_pwd = str(pref.get("email_password", "")).strip() if isinstance(pref, dict) else ""
+    pref_name = str(pref.get("name", "")).strip() if isinstance(pref, dict) else ""
+
+    if pref_email and pref_pwd:
+        return {
+            "from_email": pref_email,
+            "from_pwd": pref_pwd,
+            "from_name": pref_name,
+            "reply_to": pref_email,
+            "requested_email": pref_email,
+            "using_system_fallback": False,
+            "display_label": f"{pref_name} ({pref_email} — {context_label} Zoho Mail)" if pref_name else f"{pref_email} ({context_label} Zoho Mail)",
+        }
+
+    fb = get_fresh_user_record(fallback_user, users_list) if fallback_user else None
+    fb_email = str(fb.get("email", "")).strip() if isinstance(fb, dict) else ""
+    fb_pwd = str(fb.get("email_password", "")).strip() if isinstance(fb, dict) else ""
+    fb_name = str(fb.get("name", "")).strip() if isinstance(fb, dict) else ""
+
+    if fb_email and fb_pwd:
+        return {
+            "from_email": fb_email,
+            "from_pwd": fb_pwd,
+            "from_name": fb_name,
+            "reply_to": pref_email or fb_email,
+            "requested_email": pref_email or fb_email,
+            "using_system_fallback": False,
+            "display_label": f"{fb_name} ({fb_email} — Assignee Zoho Mail)" if fb_name else f"{fb_email} (Zoho Mail)",
+        }
+
+    sys_email = str(SENDER_EMAIL or "").strip()
+    sys_pwd = str(SENDER_PWD or "").strip()
+    if pref_email and pref_email.lower() != sys_email.lower():
+        who = pref_name or pref_email
+        return {
+            "from_email": pref_email,
+            "from_pwd": "",
+            "from_name": pref_name,
+            "reply_to": pref_email,
+            "requested_email": pref_email,
+            "using_system_fallback": True,
+            "display_label": f"{sys_email} (Fallback — {who} has no Zoho App Password set yet; Reply-To: {pref_email})",
+        }
+
+    return {
+        "from_email": sys_email,
+        "from_pwd": sys_pwd,
+        "from_name": "Ei Workspace",
+        "reply_to": sys_email,
+        "requested_email": sys_email,
+        "using_system_fallback": True,
+        "display_label": f"{sys_email} (Workspace Default Account)",
+    }
+
+
+def _format_from_header(display_name, email_addr):
+    clean_name = re.sub(r'["\r\n<>]', "", str(display_name or "")).strip()
+    if clean_name and clean_name.lower() != email_addr.lower():
+        return f'"{clean_name}" <{email_addr}>'
+    return email_addr
+
+
 # --- MULTI-USER EMAIL ENGINE ---
-def send_mail(to_email, subject, body, cc_emails="", from_email=None, from_pwd=None):
+def send_mail(
+    to_email,
+    subject,
+    body,
+    cc_emails="",
+    from_email=None,
+    from_pwd=None,
+    from_name="",
+    reply_to="",
+    allow_fallback=True,
+):
     if not to_email:
         return False, "No recipient specified."
 
-    sender = from_email if (from_email and from_pwd) else SENDER_EMAIL
-    pwd = from_pwd if (from_email and from_pwd) else SENDER_PWD
+    req_email = str(from_email or "").strip()
+    req_pwd = str(from_pwd or "").strip()
+    sys_email = str(SENDER_EMAIL or "").strip()
+    sys_pwd = str(SENDER_PWD or "").strip()
+    reply_addr = str(reply_to or "").strip()
+
+    missing_user_pwd_fallback = False
+    if req_email and req_pwd:
+        sender = req_email
+        pwd = req_pwd
+    elif req_email and not req_pwd:
+        if not allow_fallback:
+            return False, f"No Zoho App Password configured for {req_email}."
+        if not sys_email or not sys_pwd:
+            return False, f"SMTP credentials not configured for {req_email} or system default."
+        sender = sys_email
+        pwd = sys_pwd
+        if req_email.lower() != sys_email.lower():
+            missing_user_pwd_fallback = True
+            reply_addr = reply_addr or req_email
+    else:
+        sender = sys_email
+        pwd = sys_pwd
 
     if not sender or not pwd:
         return False, "SMTP sender credentials not configured (saved locally without email)."
@@ -473,27 +607,48 @@ def send_mail(to_email, subject, body, cc_emails="", from_email=None, from_pwd=N
     msg = EmailMessage()
     msg.set_content(body)
     msg["Subject"] = subject
-    msg["From"] = sender
+    if missing_user_pwd_fallback:
+        fb_label = f"{from_name or req_email} via Ei Workspace"
+        msg["From"] = _format_from_header(fb_label, sender)
+    else:
+        msg["From"] = _format_from_header(from_name, sender)
     msg["To"] = to_email if isinstance(to_email, str) else ", ".join(to_email)
     if cc_emails:
         msg["Cc"] = cc_emails if isinstance(cc_emails, str) else ", ".join(cc_emails)
+    if reply_addr and reply_addr.lower() != sender.lower():
+        msg["Reply-To"] = reply_addr
 
     try:
         with smtplib.SMTP_SSL(ZOHO_SMTP, 465, timeout=10) as server:
             server.login(sender, pwd)
             server.send_message(msg)
-        return True, f"Email sent successfully from {sender}."
+        if missing_user_pwd_fallback:
+            return True, f"Sent via fallback {sender} ({req_email} has no Zoho App Password configured; Reply-To: {req_email})."
+        return True, f"Sent from {sender}."
     except Exception as e:
-        if sender != SENDER_EMAIL and SENDER_EMAIL and SENDER_PWD:
+        if allow_fallback and sender.lower() != sys_email.lower() and sys_email and sys_pwd:
             try:
-                msg.replace_header("From", f"{sender} <{SENDER_EMAIL}>")
+                fb_label = f"{from_name or sender} via Ei Workspace"
+                msg.replace_header("From", _format_from_header(fb_label, sys_email))
+                if "Reply-To" in msg:
+                    msg.replace_header("Reply-To", sender)
+                else:
+                    msg["Reply-To"] = sender
                 with smtplib.SMTP_SSL(ZOHO_SMTP, 465, timeout=10) as fb_server:
-                    fb_server.login(SENDER_EMAIL, SENDER_PWD)
+                    fb_server.login(sys_email, sys_pwd)
                     fb_server.send_message(msg)
-                return True, f"Sent via system fallback (user auth notice: {e})."
+                return True, f"Sent via fallback {sys_email} (Zoho auth notice for {sender}: {e})."
             except Exception as fe:
-                return False, f"Mail Error: {e} (Fallback: {fe})"
-        return False, f"Mail Error: {e}"
+                return False, f"Mail Error ({sender}): {e} (Fallback {sys_email}: {fe})"
+        return False, f"Mail Error ({sender}): {e}"
+
+
+def extract_sent_from_address(detail_msg, planned_sender=""):
+    """Extracts the actual From email address reported by send_mail()."""
+    m = re.search(r"Sent (?:via fallback |from )([^\s()]+@[^\s(),;]+)", str(detail_msg or ""))
+    if m:
+        return m.group(1).rstrip(".")
+    return str(planned_sender or SENDER_EMAIL)
 
 
 # --- SMART SEARCH & FILTER ENGINE ---

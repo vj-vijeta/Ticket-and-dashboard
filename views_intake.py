@@ -33,10 +33,12 @@ from icons import svg_icon
 from storage import (
     SENDER_EMAIL,
     SENDER_PWD,
+    extract_sent_from_address,
     generate_short_id,
     get_actor_name,
     get_user_by_name,
     load_org_structure,
+    resolve_sender_credentials,
     save_data,
     send_mail,
 )
@@ -64,16 +66,19 @@ def _route_defaults_from_support_type(support_type):
 
 
 def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notify_adm=True, cc_str=""):
-    """Sends configured notifications and returns a detailed per-recipient delivery report."""
+    """
+    Sends configured request-creation notifications from the assigned owner's Zoho Mail
+    (falling back to the default workspace account only if unassigned or no Zoho App Password
+    is configured) and returns a detailed per-recipient delivery report.
+    """
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
     assigned_to = t.get("assigned_to", "Unassigned")
     ass_user = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
-    from_email = ass_user.get("email") if (ass_user and ass_user.get("email")) else SENDER_EMAIL
-    from_pwd = ass_user.get("email_password", "") if (ass_user and ass_user.get("email")) else SENDER_PWD
+    sender_ctx = resolve_sender_credentials(preferred_user=ass_user, users_list=users, context_label="Assignee")
 
     report = []
 
-    # 1. Requester notification
+    # 1. Requester notification (sent from Assignee's Zoho Mail)
     if notify_user and t.get("email"):
         body = (
             f"Hi {t['name']},\n\n"
@@ -81,21 +86,25 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
             f"Type: {t['issue_type']} | Priority: {t['priority_str']} | Assigned To: {assigned_to}\n"
             f"Team: {t['team']} | Sprint: {t['sprint']}\n\n"
             f"Requirements:\n{t['requirements']}\n\n"
-            f"Track live progress anytime using key {t['id']}.\n\nBest regards,\nEi Workspace"
+            f"Track live progress anytime using key {t['id']}.\n\nBest regards,\n"
+            f"{assigned_to if assigned_to != 'Unassigned' else 'Ei Workspace'}"
         )
         ok, msg = send_mail(
             t["email"],
             f"Request Logged: [{t['id']}] {t['summary']}",
             body,
             cc_emails=cc_str,
-            from_email=from_email,
-            from_pwd=from_pwd,
+            from_email=sender_ctx["from_email"],
+            from_pwd=sender_ctx["from_pwd"],
+            from_name=sender_ctx["from_name"],
+            reply_to=sender_ctx["reply_to"],
         )
         report.append(
             {
                 "event": "Request Submitted",
                 "recipient": f"Requester ({t['name']})",
                 "email": t["email"],
+                "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
                 "status": "sent" if ok else "failed",
                 "detail": msg,
                 "timestamp": now_str,
@@ -113,12 +122,12 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
             }
         )
 
-    # 2. Assignee notification
+    # 2. Assignee notification (sent from Assignee's Zoho Mail when configured)
     if notify_ass:
         if ass_user and ass_user.get("email"):
             body = (
                 f"Hi {assigned_to},\n\n"
-                f"New {t['issue_type']} [{t['id']}] \"{t['summary']}\" assigned to you by {t['name']}.\n\n"
+                f"New {t['issue_type']} [{t['id']}] \"{t['summary']}\" assigned to you by {t['name']} ({t.get('email', '')}).\n\n"
                 f"Priority: {t['priority_str']} | Points: {t['story_points']} | Sprint: {t['sprint']}\n\n"
                 f"Requirements:\n{t['requirements']}\n\n"
                 f"Open Ei Workspace to start work."
@@ -128,14 +137,17 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
                 f"New Assignment: [{t['id']}] {t['summary']}",
                 body,
                 cc_emails=cc_str,
-                from_email=SENDER_EMAIL,
-                from_pwd=SENDER_PWD,
+                from_email=sender_ctx["from_email"],
+                from_pwd=sender_ctx["from_pwd"],
+                from_name=sender_ctx["from_name"],
+                reply_to=t.get("email") or sender_ctx["reply_to"],
             )
             report.append(
                 {
                     "event": "Request Submitted",
                     "recipient": f"Assignee ({assigned_to})",
                     "email": ass_user["email"],
+                    "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
                     "status": "sent" if ok else "failed",
                     "detail": msg,
                     "timestamp": now_str,
@@ -164,7 +176,7 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
             }
         )
 
-    # 3. Admin notification
+    # 3. Admin notification (sent from Assignee's Zoho Mail when assigned, else workspace default)
     if notify_adm:
         body = (
             f"New Ticket Logged: [{t['id']}] {t['summary']}\n"
@@ -175,14 +187,17 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
             f"Ticket Alert: [{t['id']}] {t['summary']}",
             body,
             cc_emails=cc_str,
-            from_email=SENDER_EMAIL,
-            from_pwd=SENDER_PWD,
+            from_email=sender_ctx["from_email"],
+            from_pwd=sender_ctx["from_pwd"],
+            from_name=sender_ctx["from_name"],
+            reply_to=sender_ctx["reply_to"],
         )
         report.append(
             {
                 "event": "Request Submitted",
                 "recipient": "Workspace Admin",
                 "email": SENDER_EMAIL,
+                "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
                 "status": "sent" if ok else "failed",
                 "detail": msg,
                 "timestamp": now_str,
@@ -201,12 +216,14 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
         )
 
     if cc_str and cc_str.strip():
-        any_sent = any(r["status"] == "sent" for r in report)
+        sent_rows = [r for r in report if r["status"] == "sent"]
+        any_sent = bool(sent_rows)
         report.append(
             {
                 "event": "Request Submitted",
                 "recipient": "Additional CC",
                 "email": cc_str.strip(),
+                "from_email": sent_rows[0].get("from_email", sender_ctx["from_email"]) if any_sent else "",
                 "status": "sent" if any_sent else "failed",
                 "detail": "Included on dispatched emails" if any_sent else "Not sent (SMTP notice)",
                 "timestamp": now_str,
@@ -261,13 +278,15 @@ def _open_confirm_submission_dialog(tickets, users):
         st.markdown("**Context**")
         st.write(t_preview["description"])
 
-    # Show exactly who will receive notifications
+    # Show exactly who will send and receive notifications
+    ass_u_preview = get_user_by_name(t_preview["assigned_to"], users) if t_preview["assigned_to"] != "Unassigned" else None
+    sender_preview = resolve_sender_credentials(preferred_user=ass_u_preview, users_list=users, context_label="Assignee")
+
     planned_targets = []
     if notif.get("notify_user"):
         planned_targets.append(f"Requester ({t_preview['email']})")
     if notif.get("notify_ass") and t_preview["assigned_to"] != "Unassigned":
-        ass_u = get_user_by_name(t_preview["assigned_to"], users)
-        planned_targets.append(f"Assignee ({ass_u['email'] if ass_u else t_preview['assigned_to']})")
+        planned_targets.append(f"Assignee ({ass_u_preview['email'] if ass_u_preview else t_preview['assigned_to']})")
     if notif.get("notify_adm"):
         planned_targets.append(f"Workspace Admin ({SENDER_EMAIL})")
     if notif.get("cc_str", "").strip():
@@ -275,6 +294,7 @@ def _open_confirm_submission_dialog(tickets, users):
 
     st.info(
         f"**Persistence:** {build_storage_status_text()}  \n"
+        f"**Sending From:** {sender_preview['display_label']}  \n"
         f"**Notifications to dispatch:** {', '.join(planned_targets) if planned_targets else 'None (saved without email)'}"
     )
 
@@ -843,20 +863,58 @@ def render_track_request(tickets, users):
                             unsafe_allow_html=True,
                         )
                     follow_txt = st.text_input("Add follow-up note", key=f"trk_cm_{tid}", placeholder="Ask a question or provide additional context...")
-                    if st.button("Post Follow-Up", type="primary", icon=":material/send:", key=f"trk_cm_btn_{tid}"):
+                    fc1, fc2 = st.columns([1.2, 1])
+                    with fc1:
+                        email_ass_fu = st.checkbox("Email Assignee", value=False, key=f"trk_cm_mail_{tid}")
+                    with fc2:
+                        post_fu = st.button("Post Follow-Up", type="primary", icon=":material/send:", key=f"trk_cm_btn_{tid}", use_container_width=True)
+                    if post_fu:
                         if follow_txt.strip():
+                            now_fu = datetime.now().strftime("%Y-%m-%d %H:%M")
+                            actor_fu = get_actor_name()
                             t.setdefault("comments", []).append(
                                 {
-                                    "author": get_actor_name(),
-                                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                    "author": actor_fu,
+                                    "timestamp": now_fu,
                                     "text": follow_txt.strip(),
                                 }
                             )
+                            fu_deliv = []
+                            if email_ass_fu and t.get("assigned_to") and t.get("assigned_to") != "Unassigned":
+                                ass_fu = get_user_by_name(t.get("assigned_to"), users)
+                                if ass_fu and ass_fu.get("email"):
+                                    s_ctx = resolve_sender_credentials(
+                                        preferred_user=st.session_state.get("user_auth"),
+                                        users_list=users,
+                                        fallback_user=ass_fu,
+                                        context_label="User",
+                                    )
+                                    ok_f, msg_f = send_mail(
+                                        ass_fu["email"],
+                                        f"Follow-Up Comment on [{tid}]: {t.get('summary', '')}",
+                                        f"Hi {t.get('assigned_to')},\n\n{actor_fu} posted a follow-up note on [{tid}] \"{t.get('summary', '')}\":\n\n{follow_txt.strip()}\n\nOpen Ei Workspace to respond.",
+                                        from_email=s_ctx["from_email"],
+                                        from_pwd=s_ctx["from_pwd"],
+                                        from_name=s_ctx["from_name"],
+                                        reply_to=s_ctx["reply_to"],
+                                    )
+                                    entry_f = {
+                                        "event": "Follow-Up Comment",
+                                        "recipient": f"Assignee ({t.get('assigned_to')})",
+                                        "email": ass_fu["email"],
+                                        "from_email": extract_sent_from_address(msg_f, s_ctx["from_email"]),
+                                        "status": "sent" if ok_f else "failed",
+                                        "detail": msg_f,
+                                        "timestamp": now_fu,
+                                    }
+                                    fu_deliv.append(entry_f)
+                                    t.setdefault("delivery_log", []).append(entry_f)
                             save_data(tickets, TICKET_JSON)
                             set_action_receipt(
                                 title="Follow-Up Comment Posted",
                                 ticket_id=tid,
                                 subtitle=follow_txt.strip()[:90],
+                                delivery_report=fu_deliv,
                             )
                             st.toast("Follow-up comment posted")
                             st.rerun()

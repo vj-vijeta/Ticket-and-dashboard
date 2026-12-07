@@ -29,8 +29,10 @@ from icons import svg_icon
 from storage import (
     SENDER_EMAIL,
     SENDER_PWD,
+    extract_sent_from_address,
     get_user_by_name,
     load_org_structure,
+    resolve_sender_credentials,
     save_data,
     search_tickets_engine,
     send_mail,
@@ -480,6 +482,13 @@ def render_user_portal(tickets, users, user_names):
                             rn_adm = st.checkbox("Email Admin", value=False, key="re_nadm")
                         rn_cc = st.text_input("Additional CC", placeholder="manager@ei.study", key="re_cc")
 
+                        ho_sender_ctx = resolve_sender_credentials(
+                            preferred_user=current_user,
+                            users_list=users,
+                            context_label="User",
+                        )
+                        st.caption(f"Handover emails send from: **{ho_sender_ctx['display_label']}**")
+
                         confirm_ho = st.checkbox(
                             f"I confirm handing over [{re_id}] to {target_u} and dispatching selected emails",
                             key="re_confirm_chk",
@@ -510,11 +519,21 @@ def render_user_portal(tickets, users, user_names):
                                         f"Task Reassigned: [{re_id}] {sel_tk.get('summary')}",
                                         f"Hi {target_u},\n\n{user_name} handed over [{re_id}] \"{sel_tk.get('summary')}\" to you.\n\nHandover Notes:\n{reason.strip()}\n\nOpen Ei Workspace to continue.",
                                         cc_emails=rn_cc,
-                                        from_email=user_email,
-                                        from_pwd=user_email_pwd,
+                                        from_email=ho_sender_ctx["from_email"],
+                                        from_pwd=ho_sender_ctx["from_pwd"],
+                                        from_name=ho_sender_ctx["from_name"],
+                                        reply_to=ho_sender_ctx["reply_to"],
                                     )
                                     delivery_report.append(
-                                        {"event": "Handover", "recipient": f"New Assignee ({target_u})", "email": target_obj["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                        {
+                                            "event": "Handover",
+                                            "recipient": f"New Assignee ({target_u})",
+                                            "email": target_obj["email"],
+                                            "from_email": extract_sent_from_address(msg, ho_sender_ctx["from_email"]),
+                                            "status": "sent" if ok else "failed",
+                                            "detail": msg,
+                                            "timestamp": now_str,
+                                        }
                                     )
                                 if rn_req and sel_tk.get("email"):
                                     ok, msg = send_mail(
@@ -522,11 +541,21 @@ def render_user_portal(tickets, users, user_names):
                                         f"Assignment Update: [{re_id}]",
                                         f"Hi {sel_tk.get('name')},\n\nYour request [{re_id}] has been reassigned to {target_u} by {user_name}.\nNotes: {reason.strip()}",
                                         cc_emails=rn_cc,
-                                        from_email=user_email,
-                                        from_pwd=user_email_pwd,
+                                        from_email=ho_sender_ctx["from_email"],
+                                        from_pwd=ho_sender_ctx["from_pwd"],
+                                        from_name=ho_sender_ctx["from_name"],
+                                        reply_to=ho_sender_ctx["reply_to"],
                                     )
                                     delivery_report.append(
-                                        {"event": "Handover", "recipient": f"Reporter ({sel_tk.get('name')})", "email": sel_tk["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                        {
+                                            "event": "Handover",
+                                            "recipient": f"Reporter ({sel_tk.get('name')})",
+                                            "email": sel_tk["email"],
+                                            "from_email": extract_sent_from_address(msg, ho_sender_ctx["from_email"]),
+                                            "status": "sent" if ok else "failed",
+                                            "detail": msg,
+                                            "timestamp": now_str,
+                                        }
                                     )
                                 if rn_adm:
                                     ok, msg = send_mail(
@@ -534,11 +563,21 @@ def render_user_portal(tickets, users, user_names):
                                         f"Task Reassigned: [{re_id}] -> {target_u}",
                                         f"Ticket [{re_id}] reassigned from {user_name} to {target_u}.\nReason: {reason.strip()}",
                                         cc_emails=rn_cc,
-                                        from_email=user_email,
-                                        from_pwd=user_email_pwd,
+                                        from_email=ho_sender_ctx["from_email"],
+                                        from_pwd=ho_sender_ctx["from_pwd"],
+                                        from_name=ho_sender_ctx["from_name"],
+                                        reply_to=ho_sender_ctx["reply_to"],
                                     )
                                     delivery_report.append(
-                                        {"event": "Handover", "recipient": "Workspace Admin", "email": SENDER_EMAIL, "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                        {
+                                            "event": "Handover",
+                                            "recipient": "Workspace Admin",
+                                            "email": SENDER_EMAIL,
+                                            "from_email": extract_sent_from_address(msg, ho_sender_ctx["from_email"]),
+                                            "status": "sent" if ok else "failed",
+                                            "detail": msg,
+                                            "timestamp": now_str,
+                                        }
                                     )
 
                                 sel_tk.setdefault("delivery_log", []).extend(delivery_report)
@@ -602,6 +641,8 @@ def render_user_portal(tickets, users, user_names):
                                 f"Hi {user_name},\n\nYour Zoho SMTP credentials for {new_email.strip()} are working properly.\n\nEi Workspace",
                                 from_email=new_email.strip(),
                                 from_pwd=new_email_pwd.strip(),
+                                from_name=user_name,
+                                allow_fallback=False,
                             )
                             if ok:
                                 st.success(msg)

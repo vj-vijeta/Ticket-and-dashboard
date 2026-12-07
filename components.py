@@ -30,12 +30,14 @@ from storage import (
     GITHUB_TOKEN,
     SENDER_EMAIL,
     SENDER_PWD,
+    extract_sent_from_address,
     generate_short_id,
     get_actor_name,
     get_user_by_name,
     is_mongo_available,
     load_data,
     load_org_structure,
+    resolve_sender_credentials,
     save_data,
     send_mail,
 )
@@ -306,7 +308,7 @@ def set_action_receipt(
 
 
 def render_delivery_report_block(delivery_report):
-    """Renders crisp flat-vector delivery status pills showing whether every notification was sent."""
+    """Renders crisp flat-vector delivery status pills showing sender and whether every notification was sent."""
     if not delivery_report:
         return
     rows_html = []
@@ -314,7 +316,10 @@ def render_delivery_report_block(delivery_report):
         status = item.get("status", "sent" if item.get("sent") else "failed")
         rec = _esc(item.get("recipient", "Recipient"))
         email = _esc(item.get("email", ""))
-        detail = _esc(item.get("detail", ""))
+        from_addr = _esc(item.get("from_email", ""))
+        detail_raw = str(item.get("detail", "") or "")
+        detail = _esc(detail_raw)
+        is_fallback = "fallback" in detail_raw.lower()
         if status == "sent":
             bg, fg, ic_name, lbl = "rgba(5,150,105,0.14)", "#059669", "check_circle", "Sent"
         elif status == "skipped":
@@ -323,12 +328,14 @@ def render_delivery_report_block(delivery_report):
             bg, fg, ic_name, lbl = "rgba(217,119,6,0.16)", "#d97706", "alert_triangle", "Notice"
         ic = svg_icon(ic_name, size=13, color=fg, stroke_width=2.2)
         email_part = f" ({email})" if email else ""
-        detail_part = f" - {detail}" if detail and status != "sent" else ""
+        from_part = f' <span class="ei-meta-chip" style="margin-left:4px;">From: {from_addr}</span>' if from_addr and status != "skipped" else ""
+        detail_part = f" - {detail}" if detail and (status != "sent" or is_fallback) else ""
         rows_html.append(
             f'<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; '
             f'padding:6px 10px; border-radius:8px; background:var(--ei-card-elevated); border:1px solid var(--ei-border); margin-bottom:5px;">'
             f'<span style="font-size:0.81rem; color:var(--ei-ink);"><strong>{rec}</strong>'
-            f'<span style="color:var(--ei-ink-light);">{email_part}{detail_part}</span></span>'
+            f'<span style="color:var(--ei-ink-light);">{email_part}</span>{from_part}'
+            f'<span style="color:var(--ei-ink-light);">{detail_part}</span></span>'
             f'<span class="ei-pill" style="background:{bg}; color:{fg};">{ic}<span>{lbl}</span></span>'
             f'</div>'
         )
@@ -608,13 +615,24 @@ def open_ticket_dialog(ticket_id):
             pri_opts = list(AJWINE_PRIORITIES.keys())
             new_pri = st.selectbox("Priority", pri_opts, index=pri_opts.index(pri_str) if pri_str in pri_opts else 2, key=f"dlg_pri_{ticket_id}")
 
-        qn1, qn2, qn3 = st.columns([2.2, 1, 1])
+        upd_ass_obj = get_user_by_name(new_ass, users) if new_ass != "Unassigned" else None
+        upd_sender_ctx = resolve_sender_credentials(
+            preferred_user=st.session_state.get("user_auth"),
+            users_list=users,
+            fallback_user=upd_ass_obj,
+            context_label="User",
+        )
+
+        qn1, qn2, qn3, qn4 = st.columns([2.0, 0.9, 0.9, 1.0])
         with qn1:
             trans_note = st.text_input("Update / Transition Note (optional)", placeholder="Reason for move, blocker note, or status update...", key=f"dlg_note_{ticket_id}")
         with qn2:
             st.write("")
             notify_rep = st.checkbox("Email Reporter", value=False, key=f"dlg_notif_{ticket_id}")
         with qn3:
+            st.write("")
+            notify_ass_dlg = st.checkbox("Email Assignee", value=False, key=f"dlg_notif_ass_{ticket_id}")
+        with qn4:
             st.write("")
             if st.button("Save Status", type="primary", icon=":material/save:", use_container_width=True, key=f"dlg_save_st_{ticket_id}"):
                 old_st = t.get("status")
@@ -643,33 +661,67 @@ def open_ticket_dialog(ticket_id):
 
                 delivery_report = []
                 if notify_rep and t.get("email"):
-                    u_auth = st.session_state.get("user_auth") or {}
                     body = (
                         f"Hi {t.get('name', 'User')},\n\n"
-                        f"Your issue [{t['id']}] \"{t.get('summary')}\" has been updated:\n"
+                        f"Your issue [{t['id']}] \"{t.get('summary')}\" has been updated by {actor}:\n"
                         f"- Status: {old_st} -> {new_st}\n"
                         f"- Assignee: {new_ass}\n"
                         f"- Priority: {new_pri}\n"
                         + (f"\nNote from {actor}:\n{trans_note.strip()}\n" if trans_note.strip() else "")
-                        + "\nBest regards,\nEi Workspace"
+                        + f"\nBest regards,\n{actor}"
                     )
                     ok, msg = send_mail(
                         t["email"],
                         f"Issue Update: [{t['id']}] ({new_st})",
                         body,
-                        from_email=u_auth.get("email") or SENDER_EMAIL,
-                        from_pwd=u_auth.get("email_password") or SENDER_PWD,
+                        from_email=upd_sender_ctx["from_email"],
+                        from_pwd=upd_sender_ctx["from_pwd"],
+                        from_name=upd_sender_ctx["from_name"],
+                        reply_to=upd_sender_ctx["reply_to"],
                     )
                     entry = {
                         "event": f"Status Update ({old_st} -> {new_st})",
                         "recipient": f"Reporter ({t.get('name', 'User')})",
                         "email": t["email"],
+                        "from_email": extract_sent_from_address(msg, upd_sender_ctx["from_email"]),
                         "status": "sent" if ok else "failed",
                         "detail": msg,
                         "timestamp": now_str,
                     }
                     delivery_report.append(entry)
                     t.setdefault("delivery_log", []).append(entry)
+
+                if notify_ass_dlg and upd_ass_obj and upd_ass_obj.get("email"):
+                    body_ass = (
+                        f"Hi {new_ass},\n\n"
+                        f"Issue [{t['id']}] \"{t.get('summary')}\" was updated by {actor}:\n"
+                        f"- Status: {old_st} -> {new_st}\n"
+                        f"- Priority: {new_pri}\n"
+                        + (f"\nNote from {actor}:\n{trans_note.strip()}\n" if trans_note.strip() else "")
+                        + "\nOpen Ei Workspace to review."
+                    )
+                    ok_a, msg_a = send_mail(
+                        upd_ass_obj["email"],
+                        f"Issue Update: [{t['id']}] ({new_st})",
+                        body_ass,
+                        from_email=upd_sender_ctx["from_email"],
+                        from_pwd=upd_sender_ctx["from_pwd"],
+                        from_name=upd_sender_ctx["from_name"],
+                        reply_to=upd_sender_ctx["reply_to"],
+                    )
+                    entry_a = {
+                        "event": f"Status Update ({old_st} -> {new_st})",
+                        "recipient": f"Assignee ({new_ass})",
+                        "email": upd_ass_obj["email"],
+                        "from_email": extract_sent_from_address(msg_a, upd_sender_ctx["from_email"]),
+                        "status": "sent" if ok_a else "failed",
+                        "detail": msg_a,
+                        "timestamp": now_str,
+                    }
+                    delivery_report.append(entry_a)
+                    t.setdefault("delivery_log", []).append(entry_a)
+
+                if delivery_report:
                     save_data(tickets, TICKET_JSON)
 
                 set_action_receipt(
@@ -682,6 +734,8 @@ def open_ticket_dialog(ticket_id):
                 st.toast(f"Saved updates for {ticket_id}")
                 st.session_state.open_ticket_id = ticket_id
                 st.rerun()
+
+        st.caption(f"Outgoing ticket updates send from: **{upd_sender_ctx['display_label']}**")
 
     dlg_deliv = st.session_state.pop(f"dlg_last_delivery_{ticket_id}", None)
     if dlg_deliv:
@@ -817,16 +871,71 @@ def open_ticket_dialog(ticket_id):
                         unsafe_allow_html=True,
                     )
             new_cm = st.text_area("Add a comment", placeholder="Share an update, question, or link...", height=80, key=f"dlg_cm_{ticket_id}")
+            cm_email_opt = st.checkbox(
+                "Email Reporter & Assignee about this comment",
+                value=False,
+                key=f"dlg_cm_email_{ticket_id}",
+            )
             if st.button("Post Comment", type="primary", icon=":material/send:", use_container_width=True, key=f"dlg_cm_btn_{ticket_id}"):
                 if new_cm.strip():
+                    now_cm = datetime.now().strftime("%Y-%m-%d %H:%M")
+                    actor_cm = get_actor_name()
                     t.setdefault("comments", []).append(
                         {
-                            "author": get_actor_name(),
-                            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                            "author": actor_cm,
+                            "timestamp": now_cm,
                             "text": new_cm.strip(),
                         }
                     )
+                    cm_deliv = []
+                    if cm_email_opt:
+                        sent_to = set()
+                        if t.get("email"):
+                            ok_r, msg_r = send_mail(
+                                t["email"],
+                                f"New Comment on [{ticket_id}]: {t.get('summary', '')}",
+                                f"Hi {t.get('name', 'User')},\n\n{actor_cm} commented on [{ticket_id}] \"{t.get('summary', '')}\":\n\n{new_cm.strip()}\n\nBest regards,\n{actor_cm}",
+                                from_email=upd_sender_ctx["from_email"],
+                                from_pwd=upd_sender_ctx["from_pwd"],
+                                from_name=upd_sender_ctx["from_name"],
+                                reply_to=upd_sender_ctx["reply_to"],
+                            )
+                            sent_to.add(t["email"].strip().lower())
+                            e_r = {
+                                "event": "Comment Posted",
+                                "recipient": f"Reporter ({t.get('name', 'User')})",
+                                "email": t["email"],
+                                "from_email": extract_sent_from_address(msg_r, upd_sender_ctx["from_email"]),
+                                "status": "sent" if ok_r else "failed",
+                                "detail": msg_r,
+                                "timestamp": now_cm,
+                            }
+                            cm_deliv.append(e_r)
+                            t.setdefault("delivery_log", []).append(e_r)
+                        if upd_ass_obj and upd_ass_obj.get("email") and upd_ass_obj["email"].strip().lower() not in sent_to:
+                            ok_a, msg_a = send_mail(
+                                upd_ass_obj["email"],
+                                f"New Comment on [{ticket_id}]: {t.get('summary', '')}",
+                                f"Hi {t.get('assigned_to', '')},\n\n{actor_cm} commented on [{ticket_id}] \"{t.get('summary', '')}\":\n\n{new_cm.strip()}\n\nBest regards,\n{actor_cm}",
+                                from_email=upd_sender_ctx["from_email"],
+                                from_pwd=upd_sender_ctx["from_pwd"],
+                                from_name=upd_sender_ctx["from_name"],
+                                reply_to=upd_sender_ctx["reply_to"],
+                            )
+                            e_a = {
+                                "event": "Comment Posted",
+                                "recipient": f"Assignee ({t.get('assigned_to', '')})",
+                                "email": upd_ass_obj["email"],
+                                "from_email": extract_sent_from_address(msg_a, upd_sender_ctx["from_email"]),
+                                "status": "sent" if ok_a else "failed",
+                                "detail": msg_a,
+                                "timestamp": now_cm,
+                            }
+                            cm_deliv.append(e_a)
+                            t.setdefault("delivery_log", []).append(e_a)
                     save_data(tickets, TICKET_JSON)
+                    if cm_deliv:
+                        st.session_state[f"dlg_last_delivery_{ticket_id}"] = cm_deliv
                     st.session_state.open_ticket_id = ticket_id
                     st.rerun()
 
@@ -930,8 +1039,10 @@ def open_quick_create_dialog():
             if pending_qc.get("requirements"):
                 st.markdown("**Requirements:**")
                 st.info(pending_qc["requirements"])
+            ass_u_qc = get_user_by_name(pending_qc["assigned_to"], users) if pending_qc["assigned_to"] != "Unassigned" else None
+            qc_sender_ctx = resolve_sender_credentials(preferred_user=ass_u_qc, users_list=users, context_label="Assignee")
             notify_ass_lbl = f"Assignee ({pending_qc['assigned_to']})" if pending_qc.get("notify_assignee") and pending_qc["assigned_to"] != "Unassigned" else "None (saved locally & synced)"
-            st.caption(f"Notifications to dispatch: {notify_ass_lbl}")
+            st.caption(f"**Sending From:** {qc_sender_ctx['display_label']}  \n**Notifications to dispatch:** {notify_ass_lbl}")
 
         b1, b2 = st.columns([1, 1.6])
         with b1:
@@ -955,14 +1066,17 @@ def open_quick_create_dialog():
                             ass_u["email"],
                             f"New Assignment: [{q_id}] {pending_qc['summary']}",
                             f"Hi {pending_qc['assigned_to']},\n\nNew {pending_qc['issue_type']} [{q_id}] \"{pending_qc['summary']}\" assigned to you by {actor}.\n\nRequirements:\n{pending_qc['requirements']}\n\nOpen Ei Workspace to start work.",
-                            from_email=SENDER_EMAIL,
-                            from_pwd=SENDER_PWD,
+                            from_email=qc_sender_ctx["from_email"],
+                            from_pwd=qc_sender_ctx["from_pwd"],
+                            from_name=qc_sender_ctx["from_name"],
+                            reply_to=u_auth.get("email") or qc_sender_ctx["reply_to"],
                         )
                         delivery_report.append(
                             {
                                 "event": "Quick Create Assignment",
                                 "recipient": f"Assignee ({pending_qc['assigned_to']})",
                                 "email": ass_u["email"],
+                                "from_email": extract_sent_from_address(msg, qc_sender_ctx["from_email"]),
                                 "status": "sent" if ok else "failed",
                                 "detail": msg,
                                 "timestamp": now_str,

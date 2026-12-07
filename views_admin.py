@@ -37,10 +37,13 @@ from config import (
 from storage import (
     SENDER_EMAIL,
     SENDER_PWD,
+    extract_sent_from_address,
     generate_short_id,
+    get_actor_name,
     get_user_by_name,
     load_org_structure,
     merge_required_cases,
+    resolve_sender_credentials,
     save_data,
     save_org_structure,
     search_tickets_engine,
@@ -224,6 +227,13 @@ def render_admin_portal(tickets, users, user_names, directory):
             with n3:
                 n_cc = st.text_input("Additional CC", placeholder="lead@ei.study", key=f"adm_cc_{tid}")
 
+            triage_sender_ctx = resolve_sender_credentials(
+                preferred_user=st.session_state.get("user_auth"),
+                users_list=users,
+                context_label="User",
+            )
+            st.caption(f"Outgoing ticket update notifications send from: **{triage_sender_ctx['display_label']}**")
+
             confirm_triage = st.checkbox(
                 f"I confirm committing these updates to [{tid}] and sending selected email notifications",
                 key=f"adm_cfm_chk_{tid}",
@@ -240,6 +250,7 @@ def render_admin_portal(tickets, users, user_names, directory):
                         old_s = curr_t.get("status")
                         old_a = curr_t.get("assigned_to")
                         now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+                        actor_adm = get_actor_name()
 
                         curr_t["summary"] = t_sum.strip()
                         curr_t["priority_str"] = new_p_str
@@ -261,43 +272,63 @@ def render_admin_portal(tickets, users, user_names, directory):
                                 "from_status": old_s,
                                 "to_status": new_s,
                                 "assigned_to": new_a,
-                                "by": "Administrator",
+                                "by": actor_adm,
                                 "timestamp": now_str,
                                 "note": adm_comment.strip() or new_blk.strip() or "Admin triage update",
                             }
                         )
                         if adm_comment.strip():
                             curr_t.setdefault("comments", []).append(
-                                {"author": "Administrator", "timestamp": now_str, "text": adm_comment.strip()}
+                                {"author": actor_adm, "timestamp": now_str, "text": adm_comment.strip()}
                             )
 
                         delivery_report = []
-                        note_blk = f"\n\nAdmin Notes:\n{adm_comment.strip()}" if adm_comment.strip() else ""
+                        note_blk = f"\n\nNotes from {actor_adm}:\n{adm_comment.strip()}" if adm_comment.strip() else ""
                         if n_rep and curr_t.get("email"):
                             ok, msg = send_mail(
                                 curr_t["email"],
                                 f"Issue Update: [{tid}] ({new_s})",
-                                f"Hi {curr_t.get('name', 'User')},\n\nYour issue [{tid}] \"{curr_t['summary']}\" was updated by Admin.\nStatus: {new_s} | Priority: {new_p_str} | Assignee: {new_a}{note_blk}\n\nBest regards,\nEi Workspace",
+                                f"Hi {curr_t.get('name', 'User')},\n\nYour issue [{tid}] \"{curr_t['summary']}\" was updated by {actor_adm}.\nStatus: {new_s} | Priority: {new_p_str} | Assignee: {new_a}{note_blk}\n\nBest regards,\n{actor_adm}",
                                 cc_emails=n_cc,
-                                from_email=SENDER_EMAIL,
-                                from_pwd=SENDER_PWD,
+                                from_email=triage_sender_ctx["from_email"],
+                                from_pwd=triage_sender_ctx["from_pwd"],
+                                from_name=triage_sender_ctx["from_name"],
+                                reply_to=triage_sender_ctx["reply_to"],
                             )
                             delivery_report.append(
-                                {"event": "Admin Triage", "recipient": f"Reporter ({curr_t.get('name', 'User')})", "email": curr_t["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                {
+                                    "event": "Admin Triage",
+                                    "recipient": f"Reporter ({curr_t.get('name', 'User')})",
+                                    "email": curr_t["email"],
+                                    "from_email": extract_sent_from_address(msg, triage_sender_ctx["from_email"]),
+                                    "status": "sent" if ok else "failed",
+                                    "detail": msg,
+                                    "timestamp": now_str,
+                                }
                             )
                         if n_ass and new_a != "Unassigned":
                             u_obj = get_user_by_name(new_a, users)
                             if u_obj and u_obj.get("email"):
                                 ok, msg = send_mail(
                                     u_obj["email"],
-                                    f"Task Assigned by Admin: [{tid}]",
-                                    f"Hi {new_a},\n\nAdmin assigned/updated [{tid}] \"{curr_t['summary']}\" for you.\nStatus: {new_s} | Priority: {new_p_str} | Sprint: {new_sp}{note_blk}",
+                                    f"Task Assigned / Updated: [{tid}]",
+                                    f"Hi {new_a},\n\n{actor_adm} assigned/updated [{tid}] \"{curr_t['summary']}\" for you.\nStatus: {new_s} | Priority: {new_p_str} | Sprint: {new_sp}{note_blk}",
                                     cc_emails=n_cc,
-                                    from_email=SENDER_EMAIL,
-                                    from_pwd=SENDER_PWD,
+                                    from_email=triage_sender_ctx["from_email"],
+                                    from_pwd=triage_sender_ctx["from_pwd"],
+                                    from_name=triage_sender_ctx["from_name"],
+                                    reply_to=triage_sender_ctx["reply_to"],
                                 )
                                 delivery_report.append(
-                                    {"event": "Admin Triage", "recipient": f"Assignee ({new_a})", "email": u_obj["email"], "status": "sent" if ok else "failed", "detail": msg, "timestamp": now_str}
+                                    {
+                                        "event": "Admin Triage",
+                                        "recipient": f"Assignee ({new_a})",
+                                        "email": u_obj["email"],
+                                        "from_email": extract_sent_from_address(msg, triage_sender_ctx["from_email"]),
+                                        "status": "sent" if ok else "failed",
+                                        "detail": msg,
+                                        "timestamp": now_str,
+                                    }
                                 )
 
                         curr_t.setdefault("delivery_log", []).extend(delivery_report)
@@ -410,9 +441,22 @@ def render_admin_portal(tickets, users, user_names, directory):
                 and (fr == "All Roles" or u.get("role") == fr)
             ]
             if fu:
-                df_u = pd.DataFrame(fu)
-                cols_u = [c for c in ["id", "name", "email", "department", "team", "role", "status"] if c in df_u.columns]
-                st.dataframe(df_u[cols_u], width="stretch", hide_index=True)
+                df_u = pd.DataFrame(
+                    [
+                        {
+                            "ID": u.get("id", ""),
+                            "Name": u.get("name", ""),
+                            "Email": u.get("email", ""),
+                            "Department": u.get("department", ""),
+                            "Team": u.get("team", ""),
+                            "Role": u.get("role", ""),
+                            "Zoho SMTP": "Configured" if str(u.get("email_password", "")).strip() else "Not Set",
+                            "Status": u.get("status", "Active"),
+                        }
+                        for u in fu
+                    ]
+                )
+                st.dataframe(df_u, width="stretch", hide_index=True)
             else:
                 st.info("No users match filter.")
 
@@ -463,6 +507,7 @@ def render_admin_portal(tickets, users, user_names, directory):
                             f"Hi {nu_name.strip()},\n\nYour Ei Workspace account is ready.\nDepartment: {nu_dept}\nTeam: {nu_team}\nRole: {nu_role}\nLogin Email: {nu_email.strip()}\nPassword: {nu_pwd.strip()}",
                             from_email=SENDER_EMAIL,
                             from_pwd=SENDER_PWD,
+                            from_name="Ei Workspace",
                         )
                         set_action_receipt(
                             title=f"User Onboarded: {nu_name.strip()}",
@@ -473,6 +518,7 @@ def render_admin_portal(tickets, users, user_names, directory):
                                     "event": "User Welcome Email",
                                     "recipient": f"New User ({nu_name.strip()})",
                                     "email": nu_email.strip(),
+                                    "from_email": extract_sent_from_address(msg_w, SENDER_EMAIL),
                                     "status": "sent" if ok_w else "failed",
                                     "detail": msg_w,
                                     "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -538,6 +584,9 @@ def render_admin_portal(tickets, users, user_names, directory):
                                         tk["assigned_to"] = eu_name.strip()
                                 save_data(tickets, TICKET_JSON)
                             save_data(users, USERS_JSON)
+                            cur_auth = st.session_state.get("user_auth")
+                            if isinstance(cur_auth, dict) and cur_auth.get("id") == tu.get("id"):
+                                st.session_state.user_auth = dict(tu)
                             st.success(f"Updated {eu_name.strip()}.")
                             st.rerun()
                         else:
