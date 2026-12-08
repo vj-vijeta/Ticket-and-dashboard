@@ -95,9 +95,17 @@
                 "by": "Vijeta",
                 "timestamp": "2026-12-08 10:11",
                 "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
             }
         ],
-        "status": "In Progress",
+        "status": "In Review",
         "timestamp": "2026-10-28 13:08",
         "summary": "Social Media & Marketing Campaign",
         "issue_type": "Campaign",
@@ -142,9 +150,17 @@
                 "by": "Vijeta",
                 "timestamp": "2026-12-08 10:11",
                 "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
             }
         ],
-        "status": "In Progress",
+        "status": "In Review",
         "timestamp": "2026-10-28 13:58",
         "summary": "Poster & Creative Graphic Design",
         "issue_type": "Campaign",
