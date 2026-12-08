@@ -1467,7 +1467,7 @@
             "new"
         ],
         "due_date": "",
-        "status": "To Do",
+        "status": "In Progress",
         "resolution": "",
         "subtasks": [
             {
@@ -1502,6 +1502,14 @@
                 "by": "Neha Gupta",
                 "timestamp": "2026-12-08 10:08",
                 "note": "Submitted via Template: New Dashboard"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
             }
         ],
         "id": "EI-9110",
