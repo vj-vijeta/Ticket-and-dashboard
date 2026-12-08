@@ -75,5 +75,16 @@
         "portal_password": "chogununited",
         "email_password": "BE8w1TPSWitM",
         "status": "Active"
+    },
+    {
+        "id": "USR-7177",
+        "name": "Venika Kamal",
+        "email": "venika.kamal@ei.study",
+        "department": "Digital sales",
+        "team": "Campaign",
+        "role": "Manager",
+        "portal_password": "Venika2402",
+        "email_password": "",
+        "status": "Active"
     }
 ]
