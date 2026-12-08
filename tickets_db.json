@@ -1424,5 +1424,97 @@
                 "timestamp": "2026-12-07 12:36"
             }
         ]
+    },
+    {
+        "summary": "Build interactive KPI & regional performance dashboard",
+        "issue_type": "Story",
+        "name": "Neha Gupta",
+        "email": "neha.gupta1@ei.study",
+        "type": "New Dashboard Creation",
+        "priority": 2,
+        "priority_str": "High",
+        "url": "",
+        "requirements": "- Target Audience: Leadership / Regional Managers\n- Key KPIs: Adoption count, Revenue, Conversion %, YoY Delta\n- Required Filters: State, City, Account Owner, Date Range\n- Export Format: CSV download + summary cards",
+        "description": "As an operations lead, I need a centralized dashboard to monitor live adoption and conversion metrics across schools without manual spreadsheet compilation.",
+        "assigned_to": "Vijeta",
+        "story_points": 5,
+        "estimated_hours": 10.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Data Engineering & SQL Analytics Team",
+        "component": "Data & Analytics Pipeline",
+        "labels": [
+            "support-request",
+            "new"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Confirm data schema & KPI definitions with stakeholder",
+                "done": false
+            },
+            {
+                "title": "Build SQL aggregation queries & validate totals",
+                "done": false
+            },
+            {
+                "title": "Design dashboard layout & interactive filters",
+                "done": false
+            },
+            {
+                "title": "Stakeholder UAT sign-off & publish to Directory",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Neha Gupta",
+                "timestamp": "2026-12-08 10:08",
+                "text": "Submitted support request (New Dashboard Creation)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Neha Gupta",
+                "timestamp": "2026-12-08 10:08",
+                "note": "Submitted via Template: New Dashboard"
+            }
+        ],
+        "id": "EI-9110",
+        "timestamp": "2026-12-08 10:08",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Neha Gupta)",
+                "email": "neha.gupta1@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:08"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Vijeta)",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:08"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:08"
+            }
+        ]
     }
 ]
