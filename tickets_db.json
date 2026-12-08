@@ -364,7 +364,7 @@
             "existing"
         ],
         "due_date": "",
-        "status": "To Do",
+        "status": "In Progress",
         "resolution": "",
         "subtasks": [
             {
@@ -395,6 +395,14 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 11:00",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
             }
         ],
         "timestamp": "2026-12-07 11:00",
@@ -1033,7 +1041,7 @@
             "quick-win"
         ],
         "due_date": "2026-12-14",
-        "status": "To Do",
+        "status": "In Progress",
         "resolution": "",
         "subtasks": [
             {
@@ -1054,6 +1062,14 @@
                 "by": "Neha Patel",
                 "timestamp": "2026-11-16 09:00",
                 "note": "Added to Sprint 2"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
             }
         ],
         "timestamp": "2026-11-16 09:00",
