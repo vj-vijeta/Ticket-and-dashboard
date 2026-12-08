@@ -1085,8 +1085,8 @@
             "other"
         ],
         "due_date": "",
-        "status": "In Progress",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [],
         "comments": [
             {
@@ -1119,6 +1119,14 @@
                 "by": "Guest",
                 "timestamp": "2026-12-07 11:48",
                 "note": "Lol"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "Done",
+                "assigned_to": "Ankit Sharma",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:10",
+                "note": "Updated via Issue Dialog"
             }
         ],
         "id": "EI-2672",
