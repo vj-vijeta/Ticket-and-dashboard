@@ -697,8 +697,8 @@
             "ats-conversion"
         ],
         "due_date": "2026-12-06",
-        "status": "Blocked",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Finalize bilingual email & WhatsApp copy",
@@ -736,6 +736,14 @@
                 "by": "Rohan Verma",
                 "timestamp": "2026-11-16 15:00",
                 "note": "Blocked by EI-1001 qualifier list sync"
+            },
+            {
+                "from_status": "Blocked",
+                "to_status": "Done",
+                "assigned_to": "Unassigned",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:09",
+                "note": "Updated via Issue Dialog"
             }
         ],
         "timestamp": "2026-11-14 11:00",
