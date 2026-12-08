@@ -57,13 +57,15 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
     if isinstance(u_auth, dict) and u_auth.get("name"):
         title = f"Welcome back, {u_auth['name']}"
         subtitle = f"{u_auth.get('role', 'Team Member')} · {u_auth.get('team') or u_auth.get('department', 'Ei Workspace')}"
-        badge = "Authenticated Session"
+        badge = "Signed In"
         badge_ic = "user"
     else:
         title = "Ei Ajwine Workspace"
-        subtitle = "Unified agile delivery, structured request intake, live tracking, and cross-team operations."
-        badge = "Operations Command"
+        subtitle = "Raise support requests, track live progress, manage team work, and open all Ei platforms in one place."
+        badge = "Ei Workspace"
         badge_ic = "kanban"
+
+    done_rate = int((len(done_tickets) / len(tickets)) * 100) if tickets else 0
 
     render_page_header(
         title,
@@ -72,44 +74,85 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
         badge_icon=badge_ic,
         variant="ajwine",
         stats=[
-            (len(active_tickets), "Active"),
-            (f"{pct_vel}%", "Velocity"),
+            (len(active_tickets), "Open"),
+            (f"{done_rate}%", "Completed"),
             (len(directory), "Ei Tools"),
         ],
     )
 
-    # --- 3 Executive Launch Tiles with Flat Vector Icons ---
-    ac1, ac2, ac3 = st.columns(3)
+    # --- Quick Ticket Lookup Bar (1-click jump for non-technical users) ---
+    with st.container(border=True):
+        ql1, ql2, ql3 = st.columns([3.8, 1.1, 1.1])
+        with ql1:
+            home_q = st.text_input(
+                "Quick Find",
+                placeholder="Quickly find a request by Ticket ID (e.g., EI-1001), your email, or name...",
+                label_visibility="collapsed",
+                key="home_quick_find_input",
+            ).strip()
+        with ql2:
+            if st.button("Track Status", type="primary", icon=":material/search:", use_container_width=True, key="home_quick_find_btn"):
+                st.session_state.track_query_prefill = home_q
+                st.session_state.active_page = "Track Request"
+                st.rerun()
+        with ql3:
+            if st.button("Take a Tour", icon=":material/tour:", use_container_width=True, key="home_quick_tour_btn"):
+                st.session_state.tour_step = 0
+                st.session_state.show_guided_tour = True
+                st.rerun()
+
+    # --- 4 Clear Intent Launch Cards with Flat Vector Icons ---
+    ac1, ac2, ac3, ac4 = st.columns(4)
     with ac1:
-        t1 = icon_tile("plus", color="#ea580c", bg="rgba(234,88,12,0.14)", border="rgba(234,88,12,0.30)", size=38, icon_size=19, radius=10)
+        t1 = icon_tile("plus", color="#ea580c", bg="rgba(234,88,12,0.14)", border="rgba(234,88,12,0.30)", size=36, icon_size=18, radius=10)
         st.markdown(
             f"""
             <div class="ei-action-tile" style="border-left:4px solid #ea580c;">
-                <div style="display:flex; align-items:center; gap:11px;">
+                <div style="display:flex; align-items:center; gap:10px;">
                     {t1}
                     <div>
-                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:var(--ei-ink);">Raise a Request</div>
-                        <div style="font-size:0.79rem; color:var(--ei-ink-light); margin-top:2px;">Submit support tickets or use pre-built templates.</div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.92rem; color:var(--ei-ink);">Submit Request</div>
+                        <div style="font-size:0.76rem; color:var(--ei-ink-light); margin-top:2px;">Ask a team for help or use a starter template.</div>
                     </div>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        if st.button("New Request / Issue", type="primary", icon=":material/add_circle:", use_container_width=True, key="home_act_create"):
+        if st.button("New Request", type="primary", icon=":material/add_circle:", use_container_width=True, key="home_act_create"):
             st.session_state.active_page = "Create Request"
             st.rerun()
 
     with ac2:
-        t2 = icon_tile("kanban", color="#0d9488", bg="rgba(13,148,136,0.14)", border="rgba(13,148,136,0.30)", size=38, icon_size=19, radius=10)
+        t_trk = icon_tile("search", color="#7c3aed", bg="rgba(124,58,237,0.14)", border="rgba(124,58,237,0.30)", size=36, icon_size=18, radius=10)
+        st.markdown(
+            f"""
+            <div class="ei-action-tile" style="border-left:4px solid #7c3aed;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    {t_trk}
+                    <div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.92rem; color:var(--ei-ink);">Track My Request</div>
+                        <div style="font-size:0.76rem; color:var(--ei-ink-light); margin-top:2px;">Check live progress using your Ticket ID or email.</div>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Track Status", icon=":material/track_changes:", use_container_width=True, key="home_act_track"):
+            st.session_state.active_page = "Track Request"
+            st.rerun()
+
+    with ac3:
+        t2 = icon_tile("kanban", color="#0d9488", bg="rgba(13,148,136,0.14)", border="rgba(13,148,136,0.30)", size=36, icon_size=18, radius=10)
         st.markdown(
             f"""
             <div class="ei-action-tile" style="border-left:4px solid #0d9488;">
-                <div style="display:flex; align-items:center; gap:11px;">
+                <div style="display:flex; align-items:center; gap:10px;">
                     {t2}
                     <div>
-                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:var(--ei-ink);">Active Sprint Board</div>
-                        <div style="font-size:0.79rem; color:var(--ei-ink-light); margin-top:2px;">Advance tasks across stages and unblock priorities.</div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.92rem; color:var(--ei-ink);">Team Work Board</div>
+                        <div style="font-size:0.76rem; color:var(--ei-ink-light); margin-top:2px;">See active tasks and update stage progress.</div>
                     </div>
                 </div>
             </div>
@@ -120,16 +163,16 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
             st.session_state.active_page = "Sprint Board"
             st.rerun()
 
-    with ac3:
-        t3 = icon_tile("grid", color="#4f46e5", bg="rgba(79,70,229,0.14)", border="rgba(79,70,229,0.30)", size=38, icon_size=19, radius=10)
+    with ac4:
+        t3 = icon_tile("grid", color="#4f46e5", bg="rgba(79,70,229,0.14)", border="rgba(79,70,229,0.30)", size=36, icon_size=18, radius=10)
         st.markdown(
             f"""
             <div class="ei-action-tile" style="border-left:4px solid #4f46e5;">
-                <div style="display:flex; align-items:center; gap:11px;">
+                <div style="display:flex; align-items:center; gap:10px;">
                     {t3}
                     <div>
-                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.95rem; color:var(--ei-ink);">Ei Apps &amp; Guides ({len(directory)})</div>
-                        <div style="font-size:0.79rem; color:var(--ei-ink-light); margin-top:2px;">Launch live dashboards, school portals &amp; guides.</div>
+                        <div style="font-family:'Lexend',sans-serif; font-weight:700; font-size:0.92rem; color:var(--ei-ink);">Ei Apps ({len(directory)})</div>
+                        <div style="font-size:0.76rem; color:var(--ei-ink-light); margin-top:2px;">Launch company dashboards &amp; how-to guides.</div>
                     </div>
                 </div>
             </div>
@@ -145,13 +188,13 @@ def render_home_overview(tickets, users, directory, on_open_apps=None):
 
     st.write("")
 
-    # --- 4 Executive KPI Cards with Duotone Flat SVG Icons ---
+    # --- 4 Clear KPI Cards with Duotone Flat SVG Icons ---
     render_kpi_row(
         [
-            {"label": "Active Issues", "value": len(active_tickets), "sub": f"{len(tickets)} total tracked", "color": "#4f46e5", "svg": "layers"},
-            {"label": "In Progress", "value": len(in_prog), "sub": "Currently in delivery", "color": "#0d9488", "svg": "bolt"},
+            {"label": "Open Requests", "value": len(active_tickets), "sub": f"{len(tickets)} total logged", "color": "#4f46e5", "svg": "layers"},
+            {"label": "In Progress", "value": len(in_prog), "sub": "Being worked on now", "color": "#0d9488", "svg": "bolt"},
             {"label": "Needs Attention", "value": len(blocked), "sub": "Blocked or waiting", "color": "#e11d48", "svg": "alert_triangle"},
-            {"label": "Sprint Velocity", "value": f"{pct_vel}%", "sub": f"{done_pts}/{total_pts} pts delivered", "color": "#059669", "svg": "trending_up"},
+            {"label": "Completion Rate", "value": f"{done_rate}%", "sub": f"{len(done_tickets)} of {len(tickets)} finished", "color": "#059669", "svg": "trending_up"},
         ]
     )
 

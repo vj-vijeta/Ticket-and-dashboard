@@ -334,7 +334,7 @@ def render_user_portal(tickets, users, user_names):
     user_email_pwd = current_user.get("email_password", "")
     user_role = current_user.get("role", "Member")
 
-    email_badge = "Personal SMTP Connected" if user_email_pwd else "System Email Active"
+    email_badge = "Work Email Linked" if user_email_pwd else "Shared Workspace Email"
     render_page_header(
         f"My Workspace · {user_name}",
         f"{user_role} · {current_user.get('department', 'General')} · {current_user.get('team', '')}",
@@ -593,8 +593,8 @@ def render_user_portal(tickets, users, user_names):
 
         with col_prof:
             with st.container(border=True):
-                st.markdown("#### Profile & Zoho SMTP Settings")
-                st.caption("Configure your corporate email and Zoho App Password for direct outgoing notifications.")
+                st.markdown("#### Profile & Work Email Setup")
+                st.caption("Link your Zoho Mail App Password so ticket updates and handovers arrive directly from your own work inbox.")
                 with st.form("up_profile_form"):
                     st.text_input("Full Name", value=user_name, disabled=True)
                     st.text_input("Role & Team", value=f"{user_role} · {current_user.get('team', '')}", disabled=True)
@@ -608,14 +608,14 @@ def render_user_portal(tickets, users, user_names):
                         "Zoho Mail App Password (Optional)",
                         value=user_email_pwd,
                         type="password",
-                        help="Leave blank to send notifications via the default Workspace system email.",
+                        help="Add your Zoho Mail App Password so outgoing updates come directly from your work email. Leave blank to use the shared workspace email.",
                     )
 
                     b1, b2 = st.columns(2)
                     with b1:
                         save_prof = st.form_submit_button("Save Profile", type="primary", icon=":material/save:", use_container_width=True)
                     with b2:
-                        test_smtp = st.form_submit_button("Test SMTP", icon=":material/mark_email_read:", use_container_width=True)
+                        test_smtp = st.form_submit_button("Send Test Email", icon=":material/mark_email_read:", use_container_width=True)
 
                     if save_prof:
                         if new_email.strip() and "@" in new_email and new_portal_pwd.strip():
@@ -628,7 +628,7 @@ def render_user_portal(tickets, users, user_names):
                                     break
                             save_data(users, USERS_JSON)
                             st.session_state.user_auth = current_user
-                            st.success("Profile and email credentials saved.")
+                            st.success("Profile and work email settings saved.")
                             st.rerun()
                         else:
                             st.error("Please provide a valid work email and password.")
@@ -637,8 +637,8 @@ def render_user_portal(tickets, users, user_names):
                         if new_email.strip() and new_email_pwd.strip():
                             ok, msg = send_mail(
                                 new_email.strip(),
-                                "Ei Workspace - SMTP Connection Verified",
-                                f"Hi {user_name},\n\nYour Zoho SMTP credentials for {new_email.strip()} are working properly.\n\nEi Workspace",
+                                "Ei Workspace - Work Email Verified",
+                                f"Hi {user_name},\n\nYour work email connection for {new_email.strip()} is verified and ready. Ticket updates you send will now come directly from your own inbox.\n\nEi Workspace",
                                 from_email=new_email.strip(),
                                 from_pwd=new_email_pwd.strip(),
                                 from_name=user_name,
@@ -649,4 +649,4 @@ def render_user_portal(tickets, users, user_names):
                             else:
                                 st.error(msg)
                         else:
-                            st.warning("Enter both your Work Email and Zoho App Password to run the test.")
+                            st.warning("Enter both your Work Email and Zoho App Password to send a test email.")

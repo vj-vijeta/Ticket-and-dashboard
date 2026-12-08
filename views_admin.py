@@ -99,7 +99,7 @@ def render_admin_portal(tickets, users, user_names, directory):
             ":material/leaderboard: Leaderboard",
             ":material/group: Users",
             ":material/corporate_fare: Teams & Departments",
-            ":material/apps: Directory CMS",
+            ":material/apps: Apps & Guides",
             ":material/backup: Starter Cases & Backup",
         ]
     )
@@ -232,7 +232,7 @@ def render_admin_portal(tickets, users, user_names, directory):
                 users_list=users,
                 context_label="User",
             )
-            st.caption(f"Outgoing ticket update notifications send from: **{triage_sender_ctx['display_label']}**")
+            st.caption(f"Email updates will be sent from: **{triage_sender_ctx['display_label']}**")
 
             confirm_triage = st.checkbox(
                 f"I confirm committing these updates to [{tid}] and sending selected email notifications",
@@ -335,7 +335,7 @@ def render_admin_portal(tickets, users, user_names, directory):
                         save_data(tickets, TICKET_JSON)
 
                         set_action_receipt(
-                            title=f"Admin Triage Committed ({old_s} -> {new_s})",
+                            title=f"Ticket Updates Saved ({old_s} -> {new_s})",
                             ticket_id=tid,
                             subtitle=f"{curr_t['summary']} · Assignee: {new_a} · Priority: {new_p_str}",
                             delivery_report=delivery_report,
@@ -450,7 +450,7 @@ def render_admin_portal(tickets, users, user_names, directory):
                             "Department": u.get("department", ""),
                             "Team": u.get("team", ""),
                             "Role": u.get("role", ""),
-                            "Zoho SMTP": "Configured" if str(u.get("email_password", "")).strip() else "Not Set",
+                            "Work Email": "Linked" if str(u.get("email_password", "")).strip() else "Not Linked",
                             "Status": u.get("status", "Active"),
                         }
                         for u in fu
@@ -722,7 +722,7 @@ def render_admin_portal(tickets, users, user_names, directory):
     # TAB 5: DIRECTORY CMS
     # ==========================================
     with tab_dir:
-        st.markdown("#### Enterprise Apps & Dashboards Directory CMS")
+        st.markdown("#### Manage Ei Apps & Guides Catalog")
         td_pub, td_edit = st.tabs(["Publish New Tool", "Edit / Delete Existing"])
         cats = ["Application", "Dashboard for School", "Internal Dashboard", "Content & Campaign", "Other"]
 
@@ -810,14 +810,14 @@ def render_admin_portal(tickets, users, user_names, directory):
                         st.success(f"Loaded {added} required case(s) into the workspace!")
                         st.rerun()
                     else:
-                        st.info("All required cases are already present in the database.")
+                        st.info("All starter reference requests are already loaded in the workspace.")
         with rc2:
             with st.container(border=True):
-                st.markdown("##### Export Workspace JSON Backup")
-                st.write("Download a snapshot of tickets, users, and directory records.")
+                st.markdown("##### Download Workspace Backup")
+                st.write("Save a copy of all requests, team members, and platform directory entries.")
                 snapshot = json.dumps({"tickets": tickets, "users": users, "directory": directory}, indent=2).encode("utf-8")
                 st.download_button(
-                    "Download Full Backup (.json)",
+                    "Download Full Backup",
                     data=snapshot,
                     file_name=f"ei_workspace_backup_{datetime.now().strftime('%Y%m%d_%H%M')}.json",
                     mime="application/json",

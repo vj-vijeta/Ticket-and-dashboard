@@ -724,6 +724,12 @@ def inject_global_styles(theme="light"):
             color: var(--ei-ink-mid) !important;
         }}
 
+        /* Subtle SaaS Entrance Animation */
+        @keyframes eiFadeUp {{
+            from {{ opacity: 0; transform: translateY(6px); }}
+            to {{ opacity: 1; transform: translateY(0); }}
+        }}
+
         /* Action Tiles */
         .ei-action-tile {{
             background: var(--ei-card);
@@ -732,6 +738,79 @@ def inject_global_styles(theme="light"):
             border: 1px solid var(--ei-border);
             margin-bottom: 8px;
             box-shadow: var(--shadow-sm);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+        }}
+        .ei-action-tile:hover {{
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--ei-border-strong);
+        }}
+
+        /* Guided 3-Step Flow Indicator */
+        .ei-flow-steps {{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: var(--ei-card);
+            border: 1px solid var(--ei-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
+        }}
+        .ei-flow-step {{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--ei-ink-mid);
+        }}
+        .ei-flow-step-active {{
+            color: var(--ei-ink);
+            font-weight: 700;
+        }}
+        .ei-flow-badge {{
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-heading);
+            font-size: 0.72rem;
+            font-weight: 800;
+            background: var(--ei-subtle);
+            color: var(--ei-ink-mid);
+            border: 1px solid var(--ei-border-strong);
+        }}
+        .ei-flow-badge-active {{
+            background: linear-gradient(135deg, #0d9488 0%, #4f46e5 100%);
+            color: #ffffff !important;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.30);
+        }}
+        .ei-flow-div {{
+            flex: 1;
+            min-width: 16px;
+            height: 2px;
+            background: var(--ei-border-strong);
+            border-radius: 99px;
+        }}
+
+        /* Confirmation Receipt Styling */
+        .ei-receipt-banner {{
+            animation: eiFadeUp 0.25s ease-out;
+        }}
+        .ei-receipt-next {{
+            background: rgba(13, 148, 136, 0.08);
+            border: 1px solid rgba(13, 148, 136, 0.24);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.83rem;
+            color: var(--ei-ink-mid);
+            line-height: 1.5;
         }}
 
         /* Kanban Headers & Chips */

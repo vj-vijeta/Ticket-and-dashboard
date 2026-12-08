@@ -449,7 +449,7 @@ REQUEST_TEMPLATES = [
         "epic": "Platform Infrastructure & Performance",
         "summary": "Design system integration & automated sync architecture",
         "requirements": (
-            "- Systems Involved: [e.g., CRM, ATS Portal, MongoDB, Zoho SMTP]\n"
+            "- Platforms Involved: [e.g., CRM, ATS Portal, Skill Book Dashboard, Email Automation]\n"
             "- Objective: Automate manual workflow and reduce sync latency\n"
             "- Security / Access Needs: Role-based permissions & audit logging"
         ),

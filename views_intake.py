@@ -225,7 +225,7 @@ def _dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notif
                 "email": cc_str.strip(),
                 "from_email": sent_rows[0].get("from_email", sender_ctx["from_email"]) if any_sent else "",
                 "status": "sent" if any_sent else "failed",
-                "detail": "Included on dispatched emails" if any_sent else "Not sent (SMTP notice)",
+                "detail": "Included on dispatched emails" if any_sent else "Not sent — please verify email settings",
                 "timestamp": now_str,
             }
         )
@@ -293,9 +293,8 @@ def _open_confirm_submission_dialog(tickets, users):
         planned_targets.append(f"CC ({notif['cc_str'].strip()})")
 
     st.info(
-        f"**Persistence:** {build_storage_status_text()}  \n"
-        f"**Sending From:** {sender_preview['display_label']}  \n"
-        f"**Notifications to dispatch:** {', '.join(planned_targets) if planned_targets else 'None (saved without email)'}"
+        f"**Email Sending From:** {sender_preview['display_label']}  \n"
+        f"**Who Will Be Notified:** {', '.join(planned_targets) if planned_targets else 'None (saved in workspace without sending emails)'}"
     )
 
     b1, b2 = st.columns([1, 1.8])
@@ -345,11 +344,11 @@ def _open_confirm_submission_dialog(tickets, users):
 
 
 def render_create_request_or_issue(tickets, users, user_names):
-    """Streamlined, executive Request & Issue Intake with Pre-Submit Confirmation & Receipt."""
+    """Streamlined, guided Request Intake with 3-Step Flow, Pre-Submit Confirmation & Receipt."""
     render_page_header(
-        "Create Request or Issue",
-        "Select an optional starter template, review your submission details before confirming, and receive instant Ticket ID and delivery verification.",
-        badge_text="Guided Intake",
+        "Submit a New Request",
+        "Pick an optional starter template, describe what you need, and review everything before confirming to get your Ticket ID.",
+        badge_text="Guided Request",
         badge_icon="plus",
         variant="warm",
     )
@@ -357,6 +356,30 @@ def render_create_request_or_issue(tickets, users, user_names):
 
     # Show live confirmation & delivery receipt if a request was just submitted
     render_action_receipt(key_prefix="intake")
+
+    # Visual 3-Step Flow Indicator for effortless orientation
+    has_receipt = isinstance(st.session_state.get("last_action_receipt"), dict)
+    st.markdown(
+        f"""
+        <div class="ei-flow-steps">
+            <span class="ei-flow-step {'ei-flow-step-active' if not has_receipt else ''}">
+                <span class="ei-flow-badge {'ei-flow-badge-active' if not has_receipt else ''}">1</span>
+                <span>Template (Optional)</span>
+            </span>
+            <span class="ei-flow-div"></span>
+            <span class="ei-flow-step {'ei-flow-step-active' if not has_receipt else ''}">
+                <span class="ei-flow-badge {'ei-flow-badge-active' if not has_receipt else ''}">2</span>
+                <span>Describe Your Request</span>
+            </span>
+            <span class="ei-flow-div"></span>
+            <span class="ei-flow-step {'ei-flow-step-active' if has_receipt else ''}">
+                <span class="ei-flow-badge {'ei-flow-badge-active' if has_receipt else ''}">3</span>
+                <span>Review, Confirm &amp; Get Ticket ID</span>
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     # Trigger Confirmation Dialog once (popped so closing with X never ghost-reopens)
     if st.session_state.pop("open_confirm_intake_modal", False) and isinstance(
@@ -443,7 +466,7 @@ def render_create_request_or_issue(tickets, users, user_names):
     st.write("")
 
     # --- STEP 2: CLEAN SEGMENTED FORM MODE SWITCH ---
-    mode_opts = [":material/bolt: Quick Support Request", ":material/engineering: Detailed Agile Issue"]
+    mode_opts = [":material/bolt: Quick Request (Recommended)", ":material/tune: Detailed Sprint Task"]
     mode = st.segmented_control(
         "Intake Mode",
         mode_opts,

@@ -511,7 +511,7 @@ def resolve_sender_credentials(preferred_user=None, users_list=None, fallback_us
             "reply_to": pref_email,
             "requested_email": pref_email,
             "using_system_fallback": False,
-            "display_label": f"{pref_name} ({pref_email} — {context_label} Zoho Mail)" if pref_name else f"{pref_email} ({context_label} Zoho Mail)",
+            "display_label": f"{pref_name} ({pref_email})" if pref_name else pref_email,
         }
 
     fb = get_fresh_user_record(fallback_user, users_list) if fallback_user else None
@@ -527,7 +527,7 @@ def resolve_sender_credentials(preferred_user=None, users_list=None, fallback_us
             "reply_to": pref_email or fb_email,
             "requested_email": pref_email or fb_email,
             "using_system_fallback": False,
-            "display_label": f"{fb_name} ({fb_email} — Assignee Zoho Mail)" if fb_name else f"{fb_email} (Zoho Mail)",
+            "display_label": f"{fb_name} ({fb_email})" if fb_name else fb_email,
         }
 
     sys_email = str(SENDER_EMAIL or "").strip()
@@ -541,7 +541,7 @@ def resolve_sender_credentials(preferred_user=None, users_list=None, fallback_us
             "reply_to": pref_email,
             "requested_email": pref_email,
             "using_system_fallback": True,
-            "display_label": f"{sys_email} (Fallback — {who} has no Zoho App Password set yet; Reply-To: {pref_email})",
+            "display_label": f"{sys_email} (Shared workspace email — replies go to {who})",
         }
 
     return {
@@ -551,7 +551,7 @@ def resolve_sender_credentials(preferred_user=None, users_list=None, fallback_us
         "reply_to": sys_email,
         "requested_email": sys_email,
         "using_system_fallback": True,
-        "display_label": f"{sys_email} (Workspace Default Account)",
+        "display_label": f"{sys_email} (Workspace default email)",
     }
 
 
@@ -589,9 +589,9 @@ def send_mail(
         pwd = req_pwd
     elif req_email and not req_pwd:
         if not allow_fallback:
-            return False, f"No Zoho App Password configured for {req_email}."
+            return False, f"Please enter a Zoho App Password for {req_email}."
         if not sys_email or not sys_pwd:
-            return False, f"SMTP credentials not configured for {req_email} or system default."
+            return False, "Email notifications are not connected right now — your request is safely saved."
         sender = sys_email
         pwd = sys_pwd
         if req_email.lower() != sys_email.lower():
@@ -602,7 +602,7 @@ def send_mail(
         pwd = sys_pwd
 
     if not sender or not pwd:
-        return False, "SMTP sender credentials not configured (saved locally without email)."
+        return False, "Email notifications are not connected right now — your request is safely saved."
 
     msg = EmailMessage()
     msg.set_content(body)
@@ -623,7 +623,7 @@ def send_mail(
             server.login(sender, pwd)
             server.send_message(msg)
         if missing_user_pwd_fallback:
-            return True, f"Sent via fallback {sender} ({req_email} has no Zoho App Password configured; Reply-To: {req_email})."
+            return True, f"Sent via {sender} (shared workspace email; replies go to {req_email})."
         return True, f"Sent from {sender}."
     except Exception as e:
         if allow_fallback and sender.lower() != sys_email.lower() and sys_email and sys_pwd:
@@ -637,15 +637,15 @@ def send_mail(
                 with smtplib.SMTP_SSL(ZOHO_SMTP, 465, timeout=10) as fb_server:
                     fb_server.login(sys_email, sys_pwd)
                     fb_server.send_message(msg)
-                return True, f"Sent via fallback {sys_email} (Zoho auth notice for {sender}: {e})."
-            except Exception as fe:
-                return False, f"Mail Error ({sender}): {e} (Fallback {sys_email}: {fe})"
-        return False, f"Mail Error ({sender}): {e}"
+                return True, f"Sent via {sys_email} (could not sign in to {sender}; please verify your Zoho App Password in My Workspace)."
+            except Exception:
+                return False, f"Could not deliver email right now — your update is safely saved in the workspace."
+        return False, f"Could not connect to {sender}. Please double-check your email address and Zoho App Password."
 
 
 def extract_sent_from_address(detail_msg, planned_sender=""):
     """Extracts the actual From email address reported by send_mail()."""
-    m = re.search(r"Sent (?:via fallback |from )([^\s()]+@[^\s(),;]+)", str(detail_msg or ""))
+    m = re.search(r"Sent (?:via fallback |via |from )([^\s()]+@[^\s(),;]+)", str(detail_msg or ""))
     if m:
         return m.group(1).rstrip(".")
     return str(planned_sender or SENDER_EMAIL)

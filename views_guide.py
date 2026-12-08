@@ -60,7 +60,7 @@ SECTION_GUIDES = {
         "how_to": [
             "Optionally click a Template Pill (New Dashboard, Bug / Data Issue, SQL Extract, Poster & Creative, etc.) to pre-fill best-practice fields and starter subtasks.",
             "Choose 'Quick Support Request' for fast 6-field intake, or 'Detailed Agile Issue' when setting Story Points, Sprint, Epic, Due Date, and Blockers.",
-            "Expand 'Reference Link & Email Notification Preferences' to customize who receives automatic Zoho SMTP alerts.",
+            "Expand 'Reference Link & Email Notification Preferences' to choose who receives automatic email confirmations.",
         ],
         "functions": "8 built-in operational templates, auto-team routing by support category, automatic starter checklists, selective multi-recipient email alerts.",
     },
@@ -126,13 +126,13 @@ SECTION_GUIDES = {
         "svg": "user",
         "color": "#0d9488",
         "access": "Signed-in Users (all roles)",
-        "significance": "Provides every working professional a distraction-free personal workbench for assigned tasks, submitted requests, smooth task handovers, and personal Zoho SMTP setup.",
+        "significance": "Provides every working professional a distraction-free personal workbench for assigned tasks, submitted requests, smooth task handovers, and personal work email setup.",
         "how_to": [
             "Use 'My Assigned Tasks' to move your own tickets across workflow stages without team noise.",
             "Check 'My Requests' to monitor every ticket you reported to other teams.",
-            "In 'Handover & Profile', formally transfer tasks to a colleague with handover notes & email alerts, or save your personal Zoho App Password and run 'Test SMTP'.",
+            "In 'Handover & Profile', formally transfer tasks to a colleague with handover notes & email alerts, or link your Zoho Mail App Password and click 'Send Test Email'.",
         ],
-        "functions": "Personal Kanban board, submitted request tracker, structured handover workflow with emails, Zoho SMTP tester.",
+        "functions": "Personal task board, submitted request tracker, structured handover workflow with emails, work email setup & verification.",
     },
     "Admin Console": {
         "product": "Ei Ajwine",
@@ -140,14 +140,14 @@ SECTION_GUIDES = {
         "svg": "shield",
         "color": "#7c3aed",
         "access": "Administrators Only",
-        "significance": "Central governance hub for ticket triage, requester/team leaderboards, user onboarding, creating new Teams & Departments, publishing platforms to Ei Apps & Guides, and exporting full JSON backups.",
+        "significance": "Central governance hub for ticket triage, requester/team leaderboards, onboarding team members, creating new Teams & Departments, publishing platforms to Ei Apps & Guides, and downloading workspace backups.",
         "how_to": [
-            "Issue Triage: Filter, bulk-inspect, reassign, set resolution, notify stakeholders, or safely delete tickets.",
-            "Users: Add or edit accounts with cascading Department -> Team selection.",
+            "Issue Triage: Filter, review, reassign, set resolution, notify stakeholders, or safely remove tickets.",
+            "Users: Add or edit accounts with automatic Department -> Team selection.",
             "Teams & Departments: Create new Departments, add new Teams under any Department, or rename/remove teams live across the entire workspace.",
-            "Directory CMS: Publish new tools or update descriptions/guides in Ei Apps & Guides.",
+            "Apps & Guides Manager: Publish new tools or update descriptions and how-to guides in Ei Apps & Guides.",
         ],
-        "functions": "Full issue triage & safe deletion, Top Requesters & Workload leaderboard, User CRUD, Dynamic Team & Department builder, Directory CMS, Starter Cases loader & JSON backup.",
+        "functions": "Full ticket triage & safe removal, Top Requesters & Workload leaderboard, Team Member management, Dynamic Team & Department builder, Apps & Guides publishing, Starter Cases & Workspace Backup.",
     },
     "Explore Apps": {
         "product": "Ei Apps & Guides",
@@ -506,7 +506,7 @@ def render_workspace_guide_page(on_open_apps=None):
                     """
                     1. Open **Ei Apps & Guides** and star the 3-4 tools you use daily.
                     2. Sign in to **My Workspace** using your `@ei.study` email.
-                    3. Save your **Zoho App Password** in Profile & run *Test SMTP*.
+                    3. Link your **Zoho Mail App Password** in Profile & click *Send Test Email* so updates send from your own inbox.
                     4. Try raising a test request or checking your tasks on **Sprint Board**.
                     """
                 )
@@ -528,7 +528,7 @@ def render_workspace_guide_page(on_open_apps=None):
                     """
                     1. Sign in as Admin (`admin` or an Administrator account).
                     2. Open **Admin Console -> Teams & Departments** to create or organize teams.
-                    3. Onboard team members in **Users** and publish new apps in **Directory CMS**.
+                    3. Onboard team members in **Users** and publish new apps in **Apps & Guides**.
                     4. Download regular workspace JSON snapshots in **Starter Cases & Backup**.
                     """
                 )
@@ -596,9 +596,9 @@ def render_workspace_guide_page(on_open_apps=None):
         r1, r2, r3, r4 = st.columns(4)
         role_cards = [
             ("Guest", "No Sign-In Required", "#64748b", "eye", "Browse all 17 Ei Apps & Guides, submit new requests, track any ticket status, and view public boards/analytics."),
-            ("Team Member", "Developer / Analyst / Support / Viewer", "#0d9488", "user", "Full personal workspace, move assigned cards, log hours, check off subtasks, hand over tasks, and configure personal Zoho SMTP."),
+            ("Team Member", "Developer / Analyst / Support / Viewer", "#0d9488", "user", "Full personal workspace, move assigned cards, log hours, check off subtasks, hand over tasks, and link personal work email."),
             ("Leadership", "Team Lead / Manager / Dept Head", "#4f46e5", "users", "Everything Team Members can do PLUS full Leadership Team Capacity controls and 1-click Smart Workload Rebalancer."),
-            ("Administrator", "Administrator / USR-ADMIN", "#7c3aed", "shield", "Unrestricted governance: Issue Triage & Deletion, User CRUD, Creating/Managing Teams & Departments, Directory CMS, and Backups."),
+            ("Administrator", "Administrator", "#7c3aed", "shield", "Unrestricted workspace governance: Ticket Triage, Managing Team Members, Creating Teams & Departments, Apps & Guides publishing, and Backups."),
         ]
         for col, (r_title, r_sub, r_col, r_svg, r_desc) in zip([r1, r2, r3, r4], role_cards):
             tile = icon_tile(r_svg, color=r_col, bg=f"{r_col}18", border=f"{r_col}38", size=38, icon_size=19, radius=10)
@@ -622,14 +622,14 @@ def render_workspace_guide_page(on_open_apps=None):
             {"Capability / Action": "Track live ticket status & post follow-up comments", "Guest": "Yes", "Team Member": "Yes", "Lead / Manager / Head": "Yes", "Administrator": "Yes"},
             {"Capability / Action": "View Sprint Board, Backlog, Epics & Velocity charts", "Guest": "Yes", "Team Member": "Yes", "Lead / Manager / Head": "Yes", "Administrator": "Yes"},
             {"Capability / Action": "Access personal My Workspace & Handover tasks", "Guest": "Sign-in", "Team Member": "Yes", "Lead / Manager / Head": "Yes", "Administrator": "Yes"},
-            {"Capability / Action": "Log work hours & configure personal Zoho SMTP", "Guest": "Sign-in", "Team Member": "Yes", "Lead / Manager / Head": "Yes", "Administrator": "Yes"},
+            {"Capability / Action": "Log work hours & link personal Zoho work email", "Guest": "Sign-in", "Team Member": "Yes", "Lead / Manager / Head": "Yes", "Administrator": "Yes"},
             {"Capability / Action": "View Team Capacity load & escalation queue", "Guest": "Read-Only", "Team Member": "Read-Only", "Lead / Manager / Head": "Full", "Administrator": "Full"},
             {"Capability / Action": "Execute Smart Workload Rebalancer", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "Yes", "Administrator": "Yes"},
-            {"Capability / Action": "Admin Issue Triage & Permanent Ticket Deletion", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
-            {"Capability / Action": "Create, Edit, or Remove Users", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
+            {"Capability / Action": "Admin Ticket Triage & Safe Ticket Removal", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
+            {"Capability / Action": "Add, Edit, or Remove Team Members", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
             {"Capability / Action": "Create, Rename, or Remove Teams & Departments", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
-            {"Capability / Action": "Publish / Edit / Delete Platforms in Directory CMS", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
-            {"Capability / Action": "Load Starter Cases Pack & Export Full JSON Backup", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
+            {"Capability / Action": "Publish / Edit / Remove Platforms in Ei Apps & Guides", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
+            {"Capability / Action": "Load Starter Sample Requests & Download Full Backup", "Guest": "No", "Team Member": "No", "Lead / Manager / Head": "No", "Administrator": "Yes"},
         ]
         st.dataframe(pd.DataFrame(rbac_rows), width="stretch", hide_index=True)
 
@@ -666,10 +666,10 @@ def render_workspace_guide_page(on_open_apps=None):
             with st.container(border=True):
                 st.markdown("##### 3. How to Publish a New Platform in Ei Apps & Guides")
                 steps_cms = [
-                    ("Open Admin Console -> Directory CMS", "Switch to the 'Publish New Tool' sub-tab."),
+                    ("Open Admin Console -> Apps & Guides", "Switch to the 'Publish New Tool' sub-tab."),
                     ("Enter Metadata & Live URL", "Provide Platform Name, Category (Application, Internal Dashboard, Dashboard for School, Content & Campaign), and full https:// URL."),
                     ("Write Structured Usage Steps", "Format usage instructions with clear headings ending in ':' (e.g., 'Filter Data:') so Operating Guides automatically render numbered step cards and checklists."),
-                    ("Publish Live", "Click 'Publish to Directory' - it syncs to MongoDB and local JSON immediately."),
+                    ("Publish Live", "Click 'Publish to Directory' — the new platform becomes visible immediately across Ei Apps & Guides for everyone."),
                 ]
                 for i, (sh, sb) in enumerate(steps_cms, 1):
                     st.markdown(
@@ -685,7 +685,7 @@ def render_workspace_guide_page(on_open_apps=None):
                     ("Open Admin Console -> Users -> Add New User", "Pick their Department first - the Team dropdown automatically updates to show teams in that department."),
                     ("Assign Role & Credentials", "Select the appropriate role (Member, Team Lead, Manager, Department Head, or Administrator) and set an initial portal password."),
                     ("Create Account", "Click 'Create User' - a welcome email is sent automatically with login credentials."),
-                    ("Optional Personal Zoho SMTP", "The user can sign in to My Workspace -> Handover & Profile, enter their Zoho Mail App Password, and click 'Test SMTP' so ticket notifications send directly from their own work email."),
+                    ("Link Personal Work Email", "The user can sign in to My Workspace -> Handover & Profile, enter their Zoho Mail App Password, and click 'Send Test Email' so ticket updates send directly from their own work email."),
                 ]
                 for i, (sh, sb) in enumerate(steps_usr, 1):
                     st.markdown(
@@ -751,10 +751,10 @@ def render_workspace_guide_page(on_open_apps=None):
                 [
                     {"Feature": "Smart Synonym Search", "How It Works": "Searching acronyms like 'ATS', 'CRM', 'PAN', 'P1', 'WIP', 'badge', or 'skillbook' automatically expands to related titles, descriptions, and tickets."},
                     {"Feature": "Blocker Dependencies", "How It Works": "Adding a Ticket Key or reason in 'Blocked By' flags the card with a red Blocker chip and surfaces it in the Sprint Board Blocker Alert banner."},
-                    {"Feature": "Deep Links (URL Params)", "How It Works": "Share direct links using ?ticket=EI-1001 to open an issue modal immediately, or ?tab=apps / /app&guide to land directly in Ei Apps & Guides."},
-                    {"Feature": "Dual-Storage Sync", "How It Works": "Every write saves to MongoDB (if connected), local JSON files (directory_db.json, tickets_db.json, users_db.json, teams_db.json), and async GitHub backup if configured."},
-                    {"Feature": "Executive Dark & Light Mode", "How It Works": "1-click theme toggle in the sidebar switches all surfaces, cards, inputs, modals, and charts instantly without losing session state."},
-                    {"Feature": "Auto Directory Deduplication", "How It Works": "Directory loader automatically prevents duplicate tool entries while preserving all unique platforms."},
+                    {"Feature": "Direct Ticket Shortcuts", "How It Works": "Every request gets a unique Ticket ID (like EI-1001) so anyone can instantly look up progress or open full details in 1 click."},
+                    {"Feature": "Automatic Save & Backup", "How It Works": "Every request, comment, checklist update, and status change is automatically saved and synced in real time across the team."},
+                    {"Feature": "Light & Dark Theme Toggle", "How It Works": "1-click Light/Dark button in the sidebar adapts the entire workspace instantly without losing your place."},
+                    {"Feature": "Clean Platform Catalog", "How It Works": "Ei Apps & Guides automatically keeps all live dashboards, school portals, and tools organized without duplicates."},
                 ]
             )
             st.dataframe(sys_df, width="stretch", hide_index=True)

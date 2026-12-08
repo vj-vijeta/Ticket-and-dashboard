@@ -146,9 +146,9 @@ def _render_ajwine_sidebar(tickets, directory):
             <div class="ei-sb-brand-card ei-sb-brand-ajwine">
                 <div class="ei-sb-brand-icon">{brand_ic}</div>
                 <div>
-                    <div style="font-size:0.64rem; text-transform:uppercase; letter-spacing:0.09em; opacity:0.78; font-weight:700; color:#ffffff;">Product 1 · Ticketing</div>
+                    <div style="font-size:0.64rem; text-transform:uppercase; letter-spacing:0.09em; opacity:0.78; font-weight:700; color:#ffffff;">Ei Workspace</div>
                     <div style="font-family:'Lexend',sans-serif; font-weight:800; font-size:0.98rem; line-height:1.2; color:#ffffff;">Ei Ajwine</div>
-                    <div style="font-size:0.72rem; opacity:0.84; color:#ffffff;">Delivery &amp; Operations</div>
+                    <div style="font-size:0.72rem; opacity:0.84; color:#ffffff;">Requests &amp; Work Board</div>
                 </div>
             </div>
             """,
@@ -259,17 +259,14 @@ def _render_ajwine_sidebar(tickets, directory):
                 st.session_state.active_page = "My Workspace"
                 st.rerun()
 
-        mongo_ok = is_mongo_available()
-        dot_c = "#10b981" if mongo_ok else "#0d9488"
-        mode_txt = "MongoDB Live" if mongo_ok else "Local JSON Sync"
         st.markdown(
             f"""
             <div style="font-size:0.72rem; color:var(--ei-ink-light); display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
                 <span style="display:inline-flex; align-items:center; gap:6px;">
-                    <span style="width:7px; height:7px; border-radius:50%; background:{dot_c}; display:inline-block;"></span>
-                    {mode_txt}
+                    <span style="width:7px; height:7px; border-radius:50%; background:#10b981; display:inline-block;"></span>
+                    Workspace Active
                 </span>
-                <span>{len(tickets)} tickets</span>
+                <span>{len(tickets)} requests</span>
             </div>
             <div style="font-size:0.69rem; color:var(--ei-ink-light); margin-top:4px;">
                 <strong style="color:#c81e30;">Ei</strong> Workspace &copy; {datetime.now().year}
@@ -288,7 +285,7 @@ def _render_apps_product_sidebar(directory):
             <div class="ei-sb-brand-card ei-sb-brand-apps">
                 <div class="ei-sb-brand-icon">{brand_ic}</div>
                 <div>
-                    <div style="font-size:0.64rem; text-transform:uppercase; letter-spacing:0.09em; opacity:0.8; font-weight:700; color:#ffffff;">Product 2 · Directory</div>
+                    <div style="font-size:0.64rem; text-transform:uppercase; letter-spacing:0.09em; opacity:0.8; font-weight:700; color:#ffffff;">Ei Directory</div>
                     <div style="font-family:'Lexend',sans-serif; font-weight:800; font-size:0.98rem; line-height:1.2; color:#ffffff;">Ei Apps &amp; Guides</div>
                     <div style="font-size:0.72rem; opacity:0.86; color:#ffffff;">{len(directory)} Live Platforms</div>
                 </div>
@@ -353,14 +350,14 @@ def _render_apps_product_sidebar(directory):
             st.switch_page(page_workspace)
 
         st.markdown("---")
-        mongo_ok = is_mongo_available()
-        dot_c = "#10b981" if mongo_ok else "#0d9488"
-        mode_txt = "MongoDB Live" if mongo_ok else "Local JSON Sync"
         st.markdown(
             f"""
-            <div style="font-size:0.72rem; color:var(--ei-ink-light); display:flex; align-items:center; gap:6px;">
-                <span style="width:7px; height:7px; border-radius:50%; background:{dot_c}; display:inline-block;"></span>
-                {mode_txt}
+            <div style="font-size:0.72rem; color:var(--ei-ink-light); display:flex; align-items:center; justify-content:space-between;">
+                <span style="display:inline-flex; align-items:center; gap:6px;">
+                    <span style="width:7px; height:7px; border-radius:50%; background:#10b981; display:inline-block;"></span>
+                    Directory Active
+                </span>
+                <span>{len(directory)} platforms</span>
             </div>
             <div style="font-size:0.69rem; color:var(--ei-ink-light); margin-top:4px;">
                 <strong style="color:#c81e30;">Ei</strong> Apps &amp; Guides &copy; {datetime.now().year}

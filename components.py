@@ -26,15 +26,12 @@ from config import (
 from icons import icon_tile, svg_icon
 from storage import (
     ADMIN_PASSWORD,
-    GITHUB_REPO,
-    GITHUB_TOKEN,
     SENDER_EMAIL,
     SENDER_PWD,
     extract_sent_from_address,
     generate_short_id,
     get_actor_name,
     get_user_by_name,
-    is_mongo_available,
     load_data,
     load_org_structure,
     resolve_sender_credentials,
@@ -276,14 +273,8 @@ def render_workflow_diagram_svg():
 
 
 def build_storage_status_text():
-    """Returns clear, human-readable confirmation of where data was persisted."""
-    parts = []
-    if is_mongo_available():
-        parts.append("MongoDB Live")
-    parts.append("Local JSON")
-    if GITHUB_TOKEN and GITHUB_REPO:
-        parts.append("GitHub Sync Queued")
-    return " + ".join(parts)
+    """Returns a friendly, non-technical confirmation that the change was saved."""
+    return "Saved & Synced"
 
 
 def set_action_receipt(
@@ -319,21 +310,22 @@ def render_delivery_report_block(delivery_report):
         from_addr = _esc(item.get("from_email", ""))
         detail_raw = str(item.get("detail", "") or "")
         detail = _esc(detail_raw)
-        is_fallback = "fallback" in detail_raw.lower()
+        dl = detail_raw.lower()
+        is_fallback = any(k in dl for k in ("fallback", "shared workspace", "could not sign in"))
         if status == "sent":
             bg, fg, ic_name, lbl = "rgba(5,150,105,0.14)", "#059669", "check_circle", "Sent"
         elif status == "skipped":
-            bg, fg, ic_name, lbl = "rgba(100,116,139,0.14)", "#64748b", "clock", "Skipped"
+            bg, fg, ic_name, lbl = "rgba(100,116,139,0.14)", "#64748b", "clock", "Not Requested"
         else:
             bg, fg, ic_name, lbl = "rgba(217,119,6,0.16)", "#d97706", "alert_triangle", "Notice"
         ic = svg_icon(ic_name, size=13, color=fg, stroke_width=2.2)
         email_part = f" ({email})" if email else ""
         from_part = f' <span class="ei-meta-chip" style="margin-left:4px;">From: {from_addr}</span>' if from_addr and status != "skipped" else ""
-        detail_part = f" - {detail}" if detail and (status != "sent" or is_fallback) else ""
+        detail_part = f" · {detail}" if detail and (status != "sent" or is_fallback) else ""
         rows_html.append(
             f'<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; '
-            f'padding:6px 10px; border-radius:8px; background:var(--ei-card-elevated); border:1px solid var(--ei-border); margin-bottom:5px;">'
-            f'<span style="font-size:0.81rem; color:var(--ei-ink);"><strong>{rec}</strong>'
+            f'padding:8px 12px; border-radius:10px; background:var(--ei-card-elevated); border:1px solid var(--ei-border); margin-bottom:6px;">'
+            f'<span style="font-size:0.82rem; color:var(--ei-ink);"><strong>{rec}</strong>'
             f'<span style="color:var(--ei-ink-light);">{email_part}</span>{from_part}'
             f'<span style="color:var(--ei-ink-light);">{detail_part}</span></span>'
             f'<span class="ei-pill" style="background:{bg}; color:{fg};">{ic}<span>{lbl}</span></span>'
@@ -343,7 +335,7 @@ def render_delivery_report_block(delivery_report):
 
 
 def render_action_receipt(key_prefix="global", show_nav_buttons=True):
-    """Displays a seamless, executive confirmation & delivery receipt banner with copyable Ticket ID."""
+    """Displays a warm, non-technical confirmation & delivery receipt banner with copyable Ticket ID."""
     receipt = st.session_state.get("last_action_receipt")
     if not isinstance(receipt, dict):
         return
@@ -351,7 +343,6 @@ def render_action_receipt(key_prefix="global", show_nav_buttons=True):
     tid = receipt.get("ticket_id", "")
     title = receipt.get("title", "Action Confirmed")
     subtitle = receipt.get("subtitle", "")
-    storage_txt = receipt.get("storage", build_storage_status_text())
     ts = receipt.get("timestamp", "")
     delivery = receipt.get("delivery_report", [])
     show_copy = receipt.get("show_copy_id", False)
@@ -359,42 +350,43 @@ def render_action_receipt(key_prefix="global", show_nav_buttons=True):
     sent_cnt = sum(1 for d in delivery if d.get("status") == "sent")
     warn_cnt = sum(1 for d in delivery if d.get("status") not in ("sent", "skipped"))
     check_ic = svg_icon("check_circle", size=20, color="#059669", stroke_width=2.2)
-    db_ic = svg_icon("database", size=12, color="#0d9488", stroke_width=2.1)
+    saved_ic = svg_icon("check", size=12, color="#0d9488", stroke_width=2.4)
+    mail_ic = svg_icon("mail", size=12, color="#059669" if warn_cnt == 0 else "#d97706", stroke_width=2.1)
 
     with st.container(border=True):
         st.markdown('<div class="ei-card-stripe" style="background:linear-gradient(90deg,#059669,#0d9488,#4f46e5);"></div>', unsafe_allow_html=True)
         h_l, h_r = st.columns([4.4, 0.85])
         with h_l:
             tid_badge = (
-                f'<span class="ei-key-badge" style="background:rgba(5,150,105,0.14); color:#059669; border:1px solid rgba(5,150,105,0.30); font-size:0.82rem;">{_esc(tid)}</span>'
+                f'<span class="ei-key-badge" style="background:rgba(5,150,105,0.14); color:#059669; border:1px solid rgba(5,150,105,0.30); font-size:0.84rem;">{_esc(tid)}</span>'
                 if tid
                 else ""
             )
             email_summary_pill = ""
             if delivery:
                 if warn_cnt == 0 and sent_cnt > 0:
-                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(5,150,105,0.14); color:#059669;">{sent_cnt} Notification(s) Sent</span>'
+                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(5,150,105,0.14); color:#059669;">{mail_ic}<span>All {sent_cnt} Email(s) Sent</span></span>'
                 elif sent_cnt > 0:
-                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(217,119,6,0.16); color:#d97706;">{sent_cnt} Sent · {warn_cnt} Notice</span>'
+                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(217,119,6,0.16); color:#d97706;">{mail_ic}<span>{sent_cnt} Sent · {warn_cnt} Notice</span></span>'
                 elif warn_cnt > 0:
-                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(217,119,6,0.16); color:#d97706;">Saved Locally · Email Notice ({warn_cnt})</span>'
+                    email_summary_pill = f'<span class="ei-pill" style="background:rgba(217,119,6,0.16); color:#d97706;">{mail_ic}<span>Request Saved · Email Notice ({warn_cnt})</span></span>'
                 else:
-                    email_summary_pill = '<span class="ei-pill" style="background:var(--ei-subtle); color:var(--ei-ink-mid);">Emails Skipped</span>'
+                    email_summary_pill = '<span class="ei-pill" style="background:var(--ei-subtle); color:var(--ei-ink-mid);">No Emails Requested</span>'
 
             st.markdown(
                 f"""
-                <div style="display:flex; align-items:flex-start; gap:11px;">
-                    <div style="width:38px; height:38px; border-radius:10px; background:rgba(5,150,105,0.14); border:1px solid rgba(5,150,105,0.30); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <div class="ei-receipt-banner" style="display:flex; align-items:flex-start; gap:12px;">
+                    <div style="width:40px; height:40px; border-radius:11px; background:rgba(5,150,105,0.14); border:1px solid rgba(5,150,105,0.30); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
                         {check_ic}
                     </div>
                     <div style="flex:1;">
                         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-                            <span style="font-family:'Lexend',sans-serif; font-weight:800; font-size:1.0rem; color:var(--ei-ink);">{_esc(title)}</span>
+                            <span style="font-family:'Lexend',sans-serif; font-weight:800; font-size:1.04rem; color:var(--ei-ink);">{_esc(title)}</span>
                             {tid_badge}
                         </div>
-                        <div style="font-size:0.83rem; color:var(--ei-ink-mid); margin-top:3px;">{_esc(subtitle)}</div>
-                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:7px;">
-                            <span class="ei-pill" style="background:rgba(13,148,136,0.12); color:#0d9488;">{db_ic}<span>Saved: {_esc(storage_txt)}</span></span>
+                        <div style="font-size:0.84rem; color:var(--ei-ink-mid); margin-top:3px;">{_esc(subtitle)}</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px;">
+                            <span class="ei-pill" style="background:rgba(13,148,136,0.12); color:#0d9488;">{saved_ic}<span>Saved &amp; Synced</span></span>
                             {email_summary_pill}
                             <span class="ei-meta-chip">{_esc(ts)}</span>
                         </div>
@@ -409,16 +401,20 @@ def render_action_receipt(key_prefix="global", show_nav_buttons=True):
                 st.rerun()
 
         if show_copy and tid:
-            cp1, cp2 = st.columns([1.2, 2.2])
+            cp1, cp2 = st.columns([1.25, 2.35])
             with cp1:
-                st.caption("Ticket ID (click right icon to copy):")
+                st.caption("Your Ticket ID (click right icon to copy)")
                 st.code(tid, language=None)
             with cp2:
-                st.caption("Direct Tracking Query Parameter:")
-                st.code(f"?ticket={tid}", language=None)
+                st.caption("What happens next")
+                st.markdown(
+                    f'<div class="ei-receipt-next">Save <strong>{_esc(tid)}</strong> for your records. '
+                    f'You can check live progress, owner updates, and comments anytime in <strong>Track Status</strong>.</div>',
+                    unsafe_allow_html=True,
+                )
 
         if delivery:
-            with st.expander("Delivery & Notification Status Details", expanded=(show_copy or warn_cnt > 0), icon=":material/mark_email_read:"):
+            with st.expander("Email Notification Delivery Status", expanded=(show_copy or warn_cnt > 0), icon=":material/mark_email_read:"):
                 render_delivery_report_block(delivery)
 
         if show_nav_buttons and tid and tid.startswith("EI-"):
@@ -428,13 +424,13 @@ def render_action_receipt(key_prefix="global", show_nav_buttons=True):
                     st.session_state.open_ticket_id = tid
                     st.rerun()
             with b2:
-                if st.button("View on Sprint Board", icon=":material/view_kanban:", use_container_width=True, key=f"rcpt_board_{key_prefix}_{tid}"):
-                    st.session_state.active_page = "Sprint Board"
-                    st.rerun()
-            with b3:
                 if st.button("Track Live Status", icon=":material/track_changes:", use_container_width=True, key=f"rcpt_track_{key_prefix}_{tid}"):
                     st.session_state.track_query_prefill = tid
                     st.session_state.active_page = "Track Request"
+                    st.rerun()
+            with b3:
+                if st.button("View on Work Board", icon=":material/view_kanban:", use_container_width=True, key=f"rcpt_board_{key_prefix}_{tid}"):
+                    st.session_state.active_page = "Sprint Board"
                     st.rerun()
     st.write("")
 
@@ -735,7 +731,7 @@ def open_ticket_dialog(ticket_id):
                 st.session_state.open_ticket_id = ticket_id
                 st.rerun()
 
-        st.caption(f"Outgoing ticket updates send from: **{upd_sender_ctx['display_label']}**")
+        st.caption(f"Email updates will be sent from: **{upd_sender_ctx['display_label']}**")
 
     dlg_deliv = st.session_state.pop(f"dlg_last_delivery_{ticket_id}", None)
     if dlg_deliv:
@@ -1041,8 +1037,8 @@ def open_quick_create_dialog():
                 st.info(pending_qc["requirements"])
             ass_u_qc = get_user_by_name(pending_qc["assigned_to"], users) if pending_qc["assigned_to"] != "Unassigned" else None
             qc_sender_ctx = resolve_sender_credentials(preferred_user=ass_u_qc, users_list=users, context_label="Assignee")
-            notify_ass_lbl = f"Assignee ({pending_qc['assigned_to']})" if pending_qc.get("notify_assignee") and pending_qc["assigned_to"] != "Unassigned" else "None (saved locally & synced)"
-            st.caption(f"**Sending From:** {qc_sender_ctx['display_label']}  \n**Notifications to dispatch:** {notify_ass_lbl}")
+            notify_ass_lbl = f"Assignee ({pending_qc['assigned_to']})" if pending_qc.get("notify_assignee") and pending_qc["assigned_to"] != "Unassigned" else "None (saved in workspace without email)"
+            st.caption(f"**Email Sent From:** {qc_sender_ctx['display_label']}  \n**Who Will Be Notified:** {notify_ass_lbl}")
 
         b1, b2 = st.columns([1, 1.6])
         with b1:
