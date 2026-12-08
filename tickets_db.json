@@ -134,9 +134,17 @@
                 "assigned_by": "pradeep Sharma",
                 "timestamp": "2026-10-28 13:58",
                 "note": "Initial request submission"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
             }
         ],
-        "status": "To Do",
+        "status": "In Progress",
         "timestamp": "2026-10-28 13:58",
         "summary": "Poster & Creative Graphic Design",
         "issue_type": "Campaign",
@@ -459,7 +467,7 @@
             "existing"
         ],
         "due_date": "",
-        "status": "To Do",
+        "status": "In Progress",
         "resolution": "",
         "subtasks": [
             {
@@ -490,6 +498,14 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 11:00",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
             }
         ],
         "timestamp": "2026-12-07 11:00",
