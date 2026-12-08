@@ -27,9 +27,17 @@
         "subtasks": [],
         "assigned_history": [],
         "assigned_to": "Unassigned",
-        "due_date": "",
+        "due_date": "2026-05-18",
         "resolution": "Done / Completed",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-5371",
@@ -66,9 +74,17 @@
         "labels": [],
         "comments": [],
         "subtasks": [],
-        "due_date": "",
+        "due_date": "2026-11-11",
         "resolution": "Done / Completed",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-8063",
@@ -129,9 +145,17 @@
         "labels": [],
         "comments": [],
         "subtasks": [],
-        "due_date": "",
+        "due_date": "2026-11-04",
         "resolution": "Done / Completed",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-8048",
@@ -192,9 +216,17 @@
         "labels": [],
         "comments": [],
         "subtasks": [],
-        "due_date": "",
+        "due_date": "2026-10-30",
         "resolution": "Done / Completed",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-4895",
@@ -222,7 +254,7 @@
             "support-request",
             "existing"
         ],
-        "due_date": "",
+        "due_date": "2026-12-14",
         "status": "Backlog",
         "resolution": "",
         "subtasks": [
@@ -257,7 +289,15 @@
             }
         ],
         "timestamp": "2026-12-07 10:59",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Pending Acceptance",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-3869",
@@ -285,7 +325,7 @@
             "support-request",
             "existing"
         ],
-        "due_date": "",
+        "due_date": "2026-12-14",
         "status": "Done",
         "resolution": "Done / Completed",
         "subtasks": [
@@ -344,7 +384,15 @@
             }
         ],
         "timestamp": "2026-12-07 11:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1298",
@@ -372,7 +420,7 @@
             "support-request",
             "existing"
         ],
-        "due_date": "",
+        "due_date": "2026-12-14",
         "status": "Done",
         "resolution": "Done / Completed",
         "subtasks": [
@@ -431,7 +479,15 @@
             }
         ],
         "timestamp": "2026-12-07 11:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-7758",
@@ -459,7 +515,7 @@
             "support-request",
             "existing"
         ],
-        "due_date": "",
+        "due_date": "2026-12-14",
         "status": "Done",
         "resolution": "Done / Completed",
         "subtasks": [
@@ -518,7 +574,15 @@
             }
         ],
         "timestamp": "2026-12-07 11:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-9102",
@@ -546,7 +610,7 @@
             "support-request",
             "existing"
         ],
-        "due_date": "",
+        "due_date": "2026-12-14",
         "status": "Done",
         "resolution": "Done / Completed",
         "subtasks": [
@@ -605,7 +669,15 @@
             }
         ],
         "timestamp": "2026-12-07 11:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1001",
@@ -711,7 +783,15 @@
             }
         ],
         "timestamp": "2026-11-15 09:35",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1002",
@@ -804,7 +884,15 @@
             }
         ],
         "timestamp": "2026-11-12 10:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1003",
@@ -891,7 +979,15 @@
             }
         ],
         "timestamp": "2026-11-14 11:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1004",
@@ -945,7 +1041,15 @@
             }
         ],
         "timestamp": "2026-11-15 16:45",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Pending Acceptance",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1005",
@@ -1014,7 +1118,15 @@
             }
         ],
         "timestamp": "2026-11-15 13:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1006",
@@ -1072,7 +1184,15 @@
             }
         ],
         "timestamp": "2026-11-13 17:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Pending Acceptance",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1007",
@@ -1147,7 +1267,15 @@
             }
         ],
         "timestamp": "2026-11-12 11:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "id": "EI-1008",
@@ -1225,7 +1353,15 @@
             }
         ],
         "timestamp": "2026-11-16 09:00",
-        "delivery_log": []
+        "delivery_log": [],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "summary": "TEST - 1 - Request raised",
@@ -1252,7 +1388,7 @@
             "support-request",
             "other"
         ],
-        "due_date": "",
+        "due_date": "2026-12-08",
         "status": "In Progress",
         "resolution": "",
         "subtasks": [],
@@ -1332,7 +1468,15 @@
                 "detail": "Email sent successfully from vijeta@ei.study.",
                 "timestamp": "2026-12-07 11:48"
             }
-        ]
+        ],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "summary": "Design branded campaign banners & social media creatives",
@@ -1359,7 +1503,7 @@
             "support-request",
             "poster"
         ],
-        "due_date": "",
+        "due_date": "2026-12-14",
         "status": "Backlog",
         "resolution": "",
         "subtasks": [
@@ -1420,7 +1564,15 @@
                 "detail": "Email sent successfully from vijeta@ei.study.",
                 "timestamp": "2026-12-07 11:46"
             }
-        ]
+        ],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Pending Acceptance",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "summary": "Demo",
@@ -1447,7 +1599,7 @@
             "support-request",
             "consultation"
         ],
-        "due_date": "",
+        "due_date": "2026-12-08",
         "status": "Done",
         "resolution": "Done / Completed",
         "subtasks": [],
@@ -1527,7 +1679,15 @@
                 "detail": "Email sent successfully from vijeta@ei.study.",
                 "timestamp": "2026-12-07 11:48"
             }
-        ]
+        ],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "summary": "create a dashboard",
@@ -1554,7 +1714,7 @@
             "support-request",
             "other"
         ],
-        "due_date": "",
+        "due_date": "2026-12-09",
         "status": "Done",
         "resolution": "Done / Completed",
         "subtasks": [
@@ -1631,7 +1791,15 @@
                 "detail": "Email sent successfully from darshit.vaidhya@ei.study.",
                 "timestamp": "2026-12-07 12:36"
             }
-        ]
+        ],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "summary": "Build interactive KPI & regional performance dashboard",
@@ -1658,7 +1826,7 @@
             "support-request",
             "new"
         ],
-        "due_date": "",
+        "due_date": "2026-12-10",
         "status": "In Review",
         "resolution": "",
         "subtasks": [
@@ -1739,7 +1907,15 @@
                 "detail": "Email sent successfully from vijeta@ei.study.",
                 "timestamp": "2026-12-08 10:08"
             }
-        ]
+        ],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     },
     {
         "summary": "Build interactive KPI & regional performance dashboard",
@@ -1766,7 +1942,7 @@
             "support-request",
             "new"
         ],
-        "due_date": "",
+        "due_date": "2026-12-09",
         "status": "Done",
         "resolution": "Done / Completed",
         "subtasks": [
@@ -1839,6 +2015,14 @@
                 "detail": "Email sent successfully from vijeta@ei.study.",
                 "timestamp": "2026-12-08 10:10"
             }
-        ]
+        ],
+        "proposed_due_date": "",
+        "deadline_proposal_reason": "",
+        "deadline_proposed_by": "",
+        "deadline_proposed_at": "",
+        "deadline_history": [],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "",
+        "deadline_accepted_at": ""
     }
 ]

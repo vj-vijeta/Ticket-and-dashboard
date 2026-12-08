@@ -1,6 +1,7 @@
 """
 Ei Workspace — Data Persistence (MongoDB + Local JSON + Async GitHub Sync),
-Ticket Normalization, Smart Search Engine, and Multi-User Zoho SMTP Engine.
+Ticket & Deadline Normalization, Smart Ticket-ID & Synonym Search Engine,
+and Multi-User Zoho SMTP Engine.
 """
 import base64
 import copy
@@ -10,18 +11,20 @@ import random
 import re
 import smtplib
 import threading
-from datetime import datetime
+import time
+import tomllib
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 
 import pymongo
 import requests
-import streamlit as st
 
 from config import (
     AJWINE_PRIORITIES,
     AJWINE_STATUSES,
     BASE_DIR,
     COLLECTION_MAP,
+    DEADLINE_STATUSES,
     DEFAULT_EPICS,
     DEFAULT_USERS,
     DEPARTMENT_TEAMS_MAP,
@@ -36,12 +39,31 @@ from config import (
     USERS_JSON,
 )
 
-# --- SECRETS LOADER (GRACEFUL FALLBACK) ---
+
+# --- SECRETS LOADER (.streamlit/secrets.toml + ENV FALLBACK) ---
+def _load_secrets_dict():
+    candidates = [
+        os.path.join(BASE_DIR, ".streamlit", "secrets.toml"),
+        os.path.join(os.path.dirname(BASE_DIR), ".streamlit", "secrets.toml"),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                with open(path, "rb") as f:
+                    return tomllib.load(f)
+            except Exception:
+                pass
+    return {}
+
+
+_SECRETS_CACHE = _load_secrets_dict()
+
+
 def _get_secret(key, default=""):
-    try:
-        return st.secrets.get(key, default)
-    except Exception:
-        return default
+    if key in os.environ and os.environ[key]:
+        return os.environ[key]
+    val = _SECRETS_CACHE.get(key)
+    return val if val not in (None, "") else default
 
 
 ADMIN_PASSWORD = _get_secret("ADMIN_PASSWORD", "admin")
@@ -61,54 +83,93 @@ def _local_path(filename):
     return os.path.join(BASE_DIR, filename)
 
 
-# --- FAST MONGODB CONNECTION CHECK (CACHED SO UI NEVER FREEZES) ---
-@st.cache_resource
+# --- FAST MONGODB CONNECTION CHECK (TTL CACHED SO API NEVER BLOCKS) ---
+_MONGO_CLIENT = None
+_MONGO_LOCK = threading.Lock()
+_MONGO_PING_STATE = {"ts": 0.0, "ok": False}
+
+
 def get_mongo_client():
-    return pymongo.MongoClient(MONGO_URI, serverSelectionTimeoutMS=600, connectTimeoutMS=600)
+    global _MONGO_CLIENT
+    if _MONGO_CLIENT is None:
+        with _MONGO_LOCK:
+            if _MONGO_CLIENT is None:
+                _MONGO_CLIENT = pymongo.MongoClient(
+                    MONGO_URI,
+                    serverSelectionTimeoutMS=600,
+                    connectTimeoutMS=600,
+                )
+    return _MONGO_CLIENT
 
 
-@st.cache_data(ttl=30, show_spinner=False)
 def is_mongo_available():
+    now = time.monotonic()
+    if now - _MONGO_PING_STATE["ts"] < 30.0:
+        return _MONGO_PING_STATE["ok"]
     try:
         client = get_mongo_client()
         client.admin.command("ping")
-        return True
+        _MONGO_PING_STATE["ok"] = True
     except Exception:
-        return False
+        _MONGO_PING_STATE["ok"] = False
+    _MONGO_PING_STATE["ts"] = now
+    return _MONGO_PING_STATE["ok"]
 
 
 def get_db():
     return get_mongo_client()[MONGO_DB_NAME]
 
 
-# --- ACTOR & SESSION HELPERS ---
-def get_actor_name():
-    u = st.session_state.get("user_auth")
-    if isinstance(u, dict) and u.get("name"):
-        return u["name"]
-    if st.session_state.get("admin_auth"):
-        return "Workspace Administrator"
-    return "Guest"
-
-
+# --- ID & DEADLINE HELPERS ---
 def generate_short_id(prefix="EI", existing_ids=None):
-    existing = set(existing_ids or [])
-    for _ in range(50):
+    existing = {str(x).upper() for x in (existing_ids or []) if x}
+    for _ in range(80):
         candidate = f"{prefix}-{random.randint(1000, 9999)}"
-        if candidate not in existing:
+        if candidate.upper() not in existing:
             return candidate
     return f"{prefix}-{random.randint(10000, 99999)}"
 
 
-# --- TICKET NORMALIZER ---
+def add_business_days(start_dt, business_days):
+    cur = start_dt
+    remaining = max(1, int(business_days))
+    while remaining > 0:
+        cur += timedelta(days=1)
+        if cur.weekday() < 5:
+            remaining -= 1
+    return cur
+
+
+def suggest_deadline_date(priority_str="Medium", base_dt=None):
+    """Computes an SLA-aligned target deadline (YYYY-MM-DD) for a given priority."""
+    base = base_dt or datetime.now()
+    sla_days = AJWINE_PRIORITIES.get(priority_str, AJWINE_PRIORITIES["Medium"]).get("sla_days", 5)
+    target = add_business_days(base, sla_days)
+    return target.strftime("%Y-%m-%d")
+
+
+def _parse_created_dt(ts_str):
+    if not ts_str:
+        return datetime.now()
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(str(ts_str).strip()[:16], fmt)
+        except Exception:
+            continue
+    return datetime.now()
+
+
+# --- TICKET NORMALIZER (GUARANTEES EVERY TICKET HAS A VALID DEADLINE & NEGOTIATION FIELDS) ---
 def normalize_ticket(t):
-    """Ensures every ticket has complete, consistent Ajwine fields."""
+    """Ensures every ticket has complete, consistent Ajwine & Deadline fields."""
     t = dict(t)
 
     # Convert legacy IDs
-    t_id = t.get("id", "")
-    if isinstance(t_id, str) and t_id.startswith("VJ-"):
+    t_id = str(t.get("id", "") or "").strip()
+    if t_id.startswith("VJ-"):
         t["id"] = t_id.replace("VJ-", "EI-")
+    elif t_id:
+        t["id"] = t_id
 
     # Normalize status
     raw_status = t.get("status", "To Do")
@@ -166,7 +227,7 @@ def normalize_ticket(t):
     if not t.get("epic"):
         t["epic"] = DEFAULT_EPICS[0]
 
-    # Harmonize legacy aliases while preserving any custom admin-created teams
+    # Harmonize legacy team aliases
     raw_team = str(t.get("team", "") or "").strip()
     if raw_team in LEGACY_TEAM_ALIAS_MAP:
         t["team"] = LEGACY_TEAM_ALIAS_MAP[raw_team]
@@ -210,12 +271,39 @@ def normalize_ticket(t):
         t["delivery_log"] = []
     if not t.get("assigned_to"):
         t["assigned_to"] = "Unassigned"
-    if not t.get("due_date"):
-        t["due_date"] = ""
-    if "resolution" not in t:
-        t["resolution"] = "Done / Completed" if t["status"] == "Done" else ""
     if not t.get("timestamp"):
         t["timestamp"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    # --- MANDATORY DEADLINE & NEGOTIATION FIELDS ---
+    raw_due = str(t.get("due_date") or "").strip()
+    if not raw_due:
+        created_dt = _parse_created_dt(t["timestamp"])
+        t["due_date"] = suggest_deadline_date(t["priority_str"], base_dt=created_dt)
+    else:
+        t["due_date"] = raw_due
+
+    t["proposed_due_date"] = str(t.get("proposed_due_date") or "").strip()
+    t["deadline_proposal_reason"] = str(t.get("deadline_proposal_reason") or "").strip()
+    t["deadline_proposed_by"] = str(t.get("deadline_proposed_by") or "").strip()
+    t["deadline_proposed_at"] = str(t.get("deadline_proposed_at") or "").strip()
+    if not isinstance(t.get("deadline_history"), list):
+        t["deadline_history"] = []
+
+    raw_ds = str(t.get("deadline_status") or "").strip()
+    if t["proposed_due_date"]:
+        t["deadline_status"] = "Proposed"
+    elif raw_ds in DEADLINE_STATUSES:
+        t["deadline_status"] = raw_ds
+    elif t["status"] in ("Done", "In Progress", "In Review"):
+        t["deadline_status"] = "Accepted"
+    else:
+        t["deadline_status"] = "Pending Acceptance"
+
+    t["deadline_accepted_by"] = str(t.get("deadline_accepted_by") or "").strip()
+    t["deadline_accepted_at"] = str(t.get("deadline_accepted_at") or "").strip()
+
+    if "resolution" not in t:
+        t["resolution"] = "Done / Completed" if t["status"] == "Done" else ""
 
     return t
 
@@ -281,11 +369,54 @@ def load_data(filename):
             db = get_db()
             docs = list(db[col_name].find({}, {"_id": 0}))
             if docs:
+                needs_persist = False
+                # Merge any records added to local JSON via git pull that are not yet in local MongoDB
+                if os.path.exists(local_file):
+                    try:
+                        with open(local_file, "r", encoding="utf-8") as jf:
+                            file_docs = json.load(jf)
+                        if isinstance(file_docs, list) and file_docs:
+                            if col_name in ("tickets", "users"):
+                                known_ids = {str(d.get("id", "")).strip() for d in docs if d.get("id")}
+                                for fd in file_docs:
+                                    fid = str(fd.get("id", "")).strip()
+                                    if fid and fid not in known_ids:
+                                        docs.append(fd)
+                                        known_ids.add(fid)
+                                        needs_persist = True
+                            elif col_name == "teams":
+                                by_dept = {str(d.get("department", "")).strip(): d for d in docs if isinstance(d, dict)}
+                                for fd in file_docs:
+                                    fdept = str(fd.get("department", "")).strip()
+                                    if not fdept:
+                                        continue
+                                    if fdept not in by_dept:
+                                        docs.append(fd)
+                                        by_dept[fdept] = fd
+                                        needs_persist = True
+                                    else:
+                                        cur_tms = by_dept[fdept].setdefault("teams", [])
+                                        for ftm in fd.get("teams", []):
+                                            if ftm not in cur_tms:
+                                                cur_tms.append(ftm)
+                                                needs_persist = True
+                    except Exception:
+                        pass
+
                 if col_name == "tickets":
-                    docs = [normalize_ticket(d) for d in docs]
+                    normed = []
+                    for d in docs:
+                        had_due = bool(str(d.get("due_date") or "").strip())
+                        nt = normalize_ticket(d)
+                        if not had_due:
+                            needs_persist = True
+                        normed.append(nt)
+                    docs = normed
                 elif col_name == "directory":
                     docs = _dedupe_directory(docs)
-                if filename.endswith(".json"):
+                if needs_persist:
+                    save_data(docs, filename)
+                elif filename.endswith(".json"):
                     try:
                         with open(local_file, "w", encoding="utf-8") as f:
                             json.dump(docs, f, indent=4)
@@ -311,7 +442,10 @@ def load_data(filename):
             with open(local_file, "r", encoding="utf-8") as f:
                 data = json.load(f)
             if col_name == "tickets":
+                needs_persist = any(not str(d.get("due_date") or "").strip() for d in data)
                 data = [normalize_ticket(d) for d in data]
+                if needs_persist:
+                    save_data(data, filename)
             elif col_name == "directory":
                 data = _dedupe_directory(data)
             return data
@@ -359,6 +493,9 @@ def save_data(data, filename):
     """
     col_name = COLLECTION_MAP.get(filename, filename)
     local_file = _local_path(filename)
+
+    if col_name == "tickets":
+        data = [normalize_ticket(d) for d in data]
 
     if is_mongo_available():
         try:
@@ -625,7 +762,7 @@ def send_mail(
         if missing_user_pwd_fallback:
             return True, f"Sent via {sender} (shared workspace email; replies go to {req_email})."
         return True, f"Sent from {sender}."
-    except Exception as e:
+    except Exception:
         if allow_fallback and sender.lower() != sys_email.lower() and sys_email and sys_pwd:
             try:
                 fb_label = f"{from_name or sender} via Ei Workspace"
@@ -639,7 +776,7 @@ def send_mail(
                     fb_server.send_message(msg)
                 return True, f"Sent via {sys_email} (could not sign in to {sender}; please verify your Zoho App Password in My Workspace)."
             except Exception:
-                return False, f"Could not deliver email right now — your update is safely saved in the workspace."
+                return False, "Could not deliver email right now — your update is safely saved in the workspace."
         return False, f"Could not connect to {sender}. Please double-check your email address and Zoho App Password."
 
 
@@ -649,6 +786,146 @@ def extract_sent_from_address(detail_msg, planned_sender=""):
     if m:
         return m.group(1).rstrip(".")
     return str(planned_sender or SENDER_EMAIL)
+
+
+def dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notify_adm=True, cc_str=""):
+    """Dispatches request creation notifications and returns a detailed delivery report."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    assigned_to = t.get("assigned_to", "Unassigned")
+    ass_user = get_user_by_name(assigned_to, users) if assigned_to != "Unassigned" else None
+    sender_ctx = resolve_sender_credentials(preferred_user=ass_user, users_list=users, context_label="Assignee")
+
+    report = []
+
+    if notify_user and t.get("email"):
+        body = (
+            f"Hi {t['name']},\n\n"
+            f"Your request [{t['id']}] \"{t['summary']}\" has been logged in Ei Workspace.\n\n"
+            f"Type: {t['issue_type']} | Priority: {t['priority_str']} | Assigned To: {assigned_to}\n"
+            f"Target Deadline: {t['due_date']} ({t.get('deadline_status', 'Pending Acceptance')})\n"
+            f"Team: {t['team']} | Sprint: {t['sprint']}\n\n"
+            f"Requirements:\n{t['requirements']}\n\n"
+            f"Track live progress anytime using Ticket ID {t['id']}.\n\nBest regards,\n"
+            f"{assigned_to if assigned_to != 'Unassigned' else 'Ei Workspace'}"
+        )
+        ok, msg = send_mail(
+            t["email"],
+            f"Request Logged: [{t['id']}] {t['summary']}",
+            body,
+            cc_emails=cc_str,
+            from_email=sender_ctx["from_email"],
+            from_pwd=sender_ctx["from_pwd"],
+            from_name=sender_ctx["from_name"],
+            reply_to=sender_ctx["reply_to"],
+        )
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": f"Requester ({t['name']})",
+                "email": t["email"],
+                "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
+                "status": "sent" if ok else "failed",
+                "detail": msg,
+                "timestamp": now_str,
+            }
+        )
+    else:
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": f"Requester ({t.get('name', 'User')})",
+                "email": t.get("email", ""),
+                "status": "skipped",
+                "detail": "Disabled in notification preferences",
+                "timestamp": now_str,
+            }
+        )
+
+    if notify_ass:
+        if ass_user and ass_user.get("email"):
+            body = (
+                f"Hi {assigned_to},\n\n"
+                f"New {t['issue_type']} [{t['id']}] \"{t['summary']}\" assigned to you by {t['name']} ({t.get('email', '')}).\n\n"
+                f"Priority: {t['priority_str']} | Points: {t['story_points']} | Target Deadline: {t['due_date']}\n"
+                f"Please review and Accept or Propose a New Deadline in Ei Workspace.\n\n"
+                f"Requirements:\n{t['requirements']}"
+            )
+            ok, msg = send_mail(
+                ass_user["email"],
+                f"New Assignment: [{t['id']}] {t['summary']}",
+                body,
+                cc_emails=cc_str,
+                from_email=sender_ctx["from_email"],
+                from_pwd=sender_ctx["from_pwd"],
+                from_name=sender_ctx["from_name"],
+                reply_to=t.get("email") or sender_ctx["reply_to"],
+            )
+            report.append(
+                {
+                    "event": "Request Submitted",
+                    "recipient": f"Assignee ({assigned_to})",
+                    "email": ass_user["email"],
+                    "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
+                    "status": "sent" if ok else "failed",
+                    "detail": msg,
+                    "timestamp": now_str,
+                }
+            )
+        else:
+            report.append(
+                {
+                    "event": "Request Submitted",
+                    "recipient": "Assignee",
+                    "email": assigned_to,
+                    "status": "skipped",
+                    "detail": "Unassigned (will notify upon assignment)",
+                    "timestamp": now_str,
+                }
+            )
+
+    if notify_adm:
+        body = (
+            f"New Ticket Logged: [{t['id']}] {t['summary']}\n"
+            f"Reporter: {t['name']} ({t['email']}) | Assignee: {assigned_to} | Priority: {t['priority_str']} | Deadline: {t['due_date']}"
+        )
+        ok, msg = send_mail(
+            SENDER_EMAIL,
+            f"Ticket Alert: [{t['id']}] {t['summary']}",
+            body,
+            cc_emails=cc_str,
+            from_email=sender_ctx["from_email"],
+            from_pwd=sender_ctx["from_pwd"],
+            from_name=sender_ctx["from_name"],
+            reply_to=sender_ctx["reply_to"],
+        )
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": SENDER_EMAIL,
+                "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
+                "status": "sent" if ok else "failed",
+                "detail": msg,
+                "timestamp": now_str,
+            }
+        )
+
+    if cc_str and cc_str.strip():
+        sent_rows = [r for r in report if r["status"] == "sent"]
+        any_sent = bool(sent_rows)
+        report.append(
+            {
+                "event": "Request Submitted",
+                "recipient": "Additional CC",
+                "email": cc_str.strip(),
+                "from_email": sent_rows[0].get("from_email", sender_ctx["from_email"]) if any_sent else "",
+                "status": "sent" if any_sent else "failed",
+                "detail": "Included on dispatched emails" if any_sent else "Not sent — please verify email settings",
+                "timestamp": now_str,
+            }
+        )
+
+    return report
 
 
 # --- SMART SEARCH & FILTER ENGINE ---
@@ -789,7 +1066,7 @@ def search_tickets_engine(
     my_issues_only=False,
     current_user_name="",
 ):
-    """Multi-token relevance search for Ajwine tickets across all fields."""
+    """Multi-token relevance search for Ajwine tickets with #1 priority for Ticket ID lookup."""
     filtered = list(tickets)
     if sprint_filter and sprint_filter != "All Sprints":
         filtered = [t for t in filtered if t.get("sprint") == sprint_filter]
@@ -807,9 +1084,11 @@ def search_tickets_engine(
     if not query or not str(query).strip():
         return filtered
 
+    q_raw = str(query).strip().lower().lstrip("#")
+    q_compact = re.sub(r"[^a-z0-9]", "", q_raw)
     q_clean = clean_search_text(query).strip()
     raw_tokens = [t for t in q_clean.split() if t]
-    if not raw_tokens:
+    if not raw_tokens and not q_compact:
         return filtered
 
     expanded_tokens = set(raw_tokens)
@@ -819,7 +1098,10 @@ def search_tickets_engine(
 
     scored = []
     for t in filtered:
-        id_str = clean_search_text(t.get("id", ""))
+        raw_id = str(t.get("id", "")).strip().lower()
+        compact_id = re.sub(r"[^a-z0-9]", "", raw_id)
+        num_id = re.sub(r"[^0-9]", "", raw_id)
+        id_str = clean_search_text(raw_id)
         summary_str = clean_search_text(t.get("summary", ""))
         desc_str = clean_search_text(t.get("description", ""))
         req_str = clean_search_text(t.get("requirements", ""))
@@ -839,20 +1121,28 @@ def search_tickets_engine(
         score = 0.0
         matched_raw = set()
 
-        if q_clean in id_str or q_clean in summary_str:
+        # High-priority Ticket ID matching (EI-1001, EI1001, 1001, #EI-1001)
+        if q_raw == raw_id or (q_compact and (q_compact == compact_id or q_compact == num_id)):
+            score += 600.0
+            matched_raw.update(raw_tokens)
+        elif q_compact and (q_compact in compact_id or raw_id.startswith(q_raw)):
+            score += 350.0
+            matched_raw.update(raw_tokens)
+
+        if q_clean and (q_clean in id_str or q_clean in summary_str):
             score += 90.0
             matched_raw.update(raw_tokens)
-        elif q_clean in assignee_str:
+        elif q_clean and q_clean in assignee_str:
             score += 70.0
             matched_raw.update(raw_tokens)
-        elif q_clean in desc_str or q_clean in req_str:
+        elif q_clean and (q_clean in desc_str or q_clean in req_str):
             score += 40.0
             matched_raw.update(raw_tokens)
 
         for tok in expanded_tokens:
             tok_hit = False
-            if tok in id_str:
-                score += 40.0
+            if tok in id_str or tok == compact_id or tok == num_id:
+                score += 60.0
                 tok_hit = True
             if tok in summary_str:
                 score += 35.0
@@ -890,12 +1180,12 @@ def search_tickets_engine(
                     if rt == tok or (rt in SEARCH_SYNONYMS and tok in SEARCH_SYNONYMS[rt]):
                         matched_raw.add(rt)
 
-        coverage = len(matched_raw) / len(raw_tokens) if raw_tokens else 0
+        coverage = len(matched_raw) / len(raw_tokens) if raw_tokens else (1.0 if score > 0 else 0.0)
         if coverage == 1.0:
             score += 60.0
         elif coverage >= 0.5:
             score += 20.0
-        else:
+        elif score < 300.0:
             score = 0.0
 
         if score > 0:

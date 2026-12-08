@@ -141,10 +141,22 @@ STATUS_META = {
 }
 
 AJWINE_PRIORITIES = {
-    "Critical": {"level": 1, "svg": "alert_circle", "color": "#e11d48", "bg": "#ffe4e6", "sla_response": "2 hrs", "sla_resolve": "1 business day"},
-    "High": {"level": 2, "svg": "flag", "color": "#ea580c", "bg": "#ffedd5", "sla_response": "4 hrs", "sla_resolve": "2 business days"},
-    "Medium": {"level": 3, "svg": "activity", "color": "#d97706", "bg": "#fef3c7", "sla_response": "1 business day", "sla_resolve": "5 business days"},
-    "Low": {"level": 4, "svg": "check", "color": "#059669", "bg": "#d1fae5", "sla_response": "2 business days", "sla_resolve": "10 business days"},
+    "Critical": {"level": 1, "svg": "alert_circle", "color": "#e11d48", "bg": "#ffe4e6", "sla_response": "2 hrs", "sla_resolve": "1 business day", "sla_days": 1},
+    "High": {"level": 2, "svg": "flag", "color": "#ea580c", "bg": "#ffedd5", "sla_response": "4 hrs", "sla_resolve": "2 business days", "sla_days": 2},
+    "Medium": {"level": 3, "svg": "activity", "color": "#d97706", "bg": "#fef3c7", "sla_response": "1 business day", "sla_resolve": "5 business days", "sla_days": 5},
+    "Low": {"level": 4, "svg": "check", "color": "#059669", "bg": "#d1fae5", "sla_response": "2 business days", "sla_resolve": "10 business days", "sla_days": 10},
+}
+
+DEADLINE_STATUSES = [
+    "Pending Acceptance",
+    "Accepted",
+    "Proposed",
+]
+
+DEADLINE_STATUS_META = {
+    "Pending Acceptance": {"label": "Awaiting Acceptance", "color": "#d97706", "bg": "#fef3c7", "border": "#fde68a"},
+    "Accepted": {"label": "Deadline Accepted", "color": "#059669", "bg": "#d1fae5", "border": "#6ee7b7"},
+    "Proposed": {"label": "New Date Proposed", "color": "#7c3aed", "bg": "#ede9fe", "border": "#c4b5fd"},
 }
 
 PRIORITY_INT_TO_STR = {1: "Critical", 2: "High", 3: "Medium", 4: "Low"}
