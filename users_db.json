@@ -97,5 +97,16 @@
         "portal_password": "user123",
         "email_password": "7NS0kbttZD99",
         "status": "Active"
+    },
+    {
+        "id": "USR-4509",
+        "name": "Kishlay Bhojwani",
+        "email": "kishlay.bhojwani@ei.study",
+        "department": "Digital sales",
+        "team": "Webinar",
+        "role": "Manager",
+        "portal_password": "Marketing@Ei2026",
+        "email_password": "sAFPQTWjzxkw",
+        "status": "Active"
     }
 ]
