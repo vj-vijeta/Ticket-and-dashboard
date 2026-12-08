@@ -1298,6 +1298,14 @@
                 "by": "Ankit Sharma",
                 "timestamp": "2026-12-07 11:48",
                 "note": "Submitted via Quick Request form"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:10",
+                "note": "Updated via Issue Dialog"
             }
         ],
         "id": "EI-3054",
