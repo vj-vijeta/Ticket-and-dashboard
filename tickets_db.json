@@ -1567,8 +1567,8 @@
             "new"
         ],
         "due_date": "",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Confirm data schema & KPI definitions with stakeholder",
@@ -1602,6 +1602,14 @@
                 "by": "Neha Gupta",
                 "timestamp": "2026-12-08 10:10",
                 "note": "Submitted via Template: New Dashboard"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Updated via Issue Dialog"
             }
         ],
         "id": "EI-2335",
