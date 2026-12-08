@@ -86,5 +86,16 @@
         "portal_password": "Venika2402",
         "email_password": "NzBnbjGP3y9p",
         "status": "Active"
+    },
+    {
+        "id": "USR-8509",
+        "name": "Neha Gupta",
+        "email": "neha.gupta1@ei.study",
+        "department": "Digital sales",
+        "team": "Projects",
+        "role": "Manager",
+        "portal_password": "user123",
+        "email_password": "7NS0kbttZD99",
+        "status": "Active"
     }
 ]
