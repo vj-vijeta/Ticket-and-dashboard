@@ -22,58 +22,47 @@
         "status": "Active"
     },
     {
-        "id": "USR-1002",
-        "name": "Arun Kumar",
-        "email": "arun.kumar@ei.study",
-        "role": "Administrator",
-        "department": "Executive Leadership & Administration",
-        "team": "Operations Leadership Team",
-        "portal_password": "admin123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
-        "id": "USR-1003",
-        "name": "Priya Sharma",
-        "email": "priya.sharma@ei.study",
-        "role": "Department Head",
-        "department": "Assessment, Research & Pedagogy",
-        "team": "ASSET Talent Search (ATS) Team",
-        "portal_password": "user123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
-        "id": "USR-1004",
-        "name": "Rohan Verma",
-        "email": "rohan.verma@ei.study",
-        "role": "Manager",
-        "department": "Growth, Marketing & Digital Campaigns",
-        "team": "Campaigns & Content Strategy Team",
-        "portal_password": "user123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
-        "id": "USR-1005",
-        "name": "Neha Patel",
-        "email": "neha.patel@ei.study",
-        "role": "Team Lead",
-        "department": "School Operations & Client Success",
-        "team": "School Relationship Management Team",
-        "portal_password": "user123",
-        "email_password": "",
-        "status": "Active"
-    },
-    {
         "id": "USR-7649",
         "name": "Akshata Deshpande",
         "email": "akshata.deshpande@ei.study",
-        "department": "Executive Leadership & Administration",
-        "team": "Finance & Resource Governance Team",
+        "department": "Human Reasource",
+        "team": "Recruitment",
         "role": "Team Lead",
         "portal_password": "Ajwine@123",
         "email_password": "D7q1 7Mtt QTc1",
+        "status": "Active"
+    },
+    {
+        "id": "USR-9542",
+        "name": "Darshit",
+        "email": "darshit.vaidhya@ei.study",
+        "department": "Digital sales",
+        "team": "revenue and sales",
+        "role": "Support Specialist",
+        "portal_password": "Darshit123",
+        "email_password": "ivxPMefZGfMu",
+        "status": "Active"
+    },
+    {
+        "id": "USR-2642",
+        "name": "APURVA",
+        "email": "APURVA.KHAJURIA@EI.STUDY",
+        "department": "Digital sales",
+        "team": "revenue and sales",
+        "role": "Member",
+        "portal_password": "APURV@ZOHO6595",
+        "email_password": "uyVVC6bZ1Lb3",
+        "status": "Active"
+    },
+    {
+        "id": "USR-7395",
+        "name": "Ankit Sharma",
+        "email": "ankit.sharma@ei.study",
+        "department": "Digital sales",
+        "team": "revenue and sales",
+        "role": "Member",
+        "portal_password": "user123",
+        "email_password": "JsAerQyHmWRx",
         "status": "Active"
     }
 ]

@@ -28,7 +28,8 @@
         "assigned_history": [],
         "assigned_to": "Unassigned",
         "due_date": "",
-        "resolution": "Done / Completed"
+        "resolution": "Done / Completed",
+        "delivery_log": []
     },
     {
         "id": "EI-5371",
@@ -66,7 +67,8 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": "Done / Completed"
+        "resolution": "Done / Completed",
+        "delivery_log": []
     },
     {
         "id": "EI-8063",
@@ -104,7 +106,8 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": ""
+        "resolution": "",
+        "delivery_log": []
     },
     {
         "id": "EI-8048",
@@ -142,7 +145,8 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": ""
+        "resolution": "",
+        "delivery_log": []
     },
     {
         "id": "EI-4895",
@@ -204,7 +208,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 10:59"
+        "timestamp": "2026-12-07 10:59",
+        "delivery_log": []
     },
     {
         "id": "EI-3869",
@@ -266,7 +271,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1298",
@@ -328,7 +334,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-7758",
@@ -390,7 +397,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-9102",
@@ -452,7 +460,8 @@
                 "note": "Submitted via Template: Dashboard Update"
             }
         ],
-        "timestamp": "2026-12-07 11:00"
+        "timestamp": "2026-12-07 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1001",
@@ -495,8 +504,8 @@
             "p1-hotfix"
         ],
         "due_date": "2026-12-05",
-        "status": "In Progress",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Reproduce variance on West Zone export",
@@ -539,9 +548,26 @@
                 "by": "Vijeta",
                 "timestamp": "2026-11-15 10:15",
                 "note": "Started investigation"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-07 12:28",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-07 12:29",
+                "note": "Verified & completed"
             }
         ],
-        "timestamp": "2026-11-15 09:35"
+        "timestamp": "2026-11-15 09:35",
+        "delivery_log": []
     },
     {
         "id": "EI-1002",
@@ -555,7 +581,7 @@
         "url": "https://skill-book-dashboard.ei-lab.study/",
         "requirements": "Add side-by-side headroom vs realized revenue chart by State/UT with Account Owner & ACAD Consultant drilldowns and CSV export.",
         "description": "Leadership wants to identify top 15 under-penetrated cities for Q4 Skill Book retention & new-school expansion.",
-        "assigned_to": "Priya Sharma",
+        "assigned_to": "Unassigned",
         "story_points": 5,
         "estimated_hours": 10.0,
         "logged_hours": 7.0,
@@ -633,7 +659,8 @@
                 "note": "Submitted for UAT review"
             }
         ],
-        "timestamp": "2026-11-12 10:00"
+        "timestamp": "2026-11-12 10:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1003",
@@ -647,7 +674,7 @@
         "url": "https://mail-automation-ei.streamlit.app/",
         "requirements": "Segment 12,400 qualified students who have not yet registered. Prepare personalized email + WhatsApp copy with PAN lookup link.",
         "description": "Drive conversion from 2.4% toward 6.0% target ahead of the December registration deadline.",
-        "assigned_to": "Rohan Verma",
+        "assigned_to": "Unassigned",
         "story_points": 3,
         "estimated_hours": 6.0,
         "logged_hours": 1.0,
@@ -711,7 +738,8 @@
                 "note": "Blocked by EI-1001 qualifier list sync"
             }
         ],
-        "timestamp": "2026-11-14 11:00"
+        "timestamp": "2026-11-14 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1004",
@@ -725,7 +753,7 @@
         "url": "https://academy.ei-lab.study/",
         "requirements": "Create 4 branded creatives (Math, Science, Social Studies, SkillBook V2) in 1080x1080 and 1920x1080 formats with QR registration link.",
         "description": "Support December educator webinar calendar visibility across LinkedIn, Instagram, and school WhatsApp groups.",
-        "assigned_to": "Rohan Verma",
+        "assigned_to": "Unassigned",
         "story_points": 2,
         "estimated_hours": 4.0,
         "logged_hours": 0.0,
@@ -764,7 +792,8 @@
                 "note": "Submitted via Poster & Creative template"
             }
         ],
-        "timestamp": "2026-11-15 16:45"
+        "timestamp": "2026-11-15 16:45",
+        "delivery_log": []
     },
     {
         "id": "EI-1005",
@@ -778,7 +807,7 @@
         "url": "https://ats-schools.ei-lab.study/admin",
         "requirements": "Generate audited CSV containing School Code, PAN, Student Name, Grade, and Qualification Status for Campaign Checker upload.",
         "description": "School coordinators need verified lists prior to parent orientation webinars next week.",
-        "assigned_to": "Neha Patel",
+        "assigned_to": "Unassigned",
         "story_points": 2,
         "estimated_hours": 4.0,
         "logged_hours": 1.5,
@@ -832,7 +861,8 @@
                 "note": "Started PAN validation"
             }
         ],
-        "timestamp": "2026-11-15 13:00"
+        "timestamp": "2026-11-15 13:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1006",
@@ -889,7 +919,8 @@
                 "note": "Added to product backlog for Sprint 2 grooming"
             }
         ],
-        "timestamp": "2026-11-13 17:00"
+        "timestamp": "2026-11-13 17:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1007",
@@ -963,7 +994,8 @@
                 "note": "Completed & verified"
             }
         ],
-        "timestamp": "2026-11-12 11:00"
+        "timestamp": "2026-11-12 11:00",
+        "delivery_log": []
     },
     {
         "id": "EI-1008",
@@ -1016,6 +1048,381 @@
                 "note": "Added to Sprint 2"
             }
         ],
-        "timestamp": "2026-11-16 09:00"
+        "timestamp": "2026-11-16 09:00",
+        "delivery_log": []
+    },
+    {
+        "summary": "TEST - 1 - Request raised",
+        "issue_type": "Task",
+        "name": "Darshit Vaidhya",
+        "email": "darshit.vaidhya@ei.study",
+        "type": "Other / Custom Request",
+        "priority": 1,
+        "priority_str": "Critical",
+        "url": "",
+        "requirements": "16 lakh",
+        "description": "Today",
+        "assigned_to": "Ankit Sharma",
+        "story_points": 5,
+        "estimated_hours": 10.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Core Engineering & Platform Team",
+        "component": "General",
+        "labels": [
+            "support-request",
+            "other"
+        ],
+        "due_date": "",
+        "status": "In Progress",
+        "resolution": "",
+        "subtasks": [],
+        "comments": [
+            {
+                "author": "Darshit Vaidhya",
+                "timestamp": "2026-12-07 11:46",
+                "text": "Submitted support request (Other / Custom Request)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Ankit Sharma",
+                "by": "Darshit Vaidhya",
+                "timestamp": "2026-12-07 11:46",
+                "note": "Submitted via Quick Request form"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Ankit Sharma",
+                "by": "Guest",
+                "timestamp": "2026-12-07 11:48",
+                "note": "Lol"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Progress",
+                "assigned_to": "Ankit Sharma",
+                "by": "Guest",
+                "timestamp": "2026-12-07 11:48",
+                "note": "Lol"
+            }
+        ],
+        "id": "EI-2672",
+        "timestamp": "2026-12-07 11:46",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Darshit Vaidhya)",
+                "email": "darshit.vaidhya@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from ankit.sharma@ei.study.",
+                "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Ankit Sharma)",
+                "email": "ankit.sharma@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Status Update (To Do -> In Progress)",
+                "recipient": "Reporter (Darshit Vaidhya)",
+                "email": "darshit.vaidhya@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            },
+            {
+                "event": "Status Update (In Progress -> In Progress)",
+                "recipient": "Reporter (Darshit Vaidhya)",
+                "email": "darshit.vaidhya@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            }
+        ]
+    },
+    {
+        "summary": "Design branded campaign banners & social media creatives",
+        "issue_type": "Campaign",
+        "name": "Apurv",
+        "email": "apurva.khajuria@ei.study",
+        "type": "Poster & Creative Graphic Design",
+        "priority": 3,
+        "priority_str": "Medium",
+        "url": "",
+        "requirements": "- Deliverables: 1080x1080 (Instagram/LinkedIn), 1920x1080 (Banner), A4 PDF\n- Key Headline & CTA: [Event / Program Name & Registration Link]\n- Brand Guidelines: One Ei palette, official Ei logo mark",
+        "description": "Create visual collateral to drive registrations and awareness for an upcoming Ei academic initiative or webinar.",
+        "assigned_to": "Unassigned",
+        "story_points": 2,
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Backlog",
+        "epic": "Marketing & Campaign Automation",
+        "team": "Creative Design & Media Team",
+        "component": "Marketing & Creative Campaigns",
+        "labels": [
+            "support-request",
+            "poster"
+        ],
+        "due_date": "",
+        "status": "Backlog",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Finalize copy & key dates with campaign owner",
+                "done": false
+            },
+            {
+                "title": "Create initial design draft in Figma/Canva",
+                "done": false
+            },
+            {
+                "title": "Incorporate review feedback & export final assets",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Apurv",
+                "timestamp": "2026-12-07 11:46",
+                "text": "Submitted support request (Poster & Creative Graphic Design)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "Backlog",
+                "assigned_to": "Unassigned",
+                "by": "Apurv",
+                "timestamp": "2026-12-07 11:46",
+                "note": "Submitted via Template: Poster & Creative"
+            }
+        ],
+        "id": "EI-6478",
+        "timestamp": "2026-12-07 11:46",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Apurv)",
+                "email": "apurva.khajuria@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee",
+                "email": "Unassigned",
+                "status": "skipped",
+                "detail": "Unassigned (will notify upon assignment)",
+                "timestamp": "2026-12-07 11:46"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:46"
+            }
+        ]
+    },
+    {
+        "summary": "Demo",
+        "issue_type": "Task",
+        "name": "Ankit Sharma",
+        "email": "ankit.sharma@ei.study",
+        "type": "Consultation & System Architecture",
+        "priority": 1,
+        "priority_str": "Critical",
+        "url": "",
+        "requirements": "Confidential",
+        "description": "1 day",
+        "assigned_to": "Vijeta",
+        "story_points": 5,
+        "estimated_hours": 10.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "Core Engineering & Platform Team",
+        "component": "General",
+        "labels": [
+            "support-request",
+            "consultation"
+        ],
+        "due_date": "",
+        "status": "To Do",
+        "resolution": "",
+        "subtasks": [],
+        "comments": [
+            {
+                "author": "Ankit Sharma",
+                "timestamp": "2026-12-07 11:48",
+                "text": "Submitted support request (Consultation & System Architecture)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Ankit Sharma",
+                "timestamp": "2026-12-07 11:48",
+                "note": "Submitted via Quick Request form"
+            }
+        ],
+        "id": "EI-3054",
+        "timestamp": "2026-12-07 11:48",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Ankit Sharma)",
+                "email": "ankit.sharma@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Vijeta)",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 11:48"
+            }
+        ]
+    },
+    {
+        "summary": "create a dashboard",
+        "issue_type": "Task",
+        "name": "Pradeep",
+        "email": "pradeep.sharma@ei.study",
+        "type": "Other / Custom Request",
+        "priority": 2,
+        "priority_str": "High",
+        "url": "",
+        "requirements": "Create a dashboard",
+        "description": "Operational request from School Relationship team to ensure seamless partner school experience and accurate live reporting.",
+        "assigned_to": "Darshit",
+        "story_points": 2,
+        "estimated_hours": 4.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "ASSET Talent Search 2026 Scale",
+        "team": "School Relationship Management Team",
+        "component": "School Dashboards Directory",
+        "labels": [
+            "support-request",
+            "other"
+        ],
+        "due_date": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
+        "subtasks": [
+            {
+                "title": "Verify school record in master database",
+                "done": false
+            },
+            {
+                "title": "Provision dashboard link / verify PAN status",
+                "done": false
+            },
+            {
+                "title": "Confirm access with school coordinator",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Pradeep",
+                "timestamp": "2026-12-07 12:32",
+                "text": "Submitted support request (Other / Custom Request)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Darshit",
+                "by": "Pradeep",
+                "timestamp": "2026-12-07 12:32",
+                "note": "Submitted via Template: School / ATS Support"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "Done",
+                "assigned_to": "Darshit",
+                "by": "Darshit",
+                "timestamp": "2026-12-07 12:36",
+                "note": "done bro"
+            }
+        ],
+        "id": "EI-3769",
+        "timestamp": "2026-12-07 12:32",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Pradeep)",
+                "email": "pradeep.sharma@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from darshit.vaidhya@ei.study.",
+                "timestamp": "2026-12-07 12:32"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Darshit)",
+                "email": "darshit.vaidhya@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-07 12:32"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "skipped",
+                "detail": "Disabled in notification preferences",
+                "timestamp": "2026-12-07 12:32"
+            },
+            {
+                "event": "Status Update (To Do -> Done)",
+                "recipient": "Reporter (Pradeep)",
+                "email": "pradeep.sharma@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from darshit.vaidhya@ei.study.",
+                "timestamp": "2026-12-07 12:36"
+            }
+        ]
     }
 ]
