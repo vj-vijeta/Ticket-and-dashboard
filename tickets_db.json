@@ -87,9 +87,17 @@
                 "assigned_by": "Venika Kamal",
                 "timestamp": "2026-10-28 13:08",
                 "note": "Initial request submission"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
             }
         ],
-        "status": "To Do",
+        "status": "In Progress",
         "timestamp": "2026-10-28 13:08",
         "summary": "Social Media & Marketing Campaign",
         "issue_type": "Campaign",
