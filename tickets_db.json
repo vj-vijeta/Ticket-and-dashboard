@@ -87,9 +87,33 @@
                 "assigned_by": "Venika Kamal",
                 "timestamp": "2026-10-28 13:08",
                 "note": "Initial request submission"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
-        "status": "To Do",
+        "status": "Done",
         "timestamp": "2026-10-28 13:08",
         "summary": "Social Media & Marketing Campaign",
         "issue_type": "Campaign",
@@ -106,7 +130,7 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": "",
+        "resolution": "Done / Completed",
         "delivery_log": []
     },
     {
@@ -126,9 +150,33 @@
                 "assigned_by": "pradeep Sharma",
                 "timestamp": "2026-10-28 13:58",
                 "note": "Initial request submission"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
-        "status": "To Do",
+        "status": "Done",
         "timestamp": "2026-10-28 13:58",
         "summary": "Poster & Creative Graphic Design",
         "issue_type": "Campaign",
@@ -145,7 +193,7 @@
         "comments": [],
         "subtasks": [],
         "due_date": "",
-        "resolution": "",
+        "resolution": "Done / Completed",
         "delivery_log": []
     },
     {
@@ -238,8 +286,8 @@
             "existing"
         ],
         "due_date": "",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Audit existing query & UI component",
@@ -269,6 +317,30 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 11:00",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-12-07 11:00",
@@ -301,8 +373,8 @@
             "existing"
         ],
         "due_date": "",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Audit existing query & UI component",
@@ -332,6 +404,30 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 11:00",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-12-07 11:00",
@@ -364,8 +460,8 @@
             "existing"
         ],
         "due_date": "",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Audit existing query & UI component",
@@ -395,6 +491,30 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 11:00",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-12-07 11:00",
@@ -427,8 +547,8 @@
             "existing"
         ],
         "due_date": "",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Audit existing query & UI component",
@@ -458,6 +578,30 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 11:00",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-12-07 11:00",
@@ -697,8 +841,8 @@
             "ats-conversion"
         ],
         "due_date": "2026-12-06",
-        "status": "Blocked",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Finalize bilingual email & WhatsApp copy",
@@ -736,6 +880,14 @@
                 "by": "Rohan Verma",
                 "timestamp": "2026-11-16 15:00",
                 "note": "Blocked by EI-1001 qualifier list sync"
+            },
+            {
+                "from_status": "Blocked",
+                "to_status": "Done",
+                "assigned_to": "Unassigned",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:09",
+                "note": "Updated via Issue Dialog"
             }
         ],
         "timestamp": "2026-11-14 11:00",
@@ -1025,8 +1177,8 @@
             "quick-win"
         ],
         "due_date": "2026-12-14",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Add State dropdown to directory search bar",
@@ -1046,6 +1198,30 @@
                 "by": "Neha Patel",
                 "timestamp": "2026-11-16 09:00",
                 "note": "Added to Sprint 2"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-11-16 09:00",
@@ -1272,8 +1448,8 @@
             "consultation"
         ],
         "due_date": "",
-        "status": "To Do",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [],
         "comments": [
             {
@@ -1290,6 +1466,38 @@
                 "by": "Ankit Sharma",
                 "timestamp": "2026-12-07 11:48",
                 "note": "Submitted via Quick Request form"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:10",
+                "note": "Updated via Issue Dialog"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "id": "EI-3054",
@@ -1422,6 +1630,214 @@
                 "status": "sent",
                 "detail": "Email sent successfully from darshit.vaidhya@ei.study.",
                 "timestamp": "2026-12-07 12:36"
+            }
+        ]
+    },
+    {
+        "summary": "Build interactive KPI & regional performance dashboard",
+        "issue_type": "Story",
+        "name": "Neha Gupta",
+        "email": "neha.gupta1@ei.study",
+        "type": "New Dashboard Creation",
+        "priority": 2,
+        "priority_str": "High",
+        "url": "",
+        "requirements": "- Target Audience: Leadership / Regional Managers\n- Key KPIs: Adoption count, Revenue, Conversion %, YoY Delta\n- Required Filters: State, City, Account Owner, Date Range\n- Export Format: CSV download + summary cards",
+        "description": "As an operations lead, I need a centralized dashboard to monitor live adoption and conversion metrics across schools without manual spreadsheet compilation.",
+        "assigned_to": "Vijeta",
+        "story_points": 5,
+        "estimated_hours": 10.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Data Engineering & SQL Analytics Team",
+        "component": "Data & Analytics Pipeline",
+        "labels": [
+            "support-request",
+            "new"
+        ],
+        "due_date": "",
+        "status": "In Review",
+        "resolution": "",
+        "subtasks": [
+            {
+                "title": "Confirm data schema & KPI definitions with stakeholder",
+                "done": false
+            },
+            {
+                "title": "Build SQL aggregation queries & validate totals",
+                "done": false
+            },
+            {
+                "title": "Design dashboard layout & interactive filters",
+                "done": false
+            },
+            {
+                "title": "Stakeholder UAT sign-off & publish to Directory",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Neha Gupta",
+                "timestamp": "2026-12-08 10:08",
+                "text": "Submitted support request (New Dashboard Creation)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Neha Gupta",
+                "timestamp": "2026-12-08 10:08",
+                "note": "Submitted via Template: New Dashboard"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "In Progress",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Started work"
+            },
+            {
+                "from_status": "In Progress",
+                "to_status": "In Review",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Submitted for review"
+            }
+        ],
+        "id": "EI-9110",
+        "timestamp": "2026-12-08 10:08",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Neha Gupta)",
+                "email": "neha.gupta1@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:08"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Vijeta)",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:08"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:08"
+            }
+        ]
+    },
+    {
+        "summary": "Build interactive KPI & regional performance dashboard",
+        "issue_type": "Story",
+        "name": "Neha Gupta",
+        "email": "neha.gupta1@ei.study",
+        "type": "New Dashboard Creation",
+        "priority": 1,
+        "priority_str": "Critical",
+        "url": "",
+        "requirements": "- Target Audience: Leadership / Regional Managers\n- Key KPIs: Adoption count, Revenue, Conversion %, YoY Delta\n- Required Filters: State, City, Account Owner, Date Range\n- Export Format: CSV download + summary cards",
+        "description": "As an operations lead, I need a centralized dashboard to monitor live adoption and conversion metrics across schools without manual spreadsheet compilation.",
+        "assigned_to": "Vijeta",
+        "story_points": 5,
+        "estimated_hours": 10.0,
+        "logged_hours": 0.0,
+        "work_logs": [],
+        "blocked_by": "",
+        "sprint": "Sprint 1 - Q4 Launch",
+        "epic": "Skill Book Analytics & Revenue Hub",
+        "team": "Data Engineering & SQL Analytics Team",
+        "component": "Data & Analytics Pipeline",
+        "labels": [
+            "support-request",
+            "new"
+        ],
+        "due_date": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
+        "subtasks": [
+            {
+                "title": "Confirm data schema & KPI definitions with stakeholder",
+                "done": false
+            },
+            {
+                "title": "Build SQL aggregation queries & validate totals",
+                "done": false
+            },
+            {
+                "title": "Design dashboard layout & interactive filters",
+                "done": false
+            },
+            {
+                "title": "Stakeholder UAT sign-off & publish to Directory",
+                "done": false
+            }
+        ],
+        "comments": [
+            {
+                "author": "Neha Gupta",
+                "timestamp": "2026-12-08 10:10",
+                "text": "Submitted support request (New Dashboard Creation)."
+            }
+        ],
+        "assigned_history": [
+            {
+                "from_status": "Created",
+                "to_status": "To Do",
+                "assigned_to": "Vijeta",
+                "by": "Neha Gupta",
+                "timestamp": "2026-12-08 10:10",
+                "note": "Submitted via Template: New Dashboard"
+            },
+            {
+                "from_status": "To Do",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:11",
+                "note": "Updated via Issue Dialog"
+            }
+        ],
+        "id": "EI-2335",
+        "timestamp": "2026-12-08 10:10",
+        "delivery_log": [
+            {
+                "event": "Request Submitted",
+                "recipient": "Requester (Neha Gupta)",
+                "email": "neha.gupta1@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:10"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Assignee (Vijeta)",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:10"
+            },
+            {
+                "event": "Request Submitted",
+                "recipient": "Workspace Admin",
+                "email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Email sent successfully from vijeta@ei.study.",
+                "timestamp": "2026-12-08 10:10"
             }
         ]
     }

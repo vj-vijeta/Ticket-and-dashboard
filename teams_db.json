@@ -49,7 +49,10 @@
     {
         "department": "Digital sales",
         "teams": [
-            "revenue and sales"
+            "revenue and sales",
+            "Content",
+            "Campaign",
+            "Projects"
         ]
     },
     {

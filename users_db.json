@@ -64,5 +64,38 @@
         "portal_password": "user123",
         "email_password": "JsAerQyHmWRx",
         "status": "Active"
+    },
+    {
+        "id": "USR-4468",
+        "name": "Vidit Sahai",
+        "email": "vidit.sahai@ei.study",
+        "department": "Digital sales",
+        "team": "Content",
+        "role": "Manager",
+        "portal_password": "chogununited",
+        "email_password": "BE8w1TPSWitM",
+        "status": "Active"
+    },
+    {
+        "id": "USR-7177",
+        "name": "Venika Kamal",
+        "email": "venika.kamal@ei.study",
+        "department": "Digital sales",
+        "team": "Campaign",
+        "role": "Manager",
+        "portal_password": "Venika2402",
+        "email_password": "NzBnbjGP3y9p",
+        "status": "Active"
+    },
+    {
+        "id": "USR-8509",
+        "name": "Neha Gupta",
+        "email": "neha.gupta1@ei.study",
+        "department": "Digital sales",
+        "team": "Projects",
+        "role": "Manager",
+        "portal_password": "user123",
+        "email_password": "7NS0kbttZD99",
+        "status": "Active"
     }
 ]
