@@ -373,8 +373,8 @@
             "existing"
         ],
         "due_date": "",
-        "status": "In Review",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Audit existing query & UI component",
@@ -420,6 +420,14 @@
                 "by": "Vijeta",
                 "timestamp": "2026-12-08 10:12",
                 "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-12-07 11:00",
@@ -452,8 +460,8 @@
             "existing"
         ],
         "due_date": "",
-        "status": "In Review",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Audit existing query & UI component",
@@ -499,6 +507,14 @@
                 "by": "Vijeta",
                 "timestamp": "2026-12-08 10:12",
                 "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "timestamp": "2026-12-07 11:00",
