@@ -1827,8 +1827,8 @@
             "new"
         ],
         "due_date": "2026-12-10",
-        "status": "In Review",
-        "resolution": "",
+        "status": "Done",
+        "resolution": "Done / Completed",
         "subtasks": [
             {
                 "title": "Confirm data schema & KPI definitions with stakeholder",
@@ -1878,6 +1878,14 @@
                 "by": "Vijeta",
                 "timestamp": "2026-12-08 10:12",
                 "note": "Submitted for review"
+            },
+            {
+                "from_status": "In Review",
+                "to_status": "Done",
+                "assigned_to": "Vijeta",
+                "by": "Vijeta",
+                "timestamp": "2026-12-08 10:12",
+                "note": "Verified & completed"
             }
         ],
         "id": "EI-9110",
