@@ -108,5 +108,16 @@
         "portal_password": "Marketing@Ei2026",
         "email_password": "sAFPQTWjzxkw",
         "status": "Active"
+    },
+    {
+        "id": "USR-6033",
+        "name": "Harleen Kaur Behal",
+        "email": "harleen.behal@ei.study",
+        "department": "Digital sales",
+        "team": "Data",
+        "role": "Manager",
+        "portal_password": "Harleen@12",
+        "email_password": "EpNuKi6A#kkC",
+        "status": "Active"
     }
 ]
