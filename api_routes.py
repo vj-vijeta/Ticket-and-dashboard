@@ -31,16 +31,21 @@ from storage import (
     ADMIN_PASSWORD,
     SENDER_EMAIL,
     SENDER_PWD,
+    build_backlog_notification_plan,
+    dispatch_backlog_digest_emails,
     dispatch_creation_emails,
     extract_sent_from_address,
     generate_short_id,
     get_user_by_name,
     is_mongo_available,
+    load_backlog_notify_config,
     load_data,
     load_org_structure,
     merge_required_cases,
     normalize_ticket,
+    notify_ticket_entered_backlog,
     resolve_sender_credentials,
+    save_backlog_notify_config,
     save_data,
     save_org_structure,
     search_tickets_engine,
@@ -154,6 +159,7 @@ async def api_bootstrap(request):
             },
             "directory": directory,
             "storage_mode": "MongoDB + Local JSON" if is_mongo_available() else "Local JSON + Cloud Sync",
+            "backlog_notify_config": load_backlog_notify_config(),
             "server_time": datetime.now().isoformat(),
             "config": {
                 "issue_types": AJWINE_ISSUE_TYPES,
@@ -467,6 +473,22 @@ async def api_create_ticket(request):
     )
     new_ticket["delivery_log"] = delivery_report
 
+    # Guarantee every new Backlog ticket notifies the relevant user/team by email
+    if new_ticket.get("status") == "Backlog":
+        base_url = str(request.base_url).rstrip("/")
+        already_sent = {str(r.get("email", "")).strip().lower() for r in delivery_report if r.get("status") == "sent"}
+        bl_rep = notify_ticket_entered_backlog(
+            new_ticket,
+            users,
+            actor_user=actor["user"],
+            actor_name=actor["name"],
+            reason="Created in Backlog",
+            base_url=base_url,
+        )
+        for br in bl_rep:
+            if str(br.get("email", "")).strip().lower() not in already_sent:
+                delivery_report.append(br)
+
     tickets.append(new_ticket)
     save_data(tickets, TICKET_JSON)
 
@@ -678,6 +700,19 @@ async def api_update_ticket(request):
             }
             delivery_report.append(entry_a)
             t.setdefault("delivery_log", []).append(entry_a)
+
+    # Automatically notify user(s) by email whenever any ticket moves into Backlog
+    if old_st != "Backlog" and t.get("status") == "Backlog":
+        base_url = str(request.base_url).rstrip("/")
+        bl_rep = notify_ticket_entered_backlog(
+            t,
+            users,
+            actor_user=actor["user"],
+            actor_name=actor_name,
+            reason=trans_note or f"Moved from {old_st} to Backlog",
+            base_url=base_url,
+        )
+        delivery_report.extend(bl_rep)
 
     save_data(tickets, TICKET_JSON)
     return JSONResponse(
@@ -1709,6 +1744,72 @@ async def api_admin_backup(request):
     )
 
 
+# ============================================================
+# BACKLOG EMAIL NOTIFICATIONS (PREVIEW, DISPATCH & DAILY SCHEDULE)
+# ============================================================
+async def api_backlogs_notify_preview(request):
+    body = await _json_body(request)
+    scope = str(body.get("scope") or request.query_params.get("scope") or "backlog_only").strip()
+    include_reporters = bool(body.get("include_reporters", True))
+    tickets = load_data(TICKET_JSON)
+    users = load_data(USERS_JSON)
+    target_tickets, plan = build_backlog_notification_plan(
+        tickets, users, scope=scope, include_reporters=include_reporters
+    )
+    clean_plan = [
+        {k: v for k, v in item.items() if k != "_rec"}
+        for item in plan
+    ]
+    return JSONResponse(
+        {
+            "ok": True,
+            "scope": scope,
+            "total_tickets": len(target_tickets),
+            "total_recipients": len(clean_plan),
+            "recipients": clean_plan,
+            "config": load_backlog_notify_config(),
+        }
+    )
+
+
+async def api_backlogs_notify_send(request):
+    body = await _json_body(request)
+    scope = str(body.get("scope") or "backlog_only").strip()
+    include_reporters = bool(body.get("include_reporters", True))
+    tickets = load_data(TICKET_JSON)
+    users = load_data(USERS_JSON)
+    actor = _resolve_actor(request, users, body)
+    base_url = str(request.base_url).rstrip("/")
+
+    result = dispatch_backlog_digest_emails(
+        tickets,
+        users,
+        scope=scope,
+        include_reporters=include_reporters,
+        actor_user=actor["user"],
+        base_url=base_url,
+    )
+    return JSONResponse({"ok": True, "tickets": tickets, **result})
+
+
+async def api_backlogs_notify_config(request):
+    body = await _json_body(request)
+    cfg = load_backlog_notify_config()
+    if "auto_daily_enabled" in body:
+        cfg["auto_daily_enabled"] = bool(body["auto_daily_enabled"])
+    if "daily_hour" in body:
+        try:
+            cfg["daily_hour"] = max(0, min(23, int(body["daily_hour"])))
+        except Exception:
+            pass
+    if "scope" in body and body["scope"] in ("backlog_only", "all_pending"):
+        cfg["scope"] = body["scope"]
+    if "include_reporters" in body:
+        cfg["include_reporters"] = bool(body["include_reporters"])
+    save_backlog_notify_config(cfg)
+    return JSONResponse({"ok": True, "config": cfg})
+
+
 API_ROUTES = [
     Route("/api/bootstrap", api_bootstrap, methods=["GET"]),
     Route("/api/tickets/search", api_search_tickets, methods=["GET"]),
@@ -1724,6 +1825,9 @@ API_ROUTES = [
     Route("/api/tickets/{ticket_id}/worklogs", api_ticket_worklogs, methods=["POST"]),
     Route("/api/tickets/{ticket_id}/comments", api_ticket_comments, methods=["POST"]),
     Route("/api/tickets/{ticket_id}/handover", api_ticket_handover, methods=["POST"]),
+    Route("/api/backlogs/notify-preview", api_backlogs_notify_preview, methods=["GET", "POST"]),
+    Route("/api/backlogs/notify", api_backlogs_notify_send, methods=["POST"]),
+    Route("/api/backlogs/notify-config", api_backlogs_notify_config, methods=["PUT"]),
     Route("/api/capacity/rebalance", api_capacity_rebalance, methods=["POST"]),
     Route("/api/admin/users", api_admin_create_user, methods=["POST"]),
     Route("/api/admin/users/{user_id}", api_admin_update_user, methods=["PUT"]),

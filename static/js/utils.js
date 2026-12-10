@@ -53,6 +53,7 @@ export const store = {
     boardPriority: "All Priorities",
     boardAssignee: "All Assignees",
     boardSwimlane: "None",
+    boardShowFilters: false,
     backlogTab: "queue", // queue | schedule | epics
     backlogFilter: "all", // all | backlog | unassigned | pending_dl | proposed_dl | blocked
     backlogSearch: "",
@@ -661,34 +662,9 @@ export function renderKpiGrid(items) {
     .join("")}</div>`;
 }
 
-export function renderSectionHelp(sectionKey) {
-  const guides = store.data?.guide?.section_guides || [];
-  const info = guides.find((g) => g.key === sectionKey);
-  if (!info) return "";
-  return `
-    <details class="ei-details mb-16">
-      <summary>
-        ${icon("help_circle", 15)}
-        <span>How to use ${esc(info.title)} &amp; quick tips</span>
-        <span class="chev">${icon("chevron_down", 15)}</span>
-      </summary>
-      <div class="body">
-        <div class="grid-2 mt-8">
-          <div>
-            <p class="mb-8"><strong>Why it matters:</strong> ${esc(info.significance)}</p>
-            <ol>${(info.how_to || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-          </div>
-          <div class="stack-sm">
-            <div><strong>Who can use this:</strong> ${esc(info.access)}</div>
-            <div><strong>Capabilities:</strong> ${esc(info.functions)}</div>
-            <div class="mt-8">
-              <button type="button" class="ei-btn ei-btn-sm" data-open-tour="0">${icon("compass", 14)}<span>Launch 7-Step Interactive Tour</span></button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </details>
-  `;
+export function renderSectionHelp(_sectionKey) {
+  // Contextual guides live cleanly in the dedicated Guide & Tour page to keep daily workspaces clutter-free.
+  return "";
 }
 
 export function renderStoryPointGuide(open = false) {
@@ -790,22 +766,22 @@ export function nextStageSpec(status) {
 }
 
 export function renderTicketCardHtml(t, { draggable = true, showActions = true } = {}) {
-  const itTone = issueTypeTone(t.issue_type);
   const prTone = priorityTone(t.priority_str);
   const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
   const doneSub = subs.filter((s) => s.done).length;
   const nxt = nextStageSpec(t.status);
   const timerActive = store.workTimer?.ticketId === t.id && store.workTimer?.running;
+  const showDlPill = t.status !== "Done" && t.deadline_status !== "Accepted";
 
   return `
     <div class="tk-card" style="--pri:${priorityColor(t.priority_str)}" ${draggable ? `draggable="true"` : ""} data-ticket-card="${esc(t.id)}">
       <div class="tk-top">
-        <span class="key-badge ${itTone}">${icon(issueTypeIcon(t.issue_type), 12)}<span>${esc(t.id)}</span></span>
-        <div class="row" style="gap:5px;">
+        <span class="tk-id-plain">${esc(t.id)} · ${esc(t.issue_type || "Task")}</span>
+        <div class="row" style="gap:6px;">
+          <span class="tk-pri-dot ${prTone}">${esc(t.priority_str)}</span>
           <button type="button" class="ei-icon-btn sm" data-card-timer="${esc(t.id)}" title="${timerActive ? "Pause work timer" : "Start work timer"}">
             ${icon(timerActive ? "pause" : "timer", 13)}
           </button>
-          <span class="pill ${prTone}">${icon("flag", 11)}<span>${esc(t.priority_str)}</span></span>
         </div>
       </div>
 
@@ -815,13 +791,13 @@ export function renderTicketCardHtml(t, { draggable = true, showActions = true }
 
       <div class="tk-deadline">
         ${renderCountdownBadge(t, false)}
-        ${renderDeadlineStatusPill(t)}
+        ${showDlPill ? renderDeadlineStatusPill(t) : ""}
       </div>
 
       <div class="tk-meta">
         ${personHtml(t.assigned_to)}
-        <div class="row" style="gap:4px;">
-          ${subs.length ? `<span class="chip">${icon("clipboard_check", 11)}${doneSub}/${subs.length}</span>` : ""}
+        <div class="row" style="gap:5px;">
+          ${subs.length ? `<span class="small muted mono">${doneSub}/${subs.length}</span>` : ""}
           <span class="chip">${esc(t.story_points || 2)}p</span>
         </div>
       </div>
@@ -837,7 +813,7 @@ export function renderTicketCardHtml(t, { draggable = true, showActions = true }
                   ? `<button type="button" class="ei-btn ei-btn-xs" data-quick-accept-dl="${esc(t.id)}" title="Accept Target Deadline">${icon("check", 12)}<span>Accept Date</span></button>`
                   : t.status !== "Done" && t.deadline_status === "Proposed"
                   ? `<button type="button" class="ei-btn ei-btn-xs ei-btn-indigo" data-open-ticket="${esc(t.id)}" title="Review Proposed Deadline">${icon("swap", 12)}<span>Review Date</span></button>`
-                  : `<button type="button" class="ei-btn ei-btn-xs" data-open-ticket="${esc(t.id)}"><span>Inspect</span></button>`
+                  : ""
               }
             </div>`
           : ""

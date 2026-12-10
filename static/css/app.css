@@ -498,6 +498,40 @@ pre.ei-pre { background: var(--card-2); border: 1px solid var(--border); border-
 .ei-tour-hero .ic { width: 46px; height: 46px; border-radius: 12px; background: rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .wf-svg text { font-family: var(--f-head); }
 
+/* ---------- Decluttered Shell & Separate App Styling ---------- */
+.ei-sidebar { width: 244px; padding: 18px 14px 14px; gap: 10px; }
+.ei-sb-nav { gap: 3px; margin-top: 6px; }
+.ei-nav-item { padding: 9px 11px; font-size: 0.87rem; }
+.ei-topbar { height: 60px; padding: 0 28px; }
+.ei-topbar-title { font-family: var(--f-head); font-weight: 700; font-size: 0.98rem; color: var(--ink); white-space: nowrap; }
+.ei-viewport { padding: 28px 32px 64px; max-width: 1380px; }
+.ei-page-head { margin-bottom: 22px; }
+.ei-card { padding: 20px; border-radius: 14px; }
+.ei-card.tight { padding: 14px 16px; }
+.ei-kpi { padding: 16px 18px; }
+.ei-list { gap: 10px; }
+.ei-list-row { padding: 12px 14px; background: var(--card); border-left-width: 3px; }
+.ei-table th { padding: 11px 14px; }
+.ei-table td { padding: 12px 14px; }
+.ei-ext-app-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 600;
+  color: var(--ink-3); background: transparent; border: 1px dashed var(--border-strong);
+  text-decoration: none !important; transition: all 0.14s;
+}
+.ei-ext-app-link:hover { color: var(--ink); border-color: var(--brand); background: var(--hover); }
+.tk-card { padding: 14px; border-radius: 13px; }
+.tk-title { font-size: 0.88rem; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tk-id-plain { font-family: var(--f-mono); font-size: 0.73rem; font-weight: 700; color: var(--ink-3); letter-spacing: 0.01em; }
+.tk-pri-dot { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; color: var(--tone-fg); }
+.tk-pri-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+.tk-actions { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); }
+.ei-filter-panel { padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Dedicated accent for standalone Ei Apps & Guides (/app&guide) */
+[data-app="apps"] .ei-top-ribbon { background: linear-gradient(90deg, #312e81 0%, #4f46e5 55%, #06b6d4 100%); }
+[data-app="apps"] .ei-omnibox:focus-within { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -508,16 +542,16 @@ pre.ei-pre { background: var(--card-2); border: 1px solid var(--border); border-
   .ei-sidebar.open { transform: none; }
   .ei-sb-backdrop.open { display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); z-index: 55; }
   .ei-mobile-only { display: inline-flex; }
-  .ei-breadcrumb { display: none; }
+  .ei-topbar-title { display: none; }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ei-hide-sm { display: none; }
 }
 @media (max-width: 720px) {
-  .ei-viewport { padding: 16px 14px 50px; }
+  .ei-viewport { padding: 18px 14px 50px; }
   .ei-receipt-container { padding: 0 14px; }
   .ei-topbar { padding: 0 12px; gap: 8px; }
   .ei-omnibox-wrap { margin-left: 0; }
-  .ei-kbd, #btn-guided-tour { display: none; }
+  .ei-kbd { display: none; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .ei-form-grid > * { grid-column: span 12 !important; }
   .kb-board { grid-template-columns: 1fr !important; }

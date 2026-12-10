@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-app="ajwine">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ei Workspace — Requests, Deadlines &amp; Platform Hub</title>
+  <title>Ei Ajwine</title>
   <link rel="icon" type="image/png" href="/assets/ei_logo_icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,44 +14,38 @@
   <div class="ei-top-ribbon"></div>
 
   <div id="app-shell" class="ei-shell">
-    <!-- Collapsible Left Sidebar -->
+    <!-- Clean Dedicated Sidebar -->
     <aside id="sidebar" class="ei-sidebar">
       <div class="ei-sb-header">
         <a href="/" id="brand-home-link" class="ei-brand-row">
           <img src="/assets/ei_logo_icon.svg" alt="Ei" class="ei-brand-logo" onerror="this.style.display='none'" />
           <div class="ei-brand-text">
-            <span class="ei-brand-kicker">Educational Initiatives</span>
-            <span class="ei-brand-name">Ei Workspace</span>
+            <span class="ei-brand-kicker" id="brand-kicker">Educational Initiatives</span>
+            <span class="ei-brand-name" id="brand-name">Ei Ajwine</span>
           </div>
         </a>
         <button id="sidebar-close-mobile" class="ei-icon-btn ei-mobile-only" title="Close menu" aria-label="Close menu"></button>
       </div>
 
-      <!-- 1-Click Product Switcher: Ajwine Work (/) <-> Apps & Guides (/app&guide) -->
-      <div class="ei-product-switcher" id="product-switcher"></div>
-
-      <!-- Primary Quick Action -->
-      <div class="ei-sb-cta-wrap" id="sidebar-primary-cta"></div>
-
-      <!-- Clean Dynamic Navigation -->
+      <!-- Focused Single-App Navigation -->
       <nav id="sidebar-nav" class="ei-sb-nav" aria-label="Primary Navigation"></nav>
 
-      <!-- Footer User Profile & Status -->
+      <!-- Clean Footer -->
       <div id="sidebar-footer" class="ei-sb-footer"></div>
     </aside>
 
     <div id="sidebar-backdrop" class="ei-sb-backdrop"></div>
 
-    <!-- Main Content Area -->
+    <!-- Main Content Column -->
     <div class="ei-main-column">
-      <!-- Sticky Top Omnibox Command Header -->
+      <!-- Minimalist Sticky Topbar -->
       <header class="ei-topbar">
         <div class="ei-topbar-left">
           <button id="mobile-menu-btn" class="ei-icon-btn ei-mobile-only" title="Toggle navigation" aria-label="Toggle navigation"></button>
-          <div id="breadcrumb-bar" class="ei-breadcrumb"></div>
+          <div id="topbar-title" class="ei-topbar-title">Overview</div>
         </div>
 
-        <!-- Instant Global Ticket ID & Keyword Omnibox Search -->
+        <!-- Dedicated Single-App Search Omnibox -->
         <div class="ei-omnibox-wrap" id="omnibox-wrap">
           <div class="ei-omnibox">
             <span class="ei-omnibox-icon" id="omnibox-search-icon"></span>
@@ -59,7 +53,7 @@
               type="text"
               id="global-ticket-search"
               class="ei-omnibox-input"
-              placeholder="Search ticket by ID (e.g. EI-1001 or 1001), title, email, or tool..."
+              placeholder="Search ticket by ID (EI-1001 or 1001), title, or email..."
               autocomplete="off"
             />
             <kbd class="ei-kbd">⌘K</kbd>
@@ -67,15 +61,14 @@
           <div id="omnibox-dropdown" class="ei-omnibox-dropdown hidden"></div>
         </div>
 
-        <!-- Right Utility Controls: Live Work Timer + Deadline Alerts + Theme + Tour + Account -->
+        <!-- Clean Right Controls (Ajwine-only slots hidden automatically on Apps & Guides) -->
         <div class="ei-topbar-right">
           <div id="active-work-timer-slot"></div>
           <div id="deadline-alert-slot"></div>
-          <button id="btn-quick-create-top" class="ei-btn ei-btn-primary ei-btn-sm" title="Quick Add Ticket">
+          <button id="btn-quick-create-top" class="ei-btn ei-btn-primary ei-btn-sm" title="Create New Ticket">
             <span id="top-plus-icon"></span>
-            <span class="ei-hide-sm">Quick Add</span>
+            <span class="ei-hide-sm">New Ticket</span>
           </button>
-          <button id="btn-guided-tour" class="ei-icon-btn" title="Interactive Workspace Tour"></button>
           <button id="btn-theme-toggle" class="ei-icon-btn" title="Toggle Light / Dark Theme"></button>
           <div id="topbar-user-slot"></div>
         </div>
@@ -84,11 +77,11 @@
       <!-- Global Action Receipt Banner Slot -->
       <div id="global-receipt-slot" class="ei-receipt-container"></div>
 
-      <!-- Page Viewport -->
+      <!-- Spacious Page Viewport -->
       <main id="page-viewport" class="ei-viewport">
         <div class="ei-loading-state">
           <div class="ei-spinner"></div>
-          <div>Loading Ei Workspace...</div>
+          <div>Loading...</div>
         </div>
       </main>
     </div>

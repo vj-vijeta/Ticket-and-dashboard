@@ -1,9 +1,13 @@
 """
-Ei Workspace — Modern High-Performance Web Application (Starlette + Uvicorn).
-Serves Product 1: Ei Ajwine Workspace (/) & Product 2: Ei Apps & Guides (/app&guide).
-Default Port: 8508 (matches active workspace port; override with PORT env var or --port).
+Ei Workspace — Modern High-Performance Web Server (Starlette + Uvicorn).
+Hosts two strictly separate standalone applications on the same port (default 8508):
+  - App 1: Ei Ajwine (/)               — Ticketing, Deadlines, Backlogs & Team Board
+  - App 2: Ei Apps & Guides (/app&guide) — Enterprise Platform Directory & Operating Manuals
 """
 import argparse
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import datetime
 import os
 
 import uvicorn
@@ -15,11 +19,54 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from api_routes import API_ROUTES
-from config import ASSETS_DIR, BASE_DIR
+from config import ASSETS_DIR, BASE_DIR, TICKET_JSON, USERS_JSON
+from storage import (
+    dispatch_backlog_digest_emails,
+    load_backlog_notify_config,
+    load_data,
+)
 
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 INDEX_HTML_PATH = os.path.join(TEMPLATES_DIR, "index.html")
+
+
+async def _daily_backlog_mail_loop():
+    """Checks every 15 minutes and dispatches daily Backlog digest emails when enabled."""
+    while True:
+        try:
+            cfg = load_backlog_notify_config()
+            now = datetime.now()
+            today = now.strftime("%Y-%m-%d")
+            if (
+                cfg.get("auto_daily_enabled")
+                and cfg.get("last_sent_date") != today
+                and now.hour >= int(cfg.get("daily_hour", 9))
+            ):
+                tickets = load_data(TICKET_JSON)
+                users = load_data(USERS_JSON)
+                port = os.environ.get("PORT", "8508")
+                await asyncio.to_thread(
+                    dispatch_backlog_digest_emails,
+                    tickets,
+                    users,
+                    cfg.get("scope", "backlog_only"),
+                    bool(cfg.get("include_reporters", True)),
+                    None,
+                    f"http://localhost:{port}",
+                )
+        except Exception:
+            pass
+        await asyncio.sleep(900)
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    task = asyncio.create_task(_daily_backlog_mail_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
 
 
 class NoStaleCacheMiddleware(BaseHTTPMiddleware):
@@ -31,10 +78,20 @@ class NoStaleCacheMiddleware(BaseHTTPMiddleware):
         return response
 
 
-async def serve_spa(request):
+def _render_shell(app_mode: str, title: str):
     with open(INDEX_HTML_PATH, "r", encoding="utf-8") as f:
-        html_content = f.read()
-    return HTMLResponse(html_content)
+        html = f.read()
+    html = html.replace('data-app="ajwine"', f'data-app="{app_mode}"', 1)
+    html = html.replace("<title>Ei Ajwine</title>", f"<title>{title}</title>", 1)
+    return HTMLResponse(html)
+
+
+async def serve_ajwine(request):
+    return _render_shell("ajwine", "Ei Ajwine — Ticketing, Deadlines & Backlogs")
+
+
+async def serve_apps_guide(request):
+    return _render_shell("apps", "Ei Apps & Guides — Enterprise Directory")
 
 
 async def serve_favicon(request):
@@ -56,21 +113,23 @@ routes = list(API_ROUTES) + [
     Route("/_stcore/{rest:path}", serve_stcore_gone, methods=["GET"]),
     Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),
     Mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets"),
-    Route("/", serve_spa, methods=["GET"]),
-    Route("/app&guide", serve_spa, methods=["GET"]),
-    Route("/apps", serve_spa, methods=["GET"]),
-    Route("/{full_path:path}", serve_spa, methods=["GET"]),
+    Route("/app&guide", serve_apps_guide, methods=["GET"]),
+    Route("/apps", serve_apps_guide, methods=["GET"]),
+    Route("/apps/{rest:path}", serve_apps_guide, methods=["GET"]),
+    Route("/", serve_ajwine, methods=["GET"]),
+    Route("/{full_path:path}", serve_ajwine, methods=["GET"]),
 ]
 
 app = Starlette(
     debug=False,
     routes=routes,
+    lifespan=lifespan,
     middleware=[Middleware(NoStaleCacheMiddleware)],
 )
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run Ei Workspace Web Server")
+    parser = argparse.ArgumentParser(description="Run Ei Workspace Server")
     parser.add_argument(
         "--port",
         type=int,
@@ -84,4 +143,5 @@ if __name__ == "__main__":
         help="Host to bind (default: 0.0.0.0)",
     )
     args = parser.parse_args()
+    os.environ["PORT"] = str(args.port)
     uvicorn.run("app:app", host=args.host, port=args.port, reload=False)

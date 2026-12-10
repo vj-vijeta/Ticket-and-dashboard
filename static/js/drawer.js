@@ -1308,9 +1308,17 @@ export function openGuidedTourModal(stepIdx = 0) {
   card?.querySelector("#tour-jump")?.addEventListener("click", () => {
     closeModal();
     if (step.target_product === "apps") {
-      store.callbacks.navigate("apps", step.target_page || "explore");
+      if (store.product === "apps") {
+        store.callbacks.navigate("apps", step.target_page || "explore");
+      } else {
+        window.open("/app&guide", "_blank", "noopener");
+      }
     } else {
-      store.callbacks.navigate("ajwine", step.target_page || "overview");
+      if (store.product === "ajwine") {
+        store.callbacks.navigate("ajwine", step.target_page || "overview");
+      } else {
+        window.open(`/?tab=${encodeURIComponent(step.target_page || "overview")}`, "_blank", "noopener");
+      }
     }
   });
 }
@@ -1365,7 +1373,7 @@ export function openToolQuickViewModal(tool) {
       </div>
     </div>
     <div class="ei-modal-foot">
-      <button type="button" class="ei-btn" id="qv-req-support">${icon("ticket", 14)}<span>Request Tool Support</span></button>
+      <a class="ei-btn" href="/?tab=create&amp;tool=${encodeURIComponent(tool.title)}" target="_blank" rel="noopener">${icon("ticket", 14)}<span>Request Tool Support ↗</span></a>
       <button type="button" class="ei-btn" id="qv-open-manual">${icon("book_open", 14)}<span>Full Guide &amp; Checklist</span></button>
       ${
         validUrl
@@ -1383,9 +1391,210 @@ export function openToolQuickViewModal(tool) {
     store.selectedGuideTitle = tool.title;
     store.callbacks.navigate("apps", "manuals");
   });
-  card?.querySelector("#qv-req-support")?.addEventListener("click", () => {
-    closeModal();
-    store.prefillTool = tool;
-    store.callbacks.navigate("ajwine", "create");
+}
+
+// 7. BACKLOG EMAIL NOTIFICATION & DAILY DIGEST MODAL
+export function openBacklogNotifyModal() {
+  const savedCfg = store.data?.backlog_notify_config || {};
+  let scope = savedCfg.scope || "backlog_only";
+  let includeReporters = savedCfg.include_reporters !== false;
+  let autoDaily = savedCfg.auto_daily_enabled !== false;
+  let dailyHour = Number.isFinite(Number(savedCfg.daily_hour)) ? Number(savedCfg.daily_hour) : 9;
+  let previewData = null;
+
+  const hoursOpts = Array.from({ length: 13 }, (_, i) => i + 7);
+
+  const card = showModal(
+    `
+    <div class="ei-modal-head">
+      <div class="row" style="gap:10px;">
+        <div class="app-icon tone-violet" style="width:36px; height:36px;">${icon("mail", 18)}</div>
+        <div>
+          <h3>Notify Users of Backlogs</h3>
+          <div class="small muted">Send backlog email digests to assignees, teams &amp; requesters — plus automatic daily reminders</div>
+        </div>
+      </div>
+      <button type="button" class="ei-icon-btn sm" data-modal-close>${icon("close", 15)}</button>
+    </div>
+    <div class="ei-modal-body">
+      <div class="ei-soft stack-sm">
+        <div class="row-between" style="gap:12px;">
+          <div class="ei-field grow" style="min-width:210px;">
+            <label class="ei-label">Which backlog tickets to include</label>
+            <select class="ei-select" id="bn-scope">
+              <option value="backlog_only" ${scope === "backlog_only" ? "selected" : ""}>Backlog Stage Only</option>
+              <option value="all_pending" ${scope === "all_pending" ? "selected" : ""}>All Backlog + Pending / Overdue Tickets</option>
+            </select>
+          </div>
+          <label class="ei-check" style="margin-top:18px;">
+            <input type="checkbox" id="bn-inc-rep" ${includeReporters ? "checked" : ""} />
+            <span>Also notify ticket requesters</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="bn-preview-box" class="stack-sm">
+        <div class="small muted">Loading recipient preview...</div>
+      </div>
+
+      <div class="ei-card tight stack-sm" style="background:var(--surface-2);">
+        <div class="row-between">
+          <div>
+            <strong style="font-size:0.86rem;">Automatic Daily Backlog Mail</strong>
+            <div class="small muted">Also notifies users automatically whenever any ticket enters the Backlog stage.</div>
+          </div>
+          <label class="ei-check">
+            <input type="checkbox" id="bn-auto-daily" ${autoDaily ? "checked" : ""} />
+            <span>Enabled</span>
+          </label>
+        </div>
+        <div class="row-between" style="gap:10px;">
+          <div class="row" style="gap:8px;">
+            <span class="small muted">Daily send time:</span>
+            <select class="ei-select" id="bn-daily-hour" style="width:120px; height:32px; font-size:0.8rem;">
+              ${hoursOpts
+                .map((h) => `<option value="${h}" ${h === dailyHour ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`)
+                .join("")}
+            </select>
+          </div>
+          <button type="button" class="ei-btn ei-btn-xs" id="bn-save-cfg">${icon("check", 12)}<span>Save Schedule</span></button>
+        </div>
+        ${
+          savedCfg.last_sent_at
+            ? `<div class="small muted">Last sent: <b>${esc(savedCfg.last_sent_at)}</b>${savedCfg.last_summary ? ` — ${esc(savedCfg.last_summary)}` : ""}</div>`
+            : ""
+        }
+      </div>
+    </div>
+    <div class="ei-modal-foot">
+      <button type="button" class="ei-btn" data-modal-close>Cancel</button>
+      <button type="button" class="ei-btn ei-btn-primary" id="bn-send-now" disabled>
+        ${icon("send", 14)}<span>Send Backlog Emails Now</span>
+      </button>
+    </div>
+  `,
+    true
+  );
+
+  async function refreshPreview() {
+    const box = card?.querySelector("#bn-preview-box");
+    const sendBtn = card?.querySelector("#bn-send-now");
+    if (!box) return;
+    box.innerHTML = `<div class="small muted">Calculating recipients...</div>`;
+    if (sendBtn) sendBtn.disabled = true;
+
+    try {
+      const res = await api("/api/backlogs/notify-preview", {
+        method: "POST",
+        body: { scope, include_reporters: includeReporters },
+      });
+      previewData = res;
+      const recs = res.recipients || [];
+      if (!recs.length) {
+        box.innerHTML = `
+          <div class="ei-empty" style="padding:20px;">
+            <div>No active backlog tickets matched this scope. Switch to <b>All Backlog + Pending / Overdue</b> to notify users of all pending items.</div>
+          </div>`;
+        if (sendBtn) sendBtn.disabled = true;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="row-between">
+          <div class="small"><b>${res.total_tickets}</b> ticket(s) will be emailed to <b>${res.total_recipients}</b> user(s)</div>
+          <span class="pill tone-violet">${scope === "all_pending" ? "All Pending + Backlog" : "Backlog Stage"}</span>
+        </div>
+        <div class="ei-table-wrap" style="max-height:220px; overflow-y:auto;">
+          <table class="ei-table">
+            <thead>
+              <tr><th>Recipient</th><th>Email</th><th>Items</th><th>Ticket IDs</th></tr>
+            </thead>
+            <tbody>
+              ${recs
+                .map(
+                  (r) => `
+                  <tr>
+                    <td><b>${esc(r.name)}</b></td>
+                    <td class="small muted">${esc(r.email)}</td>
+                    <td class="nowrap small">
+                      ${r.assigned_count ? `<span class="pill tone-teal">${r.assigned_count} Assigned</span>` : ""}
+                      ${r.unassigned_count ? `<span class="pill tone-amber">${r.unassigned_count} Team</span>` : ""}
+                      ${r.reported_count ? `<span class="pill tone-slate">${r.reported_count} Submitted</span>` : ""}
+                    </td>
+                    <td class="mono small">${esc((r.ticket_ids || []).join(", "))}</td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = `${icon("send", 14)}<span>Send to ${res.total_recipients} User(s)</span>`;
+      }
+    } catch (err) {
+      box.innerHTML = `<div class="ei-banner tone-rose">${icon("alert_circle", 16)}<span>${esc(err.message)}</span></div>`;
+    }
+  }
+
+  card?.querySelector("#bn-scope")?.addEventListener("change", (e) => {
+    scope = e.target.value;
+    refreshPreview();
   });
+  card?.querySelector("#bn-inc-rep")?.addEventListener("change", (e) => {
+    includeReporters = e.target.checked;
+    refreshPreview();
+  });
+
+  card?.querySelector("#bn-save-cfg")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const res = await api("/api/backlogs/notify-config", {
+        method: "PUT",
+        body: {
+          auto_daily_enabled: Boolean(card.querySelector("#bn-auto-daily")?.checked),
+          daily_hour: Number(card.querySelector("#bn-daily-hour")?.value || 9),
+          scope,
+          include_reporters: includeReporters,
+        },
+      });
+      if (store.data) store.data.backlog_notify_config = res.config;
+      toast("Backlog mail schedule saved");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  card?.querySelector("#bn-send-now")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="ei-spinner" style="width:14px;height:14px;border-width:2px;"></span><span>Sending...</span>`;
+    try {
+      const res = await api("/api/backlogs/notify", {
+        method: "POST",
+        body: { scope, include_reporters: includeReporters },
+      });
+      syncStoreTickets(res);
+      if (store.data && res.config) store.data.backlog_notify_config = res.config;
+      store.receipt = {
+        title: `Backlog Emails Dispatched (${res.sent_count || 0}/${res.total_recipients || 0} sent)`,
+        subtitle: `${res.total_tickets || 0} backlog ticket(s) summarized across ${res.total_recipients || 0} user(s)`,
+        delivery_report: res.delivery_report || [],
+        timestamp: new Date().toISOString().slice(0, 16).replace("T", " "),
+      };
+      closeModal();
+      toast(`Sent backlog digest to ${res.sent_count || 0} user(s)`);
+      store.callbacks.renderAll();
+    } catch (err) {
+      toast(err.message, "error");
+      btn.disabled = false;
+      btn.innerHTML = `${icon("send", 14)}<span>Send Backlog Emails Now</span>`;
+    }
+  });
+
+  refreshPreview();
 }

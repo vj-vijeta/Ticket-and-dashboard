@@ -113,25 +113,16 @@ function renderExploreApps(viewport, dir) {
       iconName: "grid",
       tone: "tone-indigo",
       title: "Ei Apps & Guides",
-      subtitle: "Central enterprise launchpad for live Ei web applications, executive dashboards, and partner school portals.",
-      stats: [
-        [dir.length, "Platforms"],
-        [appCnt, "Web Apps"],
-        [dashCnt, "Dashboards"],
-        [schCnt, "School Portals"],
-      ],
+      subtitle: `Launchpad for ${dir.length} live Ei web applications, internal dashboards, and partner school portals.`,
     })}
-
-    ${renderSectionHelp("explore")}
 
     ${
       pinnedItems.length
-        ? `<div class="ei-card tight mb-16" style="border-left:4px solid var(--amber);">
+        ? `<div class="ei-card tight mb-16" style="border-left:3px solid var(--amber);">
             <div class="row-between">
               <div class="row" style="gap:8px;">
                 <span style="color:#f59e0b;">${icon("star", 16, true)}</span>
                 <strong>Pinned Quick-Launch</strong>
-                <span class="small muted">Your starred daily platforms</span>
               </div>
               <div class="row" style="gap:8px;">
                 ${pinnedItems
@@ -148,24 +139,25 @@ function renderExploreApps(viewport, dir) {
         : ""
     }
 
-    <div class="row-between mb-12">
-      <div class="ei-search grow" style="max-width:520px;">
-        ${icon("search", 15)}
-        <input type="text" class="ei-input" id="dir-search-input" value="${esc(store.ui.dirSearch)}" placeholder="Search by platform name, domain, acronym (ATS, CRM, PAN, CEP, KLE)..." />
+    <div class="row-between mb-12" style="gap:10px;">
+      <div class="ei-chips">
+        ${cats
+          .map(
+            ([val, lbl]) =>
+              `<button type="button" class="ei-chip-btn ${store.ui.dirCat === val ? "active" : ""}" data-dir-cat="${esc(val)}">${esc(lbl)}</button>`
+          )
+          .join("")}
       </div>
-      <div class="ei-seg">
-        <button type="button" class="${store.ui.dirLayout === "grid" ? "active" : ""}" data-dir-layout="grid">${icon("grid", 13)}<span>Cards Grid</span></button>
-        <button type="button" class="${store.ui.dirLayout === "table" ? "active" : ""}" data-dir-layout="table">${icon("list", 13)}<span>Compact Table</span></button>
+      <div class="row" style="gap:8px;">
+        <div class="ei-search" style="width:240px;">
+          ${icon("search", 15)}
+          <input type="text" class="ei-input" id="dir-search-input" value="${esc(store.ui.dirSearch)}" placeholder="Filter apps..." />
+        </div>
+        <div class="ei-seg">
+          <button type="button" class="${store.ui.dirLayout === "grid" ? "active" : ""}" data-dir-layout="grid">${icon("grid", 13)}<span>Grid</span></button>
+          <button type="button" class="${store.ui.dirLayout === "table" ? "active" : ""}" data-dir-layout="table">${icon("list", 13)}<span>Table</span></button>
+        </div>
       </div>
-    </div>
-
-    <div class="ei-chips mb-16">
-      ${cats
-        .map(
-          ([val, lbl]) =>
-            `<button type="button" class="ei-chip-btn ${store.ui.dirCat === val ? "active" : ""}" data-dir-cat="${esc(val)}">${esc(lbl)}</button>`
-        )
-        .join("")}
     </div>
 
     ${
@@ -367,9 +359,9 @@ function renderOperatingManuals(viewport, dir) {
                     <div class="ei-soft row-between">
                       <div>
                         <strong>Need Support or an Enhancement for ${esc(tool.title)}?</strong>
-                        <div class="small muted">Opens a pre-filled ticket in Ei Ajwine with this platform attached.</div>
+                        <div class="small muted">Opens Ei Ajwine in a new tab with this platform pre-filled.</div>
                       </div>
-                      <button type="button" class="ei-btn ei-btn-primary ei-btn-sm" id="man-req-support">${icon("ticket", 14)}<span>Request Support</span></button>
+                      <a class="ei-btn ei-btn-primary ei-btn-sm" href="/?tab=create&amp;tool=${encodeURIComponent(tool.title)}" target="_blank" rel="noopener">${icon("ticket", 14)}<span>Request Support ↗</span></a>
                     </div>
                   </div>`
             }
@@ -419,10 +411,6 @@ function renderOperatingManuals(viewport, dir) {
   document.getElementById("man-pin-btn")?.addEventListener("click", () => {
     togglePinTool(tool.title);
     store.callbacks.renderAll();
-  });
-  document.getElementById("man-req-support")?.addEventListener("click", () => {
-    store.prefillTool = tool;
-    store.callbacks.navigate("ajwine", "create");
   });
   document.getElementById("man-prev")?.addEventListener("click", () => {
     if (currIdx > 0) {
@@ -613,7 +601,7 @@ function renderPlaybookExport(viewport, dir) {
           <li><b>1-Click Escalation</b>: Open any platform's Guide and click <i>Request Support</i> to create a pre-filled Ajwine ticket automatically.</li>
         </ul>
         <div>
-          <button type="button" class="ei-btn ei-btn-primary" id="pb-go-ajwine">${icon("kanban", 15)}<span>Open Ajwine Work Board</span></button>
+          <a class="ei-btn ei-btn-primary" href="/" target="_blank" rel="noopener">${icon("kanban", 15)}<span>Open Ei Ajwine (Separate App) ↗</span></a>
         </div>
       </div>
 
@@ -630,7 +618,6 @@ function renderPlaybookExport(viewport, dir) {
     ${renderStoryPointGuide(true)}
   `;
 
-  document.getElementById("pb-go-ajwine")?.addEventListener("click", () => store.callbacks.navigate("ajwine", "board"));
   document.getElementById("pb-dl-csv")?.addEventListener("click", () => {
     downloadTextFile("ei_apps_and_guides_directory.csv", objectsToCsv(dir), "text/csv;charset=utf-8");
   });

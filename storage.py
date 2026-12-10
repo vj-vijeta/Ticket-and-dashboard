@@ -928,6 +928,329 @@ def dispatch_creation_emails(t, users, notify_user=True, notify_ass=True, notify
     return report
 
 
+# --- BACKLOG EMAIL NOTIFICATION ENGINE ---
+BACKLOG_NOTIFY_CFG_FILE = "backlog_notify_config.json"
+
+
+def load_backlog_notify_config():
+    default_cfg = {
+        "auto_daily_enabled": True,
+        "daily_hour": 9,
+        "scope": "backlog_only",
+        "include_reporters": True,
+        "last_sent_date": "",
+        "last_sent_at": "",
+        "last_summary": "",
+    }
+    path = _local_path(BACKLOG_NOTIFY_CFG_FILE)
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                default_cfg.update(data)
+        except Exception:
+            pass
+    return default_cfg
+
+
+def save_backlog_notify_config(cfg):
+    path = _local_path(BACKLOG_NOTIFY_CFG_FILE)
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=4)
+    except Exception:
+        pass
+
+
+def is_ticket_overdue(t, now_dt=None):
+    if t.get("status") == "Done":
+        return False
+    due = str(t.get("due_date") or "").strip()
+    if not due:
+        return False
+    now = now_dt or datetime.now()
+    try:
+        if len(due) == 10:
+            due_dt = datetime.strptime(due, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
+        else:
+            due_dt = datetime.strptime(due[:16].replace("T", " "), "%Y-%m-%d %H:%M")
+        return due_dt < now
+    except Exception:
+        return False
+
+
+def select_backlog_tickets(tickets, scope="backlog_only"):
+    """Selects tickets for backlog notification emails."""
+    active = [t for t in tickets if t.get("status") != "Done"]
+    if scope == "all_pending":
+        return [
+            t
+            for t in active
+            if t.get("status") in ("Backlog", "To Do", "Blocked")
+            or is_ticket_overdue(t)
+            or t.get("deadline_status") in ("Pending Acceptance", "Proposed")
+        ]
+    return [t for t in active if t.get("status") == "Backlog"]
+
+
+def build_backlog_notification_plan(tickets, users, scope="backlog_only", include_reporters=True):
+    """Groups backlog tickets per recipient user email so every user receives one clear digest."""
+    target_tickets = select_backlog_tickets(tickets, scope=scope)
+    users_by_name = {str(u.get("name", "")).strip().lower(): u for u in users if u.get("status", "Active") != "Inactive"}
+    active_users = [u for u in users if u.get("status", "Active") != "Inactive" and str(u.get("email", "")).strip()]
+
+    recipients = {}
+
+    def _ensure_rec(email, name, role_hint=""):
+        key = str(email or "").strip().lower()
+        if not key or "@" not in key:
+            return None
+        if key not in recipients:
+            recipients[key] = {
+                "email": str(email).strip(),
+                "name": str(name or email).strip(),
+                "role_hint": role_hint,
+                "assigned": [],
+                "reported": [],
+                "unassigned_team": [],
+            }
+        return recipients[key]
+
+    for t in target_tickets:
+        tid = t.get("id")
+        ass_name = str(t.get("assigned_to") or "Unassigned").strip()
+        if ass_name and ass_name != "Unassigned":
+            u_ass = users_by_name.get(ass_name.lower())
+            if u_ass and u_ass.get("email"):
+                rec = _ensure_rec(u_ass["email"], u_ass["name"], "Assignee")
+                if rec and not any(x["id"] == tid for x in rec["assigned"]):
+                    rec["assigned"].append(t)
+        else:
+            # Notify team members responsible for this unassigned backlog item, or workspace admin
+            team_name = str(t.get("team") or "").strip().lower()
+            team_members = [u for u in active_users if str(u.get("team", "")).strip().lower() == team_name]
+            if team_members:
+                for tm_u in team_members:
+                    rec = _ensure_rec(tm_u["email"], tm_u["name"], f"Team ({t.get('team')})")
+                    if rec and not any(x["id"] == tid for x in rec["unassigned_team"]):
+                        rec["unassigned_team"].append(t)
+            elif SENDER_EMAIL:
+                rec = _ensure_rec(SENDER_EMAIL, "Workspace Admin", "Admin")
+                if rec and not any(x["id"] == tid for x in rec["unassigned_team"]):
+                    rec["unassigned_team"].append(t)
+
+        if include_reporters and t.get("email"):
+            rec = _ensure_rec(t["email"], t.get("name") or t["email"], "Requester")
+            if rec and not any(x["id"] == tid for x in rec["assigned"]) and not any(x["id"] == tid for x in rec["reported"]):
+                rec["reported"].append(t)
+
+    plan = []
+    for rec in recipients.values():
+        all_ids = [x["id"] for x in rec["assigned"] + rec["reported"] + rec["unassigned_team"]]
+        if not all_ids:
+            continue
+        plan.append(
+            {
+                "email": rec["email"],
+                "name": rec["name"],
+                "assigned_count": len(rec["assigned"]),
+                "reported_count": len(rec["reported"]),
+                "unassigned_count": len(rec["unassigned_team"]),
+                "total_count": len(all_ids),
+                "ticket_ids": all_ids,
+                "_rec": rec,
+            }
+        )
+    plan.sort(key=lambda x: x["total_count"], reverse=True)
+    return target_tickets, plan
+
+
+def _format_backlog_line(t, base_url):
+    overdue_flag = " [OVERDUE]" if is_ticket_overdue(t) else ""
+    ds = t.get("deadline_status", "Pending Acceptance")
+    prop = f" (Proposed: {t['proposed_due_date']})" if t.get("proposed_due_date") else ""
+    return (
+        f"- [{t['id']}] {t.get('summary', '')}\n"
+        f"  Stage: {t.get('status')} | Priority: {t.get('priority_str')} | Deadline: {t.get('due_date')}{overdue_flag} ({ds}{prop})\n"
+        f"  Owner: {t.get('assigned_to', 'Unassigned')} | Team: {t.get('team', '')}\n"
+        f"  Open Ticket: {base_url}/?ticket={t['id']}"
+    )
+
+
+def dispatch_backlog_digest_emails(
+    tickets,
+    users,
+    scope="backlog_only",
+    include_reporters=True,
+    actor_user=None,
+    base_url="http://localhost:8508",
+):
+    """Sends personalized Backlog reminder emails to every affected user and logs delivery."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    target_tickets, plan = build_backlog_notification_plan(
+        tickets, users, scope=scope, include_reporters=include_reporters
+    )
+    sender_ctx = resolve_sender_credentials(preferred_user=actor_user, users_list=users, context_label="User")
+
+    report = []
+    sent_cnt = 0
+    failed_cnt = 0
+    tickets_by_id = {t["id"]: t for t in tickets}
+
+    for item in plan:
+        rec = item["_rec"]
+        sections = []
+        if rec["assigned"]:
+            sections.append(
+                "ASSIGNED TO YOU:\n" + "\n\n".join(_format_backlog_line(t, base_url) for t in rec["assigned"])
+            )
+        if rec["unassigned_team"]:
+            sections.append(
+                "UNASSIGNED IN YOUR TEAM BACKLOG:\n"
+                + "\n\n".join(_format_backlog_line(t, base_url) for t in rec["unassigned_team"])
+            )
+        if rec["reported"]:
+            sections.append(
+                "REQUESTS YOU SUBMITTED (IN BACKLOG / PENDING):\n"
+                + "\n\n".join(_format_backlog_line(t, base_url) for t in rec["reported"])
+            )
+
+        scope_lbl = "Backlog Tickets" if scope == "backlog_only" else "Backlog & Pending Deadline Tickets"
+        subject = f"Ei Ajwine Reminder: {item['total_count']} {scope_lbl} Need Your Attention"
+        body = (
+            f"Hi {rec['name']},\n\n"
+            f"Here is your Ei Ajwine notification covering {item['total_count']} backlog item(s).\n"
+            f"Please review deadlines (Accept or Propose a New Deadline if needed) and update progress:\n\n"
+            + "\n\n".join(sections)
+            + f"\n\nOpen Ei Ajwine: {base_url}/\n\nBest regards,\nEi Ajwine Workspace"
+        )
+
+        ok, msg = send_mail(
+            rec["email"],
+            subject,
+            body,
+            from_email=sender_ctx["from_email"],
+            from_pwd=sender_ctx["from_pwd"],
+            from_name=sender_ctx["from_name"] or "Ei Ajwine",
+            reply_to=sender_ctx["reply_to"],
+        )
+        if ok:
+            sent_cnt += 1
+        else:
+            failed_cnt += 1
+
+        entry = {
+            "event": "Backlog Mail Alert",
+            "recipient": f"{rec['name']} ({item['total_count']} ticket(s))",
+            "email": rec["email"],
+            "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
+            "status": "sent" if ok else "failed",
+            "detail": msg,
+            "timestamp": now_str,
+        }
+        report.append(entry)
+
+        for tid in item["ticket_ids"]:
+            tk = tickets_by_id.get(tid)
+            if tk:
+                tk.setdefault("delivery_log", []).append(entry)
+                tk["last_backlog_notified_at"] = now_str
+
+    if target_tickets:
+        save_data(tickets, TICKET_JSON)
+
+    cfg = load_backlog_notify_config()
+    if sent_cnt > 0:
+        cfg["last_sent_date"] = datetime.now().strftime("%Y-%m-%d")
+    cfg["last_sent_at"] = now_str
+    cfg["last_summary"] = f"Notified {sent_cnt}/{len(plan)} user(s) for {len(target_tickets)} backlog ticket(s)"
+    save_backlog_notify_config(cfg)
+
+    return {
+        "total_tickets": len(target_tickets),
+        "total_recipients": len(plan),
+        "sent_count": sent_cnt,
+        "failed_count": failed_cnt,
+        "delivery_report": report,
+        "config": cfg,
+    }
+
+
+def notify_ticket_entered_backlog(
+    t,
+    users,
+    actor_user=None,
+    actor_name="Ei Workspace",
+    reason="Queued in Backlog",
+    base_url="http://localhost:8508",
+):
+    """Automatically notifies assignee, reporter (and team/admin if unassigned) when a ticket enters Backlog."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    sender_ctx = resolve_sender_credentials(preferred_user=actor_user, users_list=users, context_label="User")
+    report = []
+    emailed = set()
+
+    def _send_one(email, recipient_label, greeting_name):
+        em_low = str(email or "").strip().lower()
+        if not em_low or "@" not in em_low or em_low in emailed:
+            return
+        emailed.add(em_low)
+        body = (
+            f"Hi {greeting_name},\n\n"
+            f"Ticket [{t['id']}] \"{t.get('summary', '')}\" is now in Backlog ({reason}).\n\n"
+            f"- Priority: {t.get('priority_str', 'Medium')}\n"
+            f"- Target Deadline: {t.get('due_date', '')} ({t.get('deadline_status', 'Pending Acceptance')})\n"
+            f"- Assignee: {t.get('assigned_to', 'Unassigned')}\n"
+            f"- Team: {t.get('team', '')}\n\n"
+            f"Please review, accept the deadline or propose a revised date, and schedule into a sprint:\n"
+            f"{base_url}/?ticket={t['id']}\n\nBest regards,\n{actor_name}"
+        )
+        ok, msg = send_mail(
+            email,
+            f"Backlog Alert: [{t['id']}] {t.get('summary', '')}",
+            body,
+            from_email=sender_ctx["from_email"],
+            from_pwd=sender_ctx["from_pwd"],
+            from_name=sender_ctx["from_name"] or actor_name,
+            reply_to=sender_ctx["reply_to"],
+        )
+        entry = {
+            "event": "Backlog Notification",
+            "recipient": recipient_label,
+            "email": email,
+            "from_email": extract_sent_from_address(msg, sender_ctx["from_email"]),
+            "status": "sent" if ok else "failed",
+            "detail": msg,
+            "timestamp": now_str,
+        }
+        report.append(entry)
+        t.setdefault("delivery_log", []).append(entry)
+
+    # 1. Assignee (or team members / admin if unassigned)
+    ass_name = str(t.get("assigned_to") or "Unassigned").strip()
+    if ass_name != "Unassigned":
+        ass_u = get_user_by_name(ass_name, users)
+        if ass_u and ass_u.get("email"):
+            _send_one(ass_u["email"], f"Assignee ({ass_name})", ass_name)
+    else:
+        team_low = str(t.get("team") or "").strip().lower()
+        team_users = [u for u in users if u.get("status", "Active") != "Inactive" and str(u.get("team", "")).strip().lower() == team_low and u.get("email")]
+        if team_users:
+            for tu in team_users:
+                _send_one(tu["email"], f"Team Member ({tu['name']})", tu["name"])
+        elif SENDER_EMAIL:
+            _send_one(SENDER_EMAIL, "Workspace Admin", "Workspace Admin")
+
+    # 2. Requester
+    if t.get("email"):
+        _send_one(t["email"], f"Requester ({t.get('name', 'User')})", t.get("name", "User"))
+
+    if report:
+        t["last_backlog_notified_at"] = now_str
+    return report
+
+
 # --- SMART SEARCH & FILTER ENGINE ---
 SEARCH_SYNONYMS = {
     "ats": ["asset", "talent", "search", "talent search", "qualifiers", "conversion"],

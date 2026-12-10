@@ -76,59 +76,77 @@ function applyTheme(theme) {
   if (btn) btn.innerHTML = icon(store.theme === "dark" ? "sun" : "moon", 17);
 }
 
-function parseInitialUrl() {
+function getLockedAppMode() {
+  const attr = (document.documentElement.getAttribute("data-app") || "").toLowerCase();
+  if (attr === "apps") return "apps";
+  if (attr === "ajwine") return "ajwine";
   const path = window.location.pathname.toLowerCase();
+  return path.includes("app&guide") || path === "/apps" || path.startsWith("/apps/") ? "apps" : "ajwine";
+}
+
+function parseInitialUrl() {
   const params = new URLSearchParams(window.location.search);
 
   const qpTheme = (params.get("theme") || "").toLowerCase();
   if (qpTheme === "dark" || qpTheme === "light") applyTheme(qpTheme);
   else applyTheme(store.theme);
 
-  if (path.includes("app&guide") || path === "/apps" || path.startsWith("/apps/")) {
-    store.product = "apps";
-  }
+  // Strictly lock this window to either Ei Ajwine (/) or Ei Apps & Guides (/app&guide)
+  store.product = getLockedAppMode();
 
   const tab = (params.get("tab") || params.get("page") || params.get("route") || "").toLowerCase();
-  if (["app&guide", "app_guide", "apps", "directory", "manual"].includes(tab)) {
-    store.product = "apps";
-  } else if (["create", "request", "issue"].includes(tab)) {
-    store.page = "create";
-  } else if (["board", "kanban", "agile", "sprint"].includes(tab)) {
-    store.page = "board";
-  } else if (["plan", "backlog", "roadmap", "epics", "deadlines"].includes(tab)) {
-    store.page = "backlog";
-  } else if (["insights", "analytics", "standup", "workflow", "capacity", "team", "workload"].includes(tab)) {
-    store.page = "insights";
-    if (["analytics"].includes(tab)) store.ui.insightsTab = "analytics";
-    else if (["standup"].includes(tab)) store.ui.insightsTab = "standup";
-    else if (["workflow"].includes(tab)) store.ui.insightsTab = "workflow";
-    else store.ui.insightsTab = "capacity";
-  } else if (["track", "status"].includes(tab)) {
-    store.page = "track";
-  } else if (["portal", "my", "myportal", "workspace"].includes(tab)) {
-    store.page = "workspace";
-  } else if (["admin", "adminportal", "users", "teams"].includes(tab)) {
-    store.page = "admin";
-  } else if (["guide", "help", "roles", "tour"].includes(tab)) {
-    store.page = "guide";
+  if (store.product === "apps") {
+    if (["manuals", "manual", "guides", "guide"].includes(tab)) store.dirPage = "manuals";
+    else if (["finder", "which"].includes(tab)) store.dirPage = "finder";
+    else if (["pinned", "favorites", "fav"].includes(tab)) store.dirPage = "pinned";
+    else if (["playbook", "export"].includes(tab)) store.dirPage = "playbook";
+    else store.dirPage = "explore";
+  } else {
+    if (["create", "request", "issue"].includes(tab)) {
+      store.page = "create";
+    } else if (["board", "kanban", "agile", "sprint"].includes(tab)) {
+      store.page = "board";
+    } else if (["plan", "backlog", "roadmap", "epics", "deadlines"].includes(tab)) {
+      store.page = "backlog";
+    } else if (["insights", "analytics", "standup", "workflow", "capacity", "team", "workload"].includes(tab)) {
+      store.page = "insights";
+      if (["analytics"].includes(tab)) store.ui.insightsTab = "analytics";
+      else if (["standup"].includes(tab)) store.ui.insightsTab = "standup";
+      else if (["workflow"].includes(tab)) store.ui.insightsTab = "workflow";
+      else store.ui.insightsTab = "capacity";
+    } else if (["track", "status"].includes(tab)) {
+      store.page = "track";
+    } else if (["portal", "my", "myportal", "workspace"].includes(tab)) {
+      store.page = "workspace";
+    } else if (["admin", "adminportal", "users", "teams"].includes(tab)) {
+      store.page = "admin";
+    } else if (["guide", "help", "roles", "tour"].includes(tab)) {
+      store.page = "guide";
+    }
   }
 
   const qpTicket = (params.get("ticket") || "").trim();
-  return { qpTicket, openTour: tab === "tour" };
+  const qpTool = (params.get("tool") || "").trim();
+  return { qpTicket, qpTool, openTour: store.product === "ajwine" && tab === "tour" };
 }
 
-function navigate(product, targetPage, pushUrl = true) {
-  store.product = product === "apps" ? "apps" : "ajwine";
+function navigate(product, targetPage) {
+  const targetProd = product === "apps" ? "apps" : "ajwine";
+  // Keep Ei Ajwine and Ei Apps & Guides strictly separate apps
+  if (targetProd !== store.product) {
+    if (targetProd === "apps") {
+      window.open("/app&guide", "_blank", "noopener");
+    } else {
+      const qs = targetPage && targetPage !== "overview" ? `/?tab=${encodeURIComponent(targetPage)}` : "/";
+      window.open(qs, "_blank", "noopener");
+    }
+    return;
+  }
+
   if (store.product === "apps") {
     store.dirPage = targetPage || store.dirPage || "explore";
-    if (pushUrl && window.location.pathname !== "/app&guide") {
-      window.history.pushState({}, "", "/app&guide");
-    }
   } else {
     store.page = targetPage || store.page || "overview";
-    if (pushUrl && window.location.pathname !== "/") {
-      window.history.pushState({}, "", "/");
-    }
   }
   closeMobileSidebar();
   renderAll();
@@ -141,7 +159,7 @@ function closeMobileSidebar() {
 }
 
 // ============================================================
-// SIDEBAR RENDERER
+// SIDEBAR RENDERER (SINGLE-APP FOCUSED)
 // ============================================================
 function renderSidebar() {
   const tickets = store.data?.tickets || [];
@@ -150,35 +168,18 @@ function renderSidebar() {
   const backlogCnt = tickets.filter((t) => t.status === "Backlog").length;
   const dlActionCnt = active.filter((t) => t.deadline_status === "Proposed" || computeDeadlineInfo(t).bucket === "overdue").length;
 
-  // Product switcher
-  const ps = document.getElementById("product-switcher");
-  if (ps) {
-    ps.innerHTML = `
-      <button type="button" class="ei-ps-btn ajwine ${store.product === "ajwine" ? "active" : ""}" data-sw-prod="ajwine">
-        ${icon("kanban", 14)}<span>Ajwine Work</span>
-      </button>
-      <button type="button" class="ei-ps-btn apps ${store.product === "apps" ? "active" : ""}" data-sw-prod="apps">
-        ${icon("grid", 14)}<span>Apps (${dir.length})</span>
-      </button>
-    `;
-    ps.querySelectorAll("[data-sw-prod]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const p = b.getAttribute("data-sw-prod");
-        navigate(p, p === "apps" ? store.dirPage : store.page);
-      })
-    );
-  }
-
-  // Primary CTA
-  const cta = document.getElementById("sidebar-primary-cta");
-  if (cta) {
-    if (store.product === "ajwine") {
-      cta.innerHTML = `<button type="button" class="ei-btn ei-btn-primary" id="sb-new-ticket">${icon("plus", 16)}<span>New Ticket</span></button>`;
-      document.getElementById("sb-new-ticket")?.addEventListener("click", () => navigate("ajwine", "create"));
-    } else {
-      cta.innerHTML = `<button type="button" class="ei-btn ei-btn-indigo" id="sb-req-help">${icon("ticket", 16)}<span>Request Tool Support</span></button>`;
-      document.getElementById("sb-req-help")?.addEventListener("click", () => navigate("ajwine", "create"));
-    }
+  // Brand lockup for this dedicated app
+  const bLink = document.getElementById("brand-home-link");
+  const bKicker = document.getElementById("brand-kicker");
+  const bName = document.getElementById("brand-name");
+  if (store.product === "apps") {
+    if (bLink) bLink.setAttribute("href", "/app&guide");
+    if (bKicker) bKicker.textContent = "Platform Directory";
+    if (bName) bName.textContent = "Ei Apps & Guides";
+  } else {
+    if (bLink) bLink.setAttribute("href", "/");
+    if (bKicker) bKicker.textContent = "Ticketing & Deadlines";
+    if (bName) bName.textContent = "Ei Ajwine";
   }
 
   // Nav items
@@ -188,7 +189,7 @@ function renderSidebar() {
       const myCnt = store.user ? active.filter((t) => t.assigned_to === store.user.name).length : 0;
       const groups = [
         {
-          label: "Workspace Flow",
+          label: "Tickets",
           items: [
             { key: "overview", label: "Overview", ic: "home" },
             { key: "board", label: "Work Board", ic: "kanban", badge: active.length },
@@ -199,18 +200,19 @@ function renderSidebar() {
               badge: dlActionCnt || backlogCnt,
               alert: dlActionCnt > 0,
             },
+            { key: "create", label: "New Ticket", ic: "plus" },
             { key: "track", label: "Track Ticket", ic: "search" },
           ],
         },
         {
-          label: "Team & Personal",
+          label: "Team",
           items: [
             { key: "insights", label: "Team & Insights", ic: "chart_bar" },
             { key: "workspace", label: "My Workspace", ic: "user", badge: myCnt || null },
           ],
         },
         {
-          label: "Governance & Help",
+          label: "System",
           items: [
             { key: "admin", label: "Admin Console", ic: "shield" },
             { key: "guide", label: "Guide & Tour", ic: "book_open" },
@@ -248,7 +250,7 @@ function renderSidebar() {
         { key: "playbook", label: "Playbook & Export", ic: "file_text" },
       ];
       nav.innerHTML = `
-        <div class="ei-sb-section">Platform Hub</div>
+        <div class="ei-sb-section">Directory</div>
         ${items
           .map(
             (it) => `
@@ -269,39 +271,60 @@ function renderSidebar() {
   // Footer
   const foot = document.getElementById("sidebar-footer");
   if (foot) {
-    const u = store.user;
-    foot.innerHTML = `
-      ${
-        u
-          ? `<div class="ei-sb-user">
-              <span class="ei-avatar lg" style="background:${avatarColor(u.name)}">${esc(avatarInitials(u.name))}</span>
-              <div class="grow" style="overflow:hidden;">
-                <div style="font-weight:700; font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(u.name)}</div>
-                <div class="small muted" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(u.role)}</div>
-              </div>
-              <button type="button" class="ei-icon-btn sm" id="sb-logout-btn" title="Sign Out">${icon("logout", 14)}</button>
-            </div>`
-          : `<button type="button" class="ei-btn ei-btn-sm ei-btn-block" id="sb-signin-btn">${icon("login", 14)}<span>Sign In</span></button>`
-      }
-      <div class="ei-sb-status">
-        <span><span class="ei-live-dot"></span>Synced</span>
-        <span>${tickets.length} tickets · ${dir.length} apps</span>
-      </div>
-    `;
-    document.getElementById("sb-signin-btn")?.addEventListener("click", () => openLoginModal());
-    document.getElementById("sb-logout-btn")?.addEventListener("click", () => {
-      persistUser(null);
-      toast("Signed out");
-      renderAll();
-    });
+    if (store.product === "ajwine") {
+      const u = store.user;
+      foot.innerHTML = `
+        ${
+          u
+            ? `<div class="ei-sb-user">
+                <span class="ei-avatar lg" style="background:${avatarColor(u.name)}">${esc(avatarInitials(u.name))}</span>
+                <div class="grow" style="overflow:hidden;">
+                  <div style="font-weight:700; font-size:0.83rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(u.name)}</div>
+                  <div class="small muted" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(u.role)}</div>
+                </div>
+                <button type="button" class="ei-icon-btn sm" id="sb-logout-btn" title="Sign Out">${icon("logout", 14)}</button>
+              </div>`
+            : `<button type="button" class="ei-btn ei-btn-sm ei-btn-block" id="sb-signin-btn">${icon("login", 14)}<span>Sign In</span></button>`
+        }
+        <a class="ei-ext-app-link" href="/app&guide" target="_blank" rel="noopener">
+          <span>${icon("grid", 14)} Ei Apps &amp; Guides</span>
+          ${icon("external_link", 13)}
+        </a>
+      `;
+      document.getElementById("sb-signin-btn")?.addEventListener("click", () => openLoginModal());
+      document.getElementById("sb-logout-btn")?.addEventListener("click", () => {
+        persistUser(null);
+        toast("Signed out");
+        renderAll();
+      });
+    } else {
+      foot.innerHTML = `
+        <div class="ei-sb-status">
+          <span><span class="ei-live-dot"></span>Live Catalog</span>
+          <span>${dir.length} platforms</span>
+        </div>
+        <a class="ei-ext-app-link" href="/" target="_blank" rel="noopener">
+          <span>${icon("kanban", 14)} Ei Ajwine Tickets</span>
+          ${icon("external_link", 13)}
+        </a>
+      `;
+    }
   }
 }
 
 // ============================================================
-// TOPBAR, ACTIVE WORK TIMER & DEADLINE ALERTS
+// TOPBAR, ACTIVE WORK TIMER & DEADLINE ALERTS (AJWINE ONLY)
 // ============================================================
 function renderHeaderTimers() {
   const timerSlot = document.getElementById("active-work-timer-slot");
+  const alertSlot = document.getElementById("deadline-alert-slot");
+
+  if (store.product === "apps") {
+    if (timerSlot) timerSlot.innerHTML = "";
+    if (alertSlot) alertSlot.innerHTML = "";
+    return;
+  }
+
   if (timerSlot) {
     const wt = store.workTimer;
     if (!wt) {
@@ -326,39 +349,54 @@ function renderHeaderTimers() {
     }
   }
 
-  const alertSlot = document.getElementById("deadline-alert-slot");
   if (alertSlot && store.data) {
     const active = store.data.tickets.filter((t) => t.status !== "Done");
     const overdue = active.filter((t) => computeDeadlineInfo(t).bucket === "overdue").length;
     const proposed = active.filter((t) => t.deadline_status === "Proposed").length;
     const total = overdue + proposed;
-    alertSlot.innerHTML = `
-      <button type="button" class="ei-icon-btn ei-alert-btn" id="hdr-dl-alerts" title="${overdue} overdue · ${proposed} deadline proposal(s)">
-        ${icon("bell", 17)}
-        ${total > 0 ? `<span class="ei-alert-count">${total}</span>` : ""}
-      </button>
-    `;
-    document.getElementById("hdr-dl-alerts")?.addEventListener("click", () => {
-      store.ui.backlogTab = proposed > 0 ? "queue" : "schedule";
-      if (proposed > 0) store.ui.backlogFilter = "proposed_dl";
-      navigate("ajwine", "backlog");
-    });
+    if (total > 0) {
+      alertSlot.innerHTML = `
+        <button type="button" class="ei-icon-btn ei-alert-btn" id="hdr-dl-alerts" title="${overdue} overdue · ${proposed} deadline proposal(s)">
+          ${icon("bell", 17)}
+          <span class="ei-alert-count">${total}</span>
+        </button>
+      `;
+      document.getElementById("hdr-dl-alerts")?.addEventListener("click", () => {
+        store.ui.backlogTab = proposed > 0 ? "queue" : "schedule";
+        if (proposed > 0) store.ui.backlogFilter = "proposed_dl";
+        navigate("ajwine", "backlog");
+      });
+    } else {
+      alertSlot.innerHTML = "";
+    }
   }
 }
 
 function renderTopbar() {
-  const bc = document.getElementById("breadcrumb-bar");
-  if (bc) {
-    const prodName = store.product === "apps" ? "Ei Apps & Guides" : "Ei Ajwine";
-    const pageName = store.product === "apps" ? APPS_TITLES[store.dirPage] || "Explore" : AJWINE_TITLES[store.page] || "Overview";
-    bc.innerHTML = `<span>${esc(prodName)}</span><span>/</span><strong>${esc(pageName)}</strong>`;
+  const titleEl = document.getElementById("topbar-title");
+  if (titleEl) {
+    titleEl.textContent =
+      store.product === "apps" ? APPS_TITLES[store.dirPage] || "Explore Apps" : AJWINE_TITLES[store.page] || "Overview";
   }
+
+  const searchInp = document.getElementById("global-ticket-search");
+  if (searchInp) {
+    searchInp.placeholder =
+      store.product === "apps"
+        ? "Search Ei platforms, dashboards, or guides..."
+        : "Search ticket by ID (EI-1001 or 1001), title, or email...";
+  }
+
+  const quickBtn = document.getElementById("btn-quick-create-top");
+  if (quickBtn) quickBtn.classList.toggle("hidden", store.product === "apps");
 
   renderHeaderTimers();
 
   const uSlot = document.getElementById("topbar-user-slot");
   if (uSlot) {
-    if (store.user) {
+    if (store.product === "apps") {
+      uSlot.innerHTML = "";
+    } else if (store.user) {
       uSlot.innerHTML = `
         <button type="button" class="ei-btn ei-btn-sm" id="top-user-btn" title="Open My Workspace">
           <span class="ei-avatar" style="background:${avatarColor(store.user.name)}; width:22px; height:22px;">${esc(avatarInitials(store.user.name))}</span>
@@ -434,7 +472,7 @@ function renderGlobalReceipt() {
 }
 
 // ============================================================
-// GLOBAL TICKET-ID & PLATFORM OMNIBOX (CMD+K / INSTANT SEARCH)
+// DEDICATED SINGLE-APP SEARCH OMNIBOX (CMD+K / INSTANT SEARCH)
 // ============================================================
 function initOmnibox() {
   const input = document.getElementById("global-ticket-search");
@@ -450,53 +488,65 @@ function initOmnibox() {
       return;
     }
 
-    const tMatches = searchTicketsClient(store.data.tickets, q).slice(0, 6);
-    const dMatches = searchDirectoryClient(store.data.directory, q).slice(0, 3);
+    if (store.product === "apps") {
+      const dMatches = searchDirectoryClient(store.data.directory, q).slice(0, 8);
+      if (!dMatches.length) {
+        dropdown.innerHTML = `<div class="ei-omni-empty">No Ei platform matched "<b>${esc(q)}</b>".</div>`;
+        dropdown.classList.remove("hidden");
+        return;
+      }
+      dropdown.innerHTML = `
+        <div class="ei-omni-group">Ei Platforms &amp; Guides (Enter to Open Top Match)</div>
+        ${dMatches
+          .map(
+            (d, idx) => `
+            <div class="ei-omni-item ${idx === 0 ? "active" : ""}" data-omni-tool="${idx}">
+              ${icon(toolIconName(d), 16)}
+              <div class="grow" style="min-width:0;">
+                <div class="title">${esc(d.title)}</div>
+                <div class="small muted">${esc(d.type)}</div>
+              </div>
+              <span class="chip">Guide / Launch</span>
+            </div>`
+          )
+          .join("")}
+      `;
+      dropdown.classList.remove("hidden");
+      dropdown.querySelectorAll("[data-omni-tool]").forEach((el) =>
+        el.addEventListener("click", () => {
+          const tool = dMatches[Number(el.getAttribute("data-omni-tool"))];
+          dropdown.classList.add("hidden");
+          input.value = "";
+          if (tool) openToolQuickViewModal(tool);
+        })
+      );
+      return;
+    }
 
-    if (!tMatches.length && !dMatches.length) {
-      dropdown.innerHTML = `<div class="ei-omni-empty">No ticket ID or platform matched "<b>${esc(q)}</b>".</div>`;
+    // Ei Ajwine — Tickets ONLY
+    const tMatches = searchTicketsClient(store.data.tickets, q).slice(0, 8);
+    if (!tMatches.length) {
+      dropdown.innerHTML = `<div class="ei-omni-empty">No ticket ID or keyword matched "<b>${esc(q)}</b>".</div>`;
       dropdown.classList.remove("hidden");
       return;
     }
 
     dropdown.innerHTML = `
-      ${
-        tMatches.length
-          ? `<div class="ei-omni-group">Tickets (Press Enter to Open Top Match)</div>
-             ${tMatches
-               .map(
-                 (t, i) => `
-                 <div class="ei-omni-item ${i === 0 ? "active" : ""}" data-omni-ticket="${esc(t.id)}">
-                   <span class="key-badge ${issueTypeTone(t.issue_type)}">${esc(t.id)}</span>
-                   <div class="grow" style="min-width:0;">
-                     <div class="title">${esc(t.summary)}</div>
-                     <div class="small muted">${esc(t.assigned_to)} · ${esc(t.team)}</div>
-                   </div>
-                   ${renderCountdownBadge(t, false)}
-                   <span class="pill ${statusTone(t.status)}">${esc(t.status)}</span>
-                 </div>`
-               )
-               .join("")}`
-          : ""
-      }
-      ${
-        dMatches.length
-          ? `<div class="ei-omni-group">Ei Platforms &amp; Guides</div>
-             ${dMatches
-               .map(
-                 (d, idx) => `
-                 <div class="ei-omni-item" data-omni-tool="${idx}">
-                   ${icon(toolIconName(d), 16)}
-                   <div class="grow" style="min-width:0;">
-                     <div class="title">${esc(d.title)}</div>
-                     <div class="small muted">${esc(d.type)}</div>
-                   </div>
-                   <span class="chip">Guide / Launch</span>
-                 </div>`
-               )
-               .join("")}`
-          : ""
-      }
+      <div class="ei-omni-group">Tickets (Press Enter to Open Top Match)</div>
+      ${tMatches
+        .map(
+          (t, i) => `
+          <div class="ei-omni-item ${i === 0 ? "active" : ""}" data-omni-ticket="${esc(t.id)}">
+            <span class="key-badge ${issueTypeTone(t.issue_type)}">${esc(t.id)}</span>
+            <div class="grow" style="min-width:0;">
+              <div class="title">${esc(t.summary)}</div>
+              <div class="small muted">${esc(t.assigned_to)} · ${esc(t.team)}</div>
+            </div>
+            ${renderCountdownBadge(t, false)}
+            <span class="pill ${statusTone(t.status)}">${esc(t.status)}</span>
+          </div>`
+        )
+        .join("")}
     `;
     dropdown.classList.remove("hidden");
 
@@ -508,14 +558,6 @@ function initOmnibox() {
         openTicketDrawer(tid);
       })
     );
-    dropdown.querySelectorAll("[data-omni-tool]").forEach((el) =>
-      el.addEventListener("click", () => {
-        const tool = dMatches[Number(el.getAttribute("data-omni-tool"))];
-        dropdown.classList.add("hidden");
-        input.value = "";
-        if (tool) openToolQuickViewModal(tool);
-      })
-    );
   }
 
   input.addEventListener("input", updateDropdown);
@@ -524,22 +566,24 @@ function initOmnibox() {
     if (e.key === "Enter") {
       const q = input.value.trim();
       if (!q || !store.data) return;
-      const tMatches = searchTicketsClient(store.data.tickets, q);
-      if (tMatches.length) {
-        e.preventDefault();
-        dropdown.classList.add("hidden");
-        input.value = "";
-        input.blur();
-        openTicketDrawer(tMatches[0].id);
-        return;
-      }
-      const dMatches = searchDirectoryClient(store.data.directory, q);
-      if (dMatches.length) {
-        e.preventDefault();
-        dropdown.classList.add("hidden");
-        input.value = "";
-        input.blur();
-        openToolQuickViewModal(dMatches[0]);
+      if (store.product === "apps") {
+        const dMatches = searchDirectoryClient(store.data.directory, q);
+        if (dMatches.length) {
+          e.preventDefault();
+          dropdown.classList.add("hidden");
+          input.value = "";
+          input.blur();
+          openToolQuickViewModal(dMatches[0]);
+        }
+      } else {
+        const tMatches = searchTicketsClient(store.data.tickets, q);
+        if (tMatches.length) {
+          e.preventDefault();
+          dropdown.classList.add("hidden");
+          input.value = "";
+          input.blur();
+          openTicketDrawer(tMatches[0].id);
+        }
       }
     } else if (e.key === "Escape") {
       dropdown.classList.add("hidden");
@@ -575,7 +619,6 @@ function renderViewport() {
     else renderOverviewView(vp);
   }
 
-  // Bind any contextual "Launch Tour" buttons inside section help expanders
   vp.querySelectorAll("[data-open-tour]").forEach((b) =>
     b.addEventListener("click", () => openGuidedTourModal(Number(b.getAttribute("data-open-tour") || 0)))
   );
@@ -586,7 +629,7 @@ function renderAll() {
   renderTopbar();
   renderGlobalReceipt();
   renderViewport();
-  if (store.openTicketId) renderTicketDrawer();
+  if (store.product === "ajwine" && store.openTicketId) renderTicketDrawer();
 }
 
 // ============================================================
@@ -598,29 +641,27 @@ async function boot() {
   store.callbacks.openTicket = openTicketDrawer;
   store.callbacks.navigate = navigate;
 
-  // Static shell icons
   const setHtml = (id, h) => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = h;
   };
   setHtml("omnibox-search-icon", icon("search", 16));
   setHtml("top-plus-icon", icon("plus", 15));
-  setHtml("btn-guided-tour", icon("compass", 17));
   setHtml("mobile-menu-btn", icon("menu", 18));
   setHtml("sidebar-close-mobile", icon("close", 17));
 
-  const { qpTicket, openTour } = parseInitialUrl();
+  const { qpTicket, qpTool, openTour } = parseInitialUrl();
 
   document.getElementById("brand-home-link")?.addEventListener("click", (e) => {
     e.preventDefault();
-    navigate("ajwine", "overview");
+    if (store.product === "apps") navigate("apps", "explore");
+    else navigate("ajwine", "overview");
   });
   document.getElementById("btn-theme-toggle")?.addEventListener("click", () => {
     applyTheme(store.theme === "dark" ? "light" : "dark");
   });
-  document.getElementById("btn-guided-tour")?.addEventListener("click", () => openGuidedTourModal(0));
   document.getElementById("btn-quick-create-top")?.addEventListener("click", () => {
-    if (store.data) openQuickCreateModal();
+    if (store.data && store.product === "ajwine") openQuickCreateModal();
   });
 
   // Mobile sidebar
@@ -656,21 +697,24 @@ async function boot() {
     }
   });
 
-  window.addEventListener("popstate", () => {
-    const p = window.location.pathname.toLowerCase();
-    store.product = p.includes("app&guide") || p.startsWith("/apps") ? "apps" : "ajwine";
-    renderAll();
-  });
-
   initOmnibox();
 
   try {
     const bootData = await api("/api/bootstrap");
     store.data = bootData;
     if (bootData.current_user) persistUser(bootData.current_user);
+
+    // Pre-fill tool support ticket if opened from Ei Apps & Guides (?tab=create&tool=...)
+    if (store.product === "ajwine" && qpTool) {
+      const matchedTool = (bootData.directory || []).find(
+        (d) => String(d.title || "").toLowerCase() === qpTool.toLowerCase()
+      );
+      if (matchedTool) store.prefillTool = matchedTool;
+    }
+
     renderAll();
 
-    if (qpTicket) {
+    if (store.product === "ajwine" && qpTicket) {
       const matched = bootData.tickets.find((t) => t.id.toLowerCase() === qpTicket.toLowerCase());
       if (matched) openTicketDrawer(matched.id);
     } else if (openTour) {
@@ -679,12 +723,14 @@ async function boot() {
   } catch (err) {
     const vp = document.getElementById("page-viewport");
     if (vp) {
-      vp.innerHTML = `<div class="ei-card"><h3 style="color:var(--rose);">Failed to load Ei Workspace</h3><p class="mt-8 muted">${esc(err.message)}</p></div>`;
+      vp.innerHTML = `<div class="ei-card"><h3 style="color:var(--rose);">Failed to load workspace</h3><p class="mt-8 muted">${esc(err.message)}</p></div>`;
     }
   }
 
   // Start 1-second live timer updater for all deadline countdowns & active work stopwatches
-  setInterval(tickLiveTimers, 1000);
+  if (store.product === "ajwine") {
+    setInterval(tickLiveTimers, 1000);
+  }
 }
 
 boot();
