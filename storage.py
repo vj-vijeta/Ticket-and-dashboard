@@ -1084,7 +1084,7 @@ def dispatch_backlog_digest_emails(
     scope="backlog_only",
     include_reporters=True,
     actor_user=None,
-    base_url="http://localhost:8508",
+    base_url="http://localhost:8504",
 ):
     """Sends personalized Backlog reminder emails to every affected user and logs delivery."""
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -1183,7 +1183,7 @@ def notify_ticket_entered_backlog(
     actor_user=None,
     actor_name="Ei Workspace",
     reason="Queued in Backlog",
-    base_url="http://localhost:8508",
+    base_url="http://localhost:8504",
 ):
     """Automatically notifies assignee, reporter (and team/admin if unassigned) when a ticket enters Backlog."""
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")

@@ -1,7 +1,7 @@
 """
 Ei Workspace — Modern High-Performance Web Server (Starlette + Uvicorn).
-Hosts two strictly separate standalone applications on the same port (default 8508):
-  - App 1: Ei Ajwine (/)               — Ticketing, Deadlines, Backlogs & Team Board
+Hosts two strictly separate standalone applications on the same port (default 8504):
+  - App 1: Ei Ajwine (/Ajwine)          — Ticketing, Deadlines, Backlogs & Team Board
   - App 2: Ei Apps & Guides (/app&guide) — Enterprise Platform Directory & Operating Manuals
 """
 import argparse
@@ -45,7 +45,7 @@ async def _daily_backlog_mail_loop():
             ):
                 tickets = load_data(TICKET_JSON)
                 users = load_data(USERS_JSON)
-                port = os.environ.get("PORT", "8508")
+                port = os.environ.get("PORT", "8504")
                 await asyncio.to_thread(
                     dispatch_backlog_digest_emails,
                     tickets,
@@ -143,8 +143,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--port",
         type=int,
-        default=int(os.environ.get("PORT", "8508")),
-        help="Port to bind (default: 8508)",
+        default=int(os.environ.get("PORT", "8504")),
+        help="Port to bind (default: 8504)",
     )
     parser.add_argument(
         "--host",
