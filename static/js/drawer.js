@@ -1317,7 +1317,7 @@ export function openGuidedTourModal(stepIdx = 0) {
       if (store.product === "ajwine") {
         store.callbacks.navigate("ajwine", step.target_page || "overview");
       } else {
-        window.open(`/?tab=${encodeURIComponent(step.target_page || "overview")}`, "_blank", "noopener");
+        window.open(`/Ajwine?tab=${encodeURIComponent(step.target_page || "overview")}`, "_blank", "noopener");
       }
     }
   });
@@ -1373,7 +1373,7 @@ export function openToolQuickViewModal(tool) {
       </div>
     </div>
     <div class="ei-modal-foot">
-      <a class="ei-btn" href="/?tab=create&amp;tool=${encodeURIComponent(tool.title)}" target="_blank" rel="noopener">${icon("ticket", 14)}<span>Request Tool Support ↗</span></a>
+      <a class="ei-btn" href="/Ajwine?tab=create&amp;tool=${encodeURIComponent(tool.title)}" target="_blank" rel="noopener">${icon("ticket", 14)}<span>Request Tool Support ↗</span></a>
       <button type="button" class="ei-btn" id="qv-open-manual">${icon("book_open", 14)}<span>Full Guide &amp; Checklist</span></button>
       ${
         validUrl

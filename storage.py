@@ -1074,7 +1074,7 @@ def _format_backlog_line(t, base_url):
         f"- [{t['id']}] {t.get('summary', '')}\n"
         f"  Stage: {t.get('status')} | Priority: {t.get('priority_str')} | Deadline: {t.get('due_date')}{overdue_flag} ({ds}{prop})\n"
         f"  Owner: {t.get('assigned_to', 'Unassigned')} | Team: {t.get('team', '')}\n"
-        f"  Open Ticket: {base_url}/?ticket={t['id']}"
+        f"  Open Ticket: {base_url}/Ajwine?ticket={t['id']}"
     )
 
 
@@ -1204,7 +1204,7 @@ def notify_ticket_entered_backlog(
             f"- Assignee: {t.get('assigned_to', 'Unassigned')}\n"
             f"- Team: {t.get('team', '')}\n\n"
             f"Please review, accept the deadline or propose a revised date, and schedule into a sprint:\n"
-            f"{base_url}/?ticket={t['id']}\n\nBest regards,\n{actor_name}"
+            f"{base_url}/Ajwine?ticket={t['id']}\n\nBest regards,\n{actor_name}"
         )
         ok, msg = send_mail(
             email,

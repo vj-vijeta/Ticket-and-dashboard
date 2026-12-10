@@ -14,7 +14,7 @@ import uvicorn
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import FileResponse, HTMLResponse
+from starlette.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -73,7 +73,7 @@ class NoStaleCacheMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         response = await call_next(request)
         path = request.url.path
-        if path.startswith("/static/") or path in ("/", "/app&guide", "/apps"):
+        if path.startswith("/static/") or path in ("/", "/Ajwine", "/ajwine", "/app&guide", "/apps"):
             response.headers["Cache-Control"] = "no-cache, must-revalidate"
         return response
 
@@ -84,6 +84,12 @@ def _render_shell(app_mode: str, title: str):
     html = html.replace('data-app="ajwine"', f'data-app="{app_mode}"', 1)
     html = html.replace("<title>Ei Ajwine</title>", f"<title>{title}</title>", 1)
     return HTMLResponse(html)
+
+
+async def redirect_root_to_ajwine(request):
+    qs = request.url.query
+    target = f"/Ajwine?{qs}" if qs else "/Ajwine"
+    return RedirectResponse(url=target, status_code=302)
 
 
 async def serve_ajwine(request):
@@ -116,8 +122,12 @@ routes = list(API_ROUTES) + [
     Route("/app&guide", serve_apps_guide, methods=["GET"]),
     Route("/apps", serve_apps_guide, methods=["GET"]),
     Route("/apps/{rest:path}", serve_apps_guide, methods=["GET"]),
-    Route("/", serve_ajwine, methods=["GET"]),
-    Route("/{full_path:path}", serve_ajwine, methods=["GET"]),
+    Route("/Ajwine", serve_ajwine, methods=["GET"]),
+    Route("/Ajwine/{rest:path}", serve_ajwine, methods=["GET"]),
+    Route("/ajwine", serve_ajwine, methods=["GET"]),
+    Route("/ajwine/{rest:path}", serve_ajwine, methods=["GET"]),
+    Route("/", redirect_root_to_ajwine, methods=["GET"]),
+    Route("/{full_path:path}", redirect_root_to_ajwine, methods=["GET"]),
 ]
 
 app = Starlette(

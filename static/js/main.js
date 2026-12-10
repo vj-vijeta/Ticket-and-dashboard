@@ -137,7 +137,7 @@ function navigate(product, targetPage) {
     if (targetProd === "apps") {
       window.open("/app&guide", "_blank", "noopener");
     } else {
-      const qs = targetPage && targetPage !== "overview" ? `/?tab=${encodeURIComponent(targetPage)}` : "/";
+      const qs = targetPage && targetPage !== "overview" ? `/Ajwine?tab=${encodeURIComponent(targetPage)}` : "/Ajwine";
       window.open(qs, "_blank", "noopener");
     }
     return;
@@ -177,7 +177,7 @@ function renderSidebar() {
     if (bKicker) bKicker.textContent = "Platform Directory";
     if (bName) bName.textContent = "Ei Apps & Guides";
   } else {
-    if (bLink) bLink.setAttribute("href", "/");
+    if (bLink) bLink.setAttribute("href", "/Ajwine");
     if (bKicker) bKicker.textContent = "Ticketing & Deadlines";
     if (bName) bName.textContent = "Ei Ajwine";
   }
@@ -303,7 +303,7 @@ function renderSidebar() {
           <span><span class="ei-live-dot"></span>Live Catalog</span>
           <span>${dir.length} platforms</span>
         </div>
-        <a class="ei-ext-app-link" href="/" target="_blank" rel="noopener">
+        <a class="ei-ext-app-link" href="/Ajwine" target="_blank" rel="noopener">
           <span>${icon("kanban", 14)} Ei Ajwine Tickets</span>
           ${icon("external_link", 13)}
         </a>

@@ -361,7 +361,7 @@ function renderOperatingManuals(viewport, dir) {
                         <strong>Need Support or an Enhancement for ${esc(tool.title)}?</strong>
                         <div class="small muted">Opens Ei Ajwine in a new tab with this platform pre-filled.</div>
                       </div>
-                      <a class="ei-btn ei-btn-primary ei-btn-sm" href="/?tab=create&amp;tool=${encodeURIComponent(tool.title)}" target="_blank" rel="noopener">${icon("ticket", 14)}<span>Request Support ↗</span></a>
+                      <a class="ei-btn ei-btn-primary ei-btn-sm" href="/Ajwine?tab=create&amp;tool=${encodeURIComponent(tool.title)}" target="_blank" rel="noopener">${icon("ticket", 14)}<span>Request Support ↗</span></a>
                     </div>
                   </div>`
             }
@@ -601,7 +601,7 @@ function renderPlaybookExport(viewport, dir) {
           <li><b>1-Click Escalation</b>: Open any platform's Guide and click <i>Request Support</i> to create a pre-filled Ajwine ticket automatically.</li>
         </ul>
         <div>
-          <a class="ei-btn ei-btn-primary" href="/" target="_blank" rel="noopener">${icon("kanban", 15)}<span>Open Ei Ajwine (Separate App) ↗</span></a>
+          <a class="ei-btn ei-btn-primary" href="/Ajwine" target="_blank" rel="noopener">${icon("kanban", 15)}<span>Open Ei Ajwine (Separate App) ↗</span></a>
         </div>
       </div>
 
