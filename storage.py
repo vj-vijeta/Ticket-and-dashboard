@@ -20,16 +20,19 @@ import pymongo
 import requests
 
 from config import (
+    AJWINE_ISSUE_TYPES,
     AJWINE_PRIORITIES,
     AJWINE_STATUSES,
     BASE_DIR,
     COLLECTION_MAP,
     DEADLINE_STATUSES,
     DEFAULT_EPICS,
+    DEFAULT_ISSUE_CHECKLISTS,
     DEFAULT_USERS,
     DEPARTMENT_TEAMS_MAP,
     DEPARTMENTS_LIST,
     DIRECTORY_JSON,
+    ISSUE_CHECKLISTS_JSON,
     LEGACY_TEAM_ALIAS_MAP,
     PRIORITY_INT_TO_STR,
     REQUIRED_CASES_SEED,
@@ -1516,3 +1519,151 @@ def search_tickets_engine(
 
     scored.sort(key=lambda x: x[1], reverse=True)
     return [x[0] for x in scored]
+
+
+# --- PER-ASSIGNEE ISSUE TYPES & CHECKLISTS ENGINE ---
+DEFAULT_ASSIGNEE_KEY = "__DEFAULT__"
+
+
+def _clean_checklist_items(items):
+    cleaned = []
+    seen = set()
+    for raw in (items or []):
+        text = str(raw.get("title", "") if isinstance(raw, dict) else raw).strip()
+        if text and text.lower() not in seen:
+            seen.add(text.lower())
+            cleaned.append(text)
+    return cleaned
+
+
+def load_issue_checklist_rules():
+    """Loads stored per-assignee & workspace-default issue type checklist rules."""
+    raw = load_data(ISSUE_CHECKLISTS_JSON)
+    rules = []
+    if isinstance(raw, list):
+        for r in raw:
+            if not isinstance(r, dict):
+                continue
+            assignee = str(r.get("assignee") or "").strip()
+            issue_type = str(r.get("issue_type") or "").strip()
+            if not assignee or not issue_type:
+                continue
+            rules.append(
+                {
+                    "id": str(r.get("id") or generate_short_id("ICT", [x["id"] for x in rules])),
+                    "assignee": assignee,
+                    "issue_type": issue_type,
+                    "description": str(r.get("description") or "").strip(),
+                    "checklist": _clean_checklist_items(r.get("checklist", [])),
+                    "updated_by": str(r.get("updated_by") or assignee).strip(),
+                    "updated_at": str(r.get("updated_at") or "").strip(),
+                }
+            )
+    return rules
+
+
+def get_issue_checklist_catalog(rules=None):
+    """Builds the structured catalog of global & per-assignee issue types and checklists."""
+    if rules is None:
+        rules = load_issue_checklist_rules()
+
+    global_defaults = {k: list(v) for k, v in DEFAULT_ISSUE_CHECKLISTS.items()}
+    global_descriptions = {k: v.get("desc", "") for k, v in AJWINE_ISSUE_TYPES.items()}
+    by_assignee = {}
+    all_types = list(AJWINE_ISSUE_TYPES.keys())
+    all_types_low = {t.lower() for t in all_types}
+
+    for r in rules:
+        ass = r["assignee"]
+        it = r["issue_type"]
+        if it.lower() not in all_types_low:
+            all_types.append(it)
+            all_types_low.add(it.lower())
+
+        if ass == DEFAULT_ASSIGNEE_KEY:
+            global_defaults[it] = list(r["checklist"])
+            if r["description"]:
+                global_descriptions[it] = r["description"]
+        else:
+            by_assignee.setdefault(ass, []).append(
+                {
+                    "id": r["id"],
+                    "assignee": ass,
+                    "issue_type": it,
+                    "description": r["description"],
+                    "checklist": list(r["checklist"]),
+                    "is_custom": it not in AJWINE_ISSUE_TYPES,
+                    "updated_by": r["updated_by"],
+                    "updated_at": r["updated_at"],
+                }
+            )
+
+    return {
+        "rules": rules,
+        "global_defaults": global_defaults,
+        "global_descriptions": global_descriptions,
+        "by_assignee": by_assignee,
+        "all_issue_types": all_types,
+    }
+
+
+def resolve_checklist_for(assignee, issue_type, rules=None):
+    """Returns checklist item strings for (assignee, issue_type), falling back to global defaults."""
+    cat = get_issue_checklist_catalog(rules)
+    ass_clean = str(assignee or "").strip()
+    it_clean = str(issue_type or "").strip()
+    if ass_clean and ass_clean in cat["by_assignee"]:
+        for entry in cat["by_assignee"][ass_clean]:
+            if entry["issue_type"].lower() == it_clean.lower():
+                return list(entry["checklist"])
+    for k, vals in cat["global_defaults"].items():
+        if k.lower() == it_clean.lower():
+            return list(vals)
+    return []
+
+
+def upsert_issue_checklist_rule(assignee, issue_type, checklist, description="", actor_name="Workspace User"):
+    """Creates or updates an Issue Type + Checklist rule for a specific assignee (or __DEFAULT__)."""
+    rules = load_issue_checklist_rules()
+    ass_clean = str(assignee or "").strip()
+    it_clean = str(issue_type or "").strip()
+    desc_clean = str(description or "").strip()
+    items = _clean_checklist_items(checklist)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    existing = next(
+        (r for r in rules if r["assignee"].lower() == ass_clean.lower() and r["issue_type"].lower() == it_clean.lower()),
+        None,
+    )
+    if existing:
+        existing["assignee"] = ass_clean
+        existing["issue_type"] = it_clean
+        existing["description"] = desc_clean
+        existing["checklist"] = items
+        existing["updated_by"] = actor_name
+        existing["updated_at"] = now_str
+        saved_rule = existing
+    else:
+        saved_rule = {
+            "id": generate_short_id("ICT", [r["id"] for r in rules]),
+            "assignee": ass_clean,
+            "issue_type": it_clean,
+            "description": desc_clean,
+            "checklist": items,
+            "updated_by": actor_name,
+            "updated_at": now_str,
+        }
+        rules.append(saved_rule)
+
+    save_data(rules, ISSUE_CHECKLISTS_JSON)
+    return saved_rule, get_issue_checklist_catalog(rules)
+
+
+def delete_issue_checklist_rule(rule_id):
+    """Deletes a stored Issue Type + Checklist rule by ID."""
+    rules = load_issue_checklist_rules()
+    new_rules = [r for r in rules if r["id"] != rule_id]
+    if len(new_rules) == len(rules):
+        return False, get_issue_checklist_catalog(rules)
+    save_data(new_rules, ISSUE_CHECKLISTS_JSON)
+    return True, get_issue_checklist_catalog(new_rules)

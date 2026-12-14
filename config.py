@@ -33,6 +33,7 @@ TICKET_JSON = "tickets_db.json"
 DIRECTORY_JSON = "directory_db.json"
 USERS_JSON = "users_db.json"
 TEAMS_JSON = "teams_db.json"
+ISSUE_CHECKLISTS_JSON = "issue_checklists_db.json"
 
 COLLECTION_MAP = {
     TICKET_JSON: "tickets",
@@ -43,6 +44,8 @@ COLLECTION_MAP = {
     "users": "users",
     TEAMS_JSON: "teams",
     "teams": "teams",
+    ISSUE_CHECKLISTS_JSON: "issue_checklists",
+    "issue_checklists": "issue_checklists",
 }
 
 # --- DEPARTMENTS & TEAMS ---
@@ -120,6 +123,38 @@ AJWINE_ISSUE_TYPES = {
     "Campaign": {"svg": "megaphone", "mat": ":material/campaign:", "color": "#ea580c", "bg": "#ffedd5", "border": "#fdba74", "desc": "Poster, copy, email or WhatsApp campaign"},
     "Epic": {"svg": "rocket", "mat": ":material/rocket_launch:", "color": "#7c3aed", "bg": "#ede9fe", "border": "#c4b5fd", "desc": "High-level strategic initiative or milestone"},
     "Sub-task": {"svg": "clipboard_check", "mat": ":material/checklist:", "color": "#475569", "bg": "#f1f5f9", "border": "#cbd5e1", "desc": "Granular checklist action item"},
+}
+
+DEFAULT_ISSUE_CHECKLISTS = {
+    "Story": [
+        "Confirm requirements and acceptance criteria",
+        "Build and test feature or dashboard deliverable",
+        "Share preview and collect stakeholder sign-off",
+    ],
+    "Bug": [
+        "Reproduce issue and identify root cause",
+        "Implement fix and verify edge cases",
+        "Confirm resolution with requester",
+    ],
+    "Task": [
+        "Review scope, inputs, and dependencies",
+        "Execute task deliverables",
+        "Verify output quality before completion",
+    ],
+    "Campaign": [
+        "Finalize creative copy, visuals, and target audience",
+        "Verify links, dates, and brand guidelines",
+        "Publish campaign and confirm delivery metrics",
+    ],
+    "Epic": [
+        "Define milestones and linked tickets",
+        "Review timeline and team capacity",
+        "Confirm final milestone sign-off",
+    ],
+    "Sub-task": [
+        "Complete sub-task deliverable",
+        "Update parent ticket status",
+    ],
 }
 
 AJWINE_STATUSES = [

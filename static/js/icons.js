@@ -75,6 +75,7 @@ const ICON_PATHS = {
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   forum: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   sitemap: '<rect x="9" y="3" width="6" height="4" rx="1"/><rect x="3" y="17" width="6" height="4" rx="1"/><rect x="15" y="17" width="6" height="4" rx="1"/><path d="M12 7v5M6 17v-3a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/>',
+  chevron_up: '<path d="m18 15-6-6-6 6"/>',
 };
 
 const AVATAR_PALETTE = ["#0d9488", "#4f46e5", "#ea580c", "#7c3aed", "#0284c7", "#059669", "#db2777"];

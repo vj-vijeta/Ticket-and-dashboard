@@ -60,14 +60,21 @@ export const store = {
     backlogPlanTicketId: "",
     intakeTemplateId: "",
     intakeMode: "quick", // quick | agile
+    intakeAssignee: "",
+    intakeIssueType: "",
+    intakeChecklist: [], // [{ title, included }]
     insightsTab: "capacity", // capacity | analytics | standup | workflow
     capDept: "All Departments",
     capTeam: "All Teams",
     anTeam: "All Teams",
     standupSprint: "All Sprints",
-    wsTab: "assigned", // assigned | submitted | handover
+    wsTab: "assigned", // assigned | submitted | checklists | handover
     wsSearch: "",
     wsHideDone: false,
+    wsChecklistTarget: "",
+    wsChecklistEditType: "",
+    wsChecklistEditDesc: "",
+    wsChecklistDraftItems: [],
     adminTab: "triage", // triage | leaderboard | users | org | directory | backup
     adminSearch: "",
     adminScope: "All Issues",
@@ -152,6 +159,85 @@ export function syncStoreTickets(resp) {
     if (idx >= 0) store.data.tickets[idx] = resp.ticket;
     else store.data.tickets.push(resp.ticket);
   }
+}
+
+// ============================================================
+// PER-ASSIGNEE ISSUE TYPES & CHECKLIST HELPERS
+// ============================================================
+export function getAllIssueTypeNames() {
+  const builtIn = Object.keys(store.data?.config?.issue_types || {});
+  const fromCatalog = store.data?.issue_checklists?.all_issue_types || [];
+  const fromTickets = (store.data?.tickets || []).map((t) => t.issue_type).filter(Boolean);
+  const out = [];
+  const seen = new Set();
+  for (const name of [...builtIn, ...fromCatalog, ...fromTickets]) {
+    const clean = String(name || "").trim();
+    if (clean && !seen.has(clean.toLowerCase())) {
+      seen.add(clean.toLowerCase());
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+export function getAssigneeIssueTypeOptions(assigneeName) {
+  const cat = store.data?.issue_checklists || {};
+  const builtIn = Object.keys(store.data?.config?.issue_types || {});
+  const globalDefaults = cat.global_defaults || {};
+  const globalDescs = cat.global_descriptions || {};
+  const assKey = String(assigneeName || "").trim();
+
+  const assigneeRules = assKey && assKey !== "Unassigned" ? cat.by_assignee?.[assKey] || [] : [];
+  const customMap = new Map();
+  const custom = [];
+
+  for (const r of assigneeRules) {
+    const entry = {
+      id: r.id,
+      name: r.issue_type,
+      description: r.description || globalDescs[r.issue_type] || "",
+      checklist: Array.isArray(r.checklist) ? [...r.checklist] : [],
+      source: "assignee",
+      isCustom: !builtIn.includes(r.issue_type),
+    };
+    custom.push(entry);
+    customMap.set(r.issue_type.toLowerCase(), entry);
+  }
+
+  const standard = [];
+  for (const name of builtIn) {
+    if (customMap.has(name.toLowerCase())) continue;
+    standard.push({
+      id: "",
+      name,
+      description: globalDescs[name] || store.data?.config?.issue_types?.[name]?.desc || "",
+      checklist: Array.isArray(globalDefaults[name]) ? [...globalDefaults[name]] : [],
+      source: "default",
+      isCustom: false,
+    });
+  }
+
+  return {
+    custom,
+    standard,
+    hasCustom: custom.length > 0,
+    all: [...custom, ...standard],
+  };
+}
+
+export function getChecklistForAssigneeType(assigneeName, issueType) {
+  const itClean = String(issueType || "").trim();
+  if (!itClean) return { items: [], source: "default", description: "" };
+  const opts = getAssigneeIssueTypeOptions(assigneeName);
+  const found = opts.all.find((x) => x.name.toLowerCase() === itClean.toLowerCase());
+  if (found) {
+    return {
+      items: [...found.checklist],
+      source: found.source,
+      description: found.description || "",
+    };
+  }
+  return { items: [], source: "default", description: "" };
 }
 
 // ============================================================

@@ -29,21 +29,26 @@ from config import (
 from guide_data import RBAC_MATRIX, SECTION_GUIDES, TOOL_USE_CASES, TOUR_STEPS
 from storage import (
     ADMIN_PASSWORD,
+    DEFAULT_ASSIGNEE_KEY,
     SENDER_EMAIL,
     SENDER_PWD,
     build_backlog_notification_plan,
+    delete_issue_checklist_rule,
     dispatch_backlog_digest_emails,
     dispatch_creation_emails,
     extract_sent_from_address,
     generate_short_id,
+    get_issue_checklist_catalog,
     get_user_by_name,
     is_mongo_available,
     load_backlog_notify_config,
     load_data,
+    load_issue_checklist_rules,
     load_org_structure,
     merge_required_cases,
     normalize_ticket,
     notify_ticket_entered_backlog,
+    resolve_checklist_for,
     resolve_sender_credentials,
     save_backlog_notify_config,
     save_data,
@@ -51,6 +56,7 @@ from storage import (
     search_tickets_engine,
     send_mail,
     suggest_deadline_date,
+    upsert_issue_checklist_rule,
 )
 
 _BOOTSTRAPPED_ONCE = False
@@ -160,6 +166,7 @@ async def api_bootstrap(request):
             "directory": directory,
             "storage_mode": "MongoDB + Local JSON" if is_mongo_available() else "Local JSON + Cloud Sync",
             "backlog_notify_config": load_backlog_notify_config(),
+            "issue_checklists": get_issue_checklist_catalog(),
             "server_time": datetime.now().isoformat(),
             "config": {
                 "issue_types": AJWINE_ISSUE_TYPES,
@@ -391,6 +398,9 @@ async def api_create_ticket(request):
             subtasks.append({"title": str(s["title"]).strip(), "done": bool(s.get("done", False))})
         elif isinstance(s, str) and s.strip():
             subtasks.append({"title": s.strip(), "done": False})
+    if not subtasks and body.get("apply_default_checklist", True):
+        for item in resolve_checklist_for(assigned_to, issue_type):
+            subtasks.append({"title": item, "done": False})
 
     t_id = generate_short_id("EI", [x.get("id") for x in tickets])
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -554,8 +564,8 @@ async def api_update_ticket(request):
     if "priority_str" in body and body["priority_str"] in AJWINE_PRIORITIES:
         t["priority_str"] = body["priority_str"]
         t["priority"] = AJWINE_PRIORITIES[body["priority_str"]]["level"]
-    if "issue_type" in body and body["issue_type"] in AJWINE_ISSUE_TYPES:
-        t["issue_type"] = body["issue_type"]
+    if "issue_type" in body and str(body["issue_type"]).strip():
+        t["issue_type"] = str(body["issue_type"]).strip()
     if "team" in body and str(body["team"]).strip():
         t["team"] = str(body["team"]).strip()
     if "component" in body and str(body["component"]).strip():
@@ -1810,6 +1820,100 @@ async def api_backlogs_notify_config(request):
     return JSONResponse({"ok": True, "config": cfg})
 
 
+# ============================================================
+# PER-ASSIGNEE ISSUE TYPES & CHECKLISTS (SELF-SERVICE BY ASSIGNEE)
+# ============================================================
+async def api_issue_checklists_get(request):
+    cat = get_issue_checklist_catalog()
+    assignee = str(request.query_params.get("assignee") or "").strip()
+    if assignee:
+        return JSONResponse(
+            {
+                "ok": True,
+                "assignee": assignee,
+                "custom_types": cat["by_assignee"].get(assignee, []),
+                "issue_checklists": cat,
+            }
+        )
+    return JSONResponse({"ok": True, "issue_checklists": cat})
+
+
+async def api_issue_checklists_upsert(request):
+    body = await _json_body(request)
+    users = load_data(USERS_JSON)
+    actor = _resolve_actor(request, users, body)
+
+    if not actor["user"]:
+        return JSONResponse(
+            {"ok": False, "error": "Please sign in first to create or customize Issue Types & Checklists."},
+            status_code=401,
+        )
+
+    target_assignee = str(body.get("assignee") or actor["user"]["name"]).strip()
+    issue_type = str(body.get("issue_type") or "").strip()
+    description = str(body.get("description") or "").strip()
+    raw_checklist = body.get("checklist", [])
+
+    if not issue_type:
+        return JSONResponse({"ok": False, "error": "Issue Type name is required."}, status_code=400)
+
+    # Assignees can freely manage their own Issue Types & Checklists; Admins can manage any assignee or workspace defaults
+    if not actor["is_admin"]:
+        if target_assignee.lower() != actor["user"]["name"].lower():
+            return JSONResponse(
+                {"ok": False, "error": "You can only create or edit Issue Types & Checklists for your own profile."},
+                status_code=403,
+            )
+        target_assignee = actor["user"]["name"]
+    elif target_assignee in ("Workspace Defaults", "Default", DEFAULT_ASSIGNEE_KEY):
+        target_assignee = DEFAULT_ASSIGNEE_KEY
+
+    if isinstance(raw_checklist, str):
+        checklist_items = [ln.strip() for ln in raw_checklist.splitlines() if ln.strip()]
+    elif isinstance(raw_checklist, list):
+        checklist_items = raw_checklist
+    else:
+        checklist_items = []
+
+    if not checklist_items:
+        return JSONResponse(
+            {"ok": False, "error": "Please add at least one checklist item for this Issue Type."},
+            status_code=400,
+        )
+
+    rule, catalog = upsert_issue_checklist_rule(
+        assignee=target_assignee,
+        issue_type=issue_type,
+        checklist=checklist_items,
+        description=description,
+        actor_name=actor["name"],
+    )
+    return JSONResponse({"ok": True, "rule": rule, "issue_checklists": catalog})
+
+
+async def api_issue_checklists_delete(request):
+    rule_id = request.path_params["rule_id"]
+    users = load_data(USERS_JSON)
+    actor = _resolve_actor(request, users)
+
+    if not actor["user"]:
+        return JSONResponse({"ok": False, "error": "Please sign in first."}, status_code=401)
+
+    rules = load_issue_checklist_rules()
+    target = next((r for r in rules if r["id"] == rule_id), None)
+    if not target:
+        return JSONResponse({"ok": False, "error": "Issue Type rule not found."}, status_code=404)
+
+    if not actor["is_admin"] and target["assignee"].lower() != actor["user"]["name"].lower():
+        return JSONResponse(
+            {"ok": False, "error": "You can only delete your own Issue Types & Checklists."},
+            status_code=403,
+        )
+
+    _, catalog = delete_issue_checklist_rule(rule_id)
+    return JSONResponse({"ok": True, "issue_checklists": catalog})
+
+
 API_ROUTES = [
     Route("/api/bootstrap", api_bootstrap, methods=["GET"]),
     Route("/api/tickets/search", api_search_tickets, methods=["GET"]),
@@ -1825,6 +1929,9 @@ API_ROUTES = [
     Route("/api/tickets/{ticket_id}/worklogs", api_ticket_worklogs, methods=["POST"]),
     Route("/api/tickets/{ticket_id}/comments", api_ticket_comments, methods=["POST"]),
     Route("/api/tickets/{ticket_id}/handover", api_ticket_handover, methods=["POST"]),
+    Route("/api/issue-checklists", api_issue_checklists_get, methods=["GET"]),
+    Route("/api/issue-checklists", api_issue_checklists_upsert, methods=["POST"]),
+    Route("/api/issue-checklists/{rule_id}", api_issue_checklists_delete, methods=["DELETE"]),
     Route("/api/backlogs/notify-preview", api_backlogs_notify_preview, methods=["GET", "POST"]),
     Route("/api/backlogs/notify", api_backlogs_notify_send, methods=["POST"]),
     Route("/api/backlogs/notify-config", api_backlogs_notify_config, methods=["PUT"]),

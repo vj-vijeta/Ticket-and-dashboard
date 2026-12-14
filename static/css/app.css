@@ -528,6 +528,41 @@ pre.ei-pre { background: var(--card-2); border: 1px solid var(--border); border-
 .tk-actions { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); }
 .ei-filter-panel { padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Cascading Assignee -> Issue Type -> Checklist Flow */
+.ei-cascade-box {
+  padding: 16px 18px;
+  border-radius: 13px;
+  background: var(--surface-2, var(--soft));
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--brand);
+}
+.ei-cascade-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--card);
+  color: var(--ink-3);
+  font-size: 0.83rem;
+}
+.ei-cascade-checklist {
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.ei-chk-builder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--surface-2, var(--soft));
+  border: 1px solid var(--border);
+}
+
 /* Dedicated accent for standalone Ei Apps & Guides (/app&guide) */
 [data-app="apps"] .ei-top-ribbon { background: linear-gradient(90deg, #312e81 0%, #4f46e5 55%, #06b6d4 100%); }
 [data-app="apps"] .ei-omnibox:focus-within { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18); }

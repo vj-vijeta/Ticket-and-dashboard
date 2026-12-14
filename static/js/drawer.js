@@ -10,6 +10,9 @@ import {
   esc,
   formatFriendlyDate,
   formatHMS,
+  getAllIssueTypeNames,
+  getAssigneeIssueTypeOptions,
+  getChecklistForAssigneeType,
   getWorkTimerElapsedSec,
   issueTypeIcon,
   issueTypeTone,
@@ -616,7 +619,7 @@ export function renderTicketDrawer() {
               <div class="ei-field c-4">
                 <label class="ei-label">Issue Type</label>
                 <select class="ei-select" name="issue_type">
-                  ${Object.keys(cfg.issue_types).map((k) => `<option value="${esc(k)}" ${k === t.issue_type ? "selected" : ""}>${esc(k)}</option>`).join("")}
+                  ${getAllIssueTypeNames().map((k) => `<option value="${esc(k)}" ${k === t.issue_type ? "selected" : ""}>${esc(k)}</option>`).join("")}
                 </select>
               </div>
               <div class="ei-field c-4">
@@ -1074,6 +1077,17 @@ export async function openConfirmSubmissionModal(ticketPayload, notifications, o
         <div style="white-space:pre-line;" class="muted mt-8">${esc(ticketPayload.requirements)}</div>
       </div>
 
+      ${
+        (ticketPayload.subtasks || []).length
+          ? `<div class="ei-soft small">
+              <div><strong>Attached Checklist (${ticketPayload.subtasks.length} item${ticketPayload.subtasks.length > 1 ? "s" : ""}):</strong></div>
+              <ul style="margin:6px 0 0 18px; padding:0; color:var(--ink-2);">
+                ${ticketPayload.subtasks.map((s) => `<li>${esc(typeof s === "string" ? s : s?.title || "")}</li>`).join("")}
+              </ul>
+            </div>`
+          : ""
+      }
+
       <div class="ei-banner tone-teal" style="margin-bottom:0;">
         ${icon("mail", 18)}
         <div class="small">
@@ -1119,13 +1133,19 @@ export async function openConfirmSubmissionModal(ticketPayload, notifications, o
   });
 }
 
-// 4. QUICK ADD ISSUE MODAL (WITH MANDATORY DEADLINE & TEMPLATES)
+// 4. QUICK ADD ISSUE MODAL (CASCADING ASSIGNEE -> ISSUE TYPE -> CHECKLIST)
 export function openQuickCreateModal() {
   const cfg = store.data.config;
   const templates = cfg.templates || [];
   const teams = store.data.org?.teams || [];
   const activeUsers = (store.data.users || []).filter((u) => u.status !== "Inactive").map((u) => u.name);
+  const byAssigneeMap = store.data?.issue_checklists?.by_assignee || {};
   const defaultDue = cfg.suggested_deadlines?.Medium || new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+
+  let currentTpl = null;
+  let qcAssignee = "";
+  let qcIssueType = "";
+  let qcChecklist = []; // [{ title, included }]
 
   const card = showModal(
     `
@@ -1147,11 +1167,8 @@ export function openQuickCreateModal() {
             <label class="ei-label">Ticket Headline / Summary <span class="req">*</span></label>
             <input type="text" class="ei-input" id="qc-summary" placeholder="Concise summary of what needs to be delivered" required />
           </div>
-          <div class="ei-field c-4">
-            <label class="ei-label">Issue Type</label>
-            <select class="ei-select" id="qc-type">
-              ${Object.keys(cfg.issue_types).map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}
-            </select>
+          <div class="ei-field c-12">
+            <div id="qc-cascade-box" class="ei-cascade-box"></div>
           </div>
           <div class="ei-field c-4">
             <label class="ei-label">Priority</label>
@@ -1164,25 +1181,18 @@ export function openQuickCreateModal() {
             <input type="date" class="ei-input" id="qc-due" value="${esc(defaultDue)}" required />
           </div>
           <div class="ei-field c-4">
-            <label class="ei-label">Assignee</label>
-            <select class="ei-select" id="qc-ass">
-              <option value="Unassigned">Unassigned</option>
-              ${activeUsers.map((u) => `<option value="${esc(u)}">${esc(u)}</option>`).join("")}
-            </select>
-          </div>
-          <div class="ei-field c-4">
             <label class="ei-label">Story Points</label>
             <select class="ei-select" id="qc-pts">
               ${[1, 2, 3, 5, 8, 13].map((p) => `<option value="${p}" ${p === 2 ? "selected" : ""}>${p} pts</option>`).join("")}
             </select>
           </div>
-          <div class="ei-field c-4">
+          <div class="ei-field c-6">
             <label class="ei-label">Sprint</label>
             <select class="ei-select" id="qc-sprint">
               ${cfg.sprints.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("")}
             </select>
           </div>
-          <div class="ei-field c-12">
+          <div class="ei-field c-6">
             <label class="ei-label">Team</label>
             <select class="ei-select" id="qc-team">
               ${teams.map((tm) => `<option value="${esc(tm)}">${esc(tm)}</option>`).join("")}
@@ -1204,7 +1214,161 @@ export function openQuickCreateModal() {
     true
   );
 
-  let currentTpl = null;
+  function loadQcChecklist() {
+    const res = getChecklistForAssigneeType(qcAssignee, qcIssueType);
+    const merged = [];
+    const seen = new Set();
+    for (const item of res.items || []) {
+      const clean = String(item || "").trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        merged.push({ title: clean, included: true });
+      }
+    }
+    for (const s of currentTpl?.subtasks || []) {
+      const clean = String(typeof s === "string" ? s : s?.title || "").trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        merged.push({ title: clean, included: true });
+      }
+    }
+    qcChecklist = merged;
+  }
+
+  function renderQcCascade() {
+    const box = card?.querySelector("#qc-cascade-box");
+    if (!box) return;
+    const opts = qcAssignee ? getAssigneeIssueTypeOptions(qcAssignee) : null;
+    const selObj = opts ? opts.all.find((x) => x.name.toLowerCase() === qcIssueType.toLowerCase()) || null : null;
+
+    box.innerHTML = `
+      <div class="ei-form-grid">
+        <div class="ei-field ${qcAssignee ? "c-6" : "c-12"}">
+          <label class="ei-label">1. Select Assignee <span class="req">*</span></label>
+          <select class="ei-select" id="qc-ass" required>
+            <option value="" ${!qcAssignee ? "selected" : ""}>-- Choose Assignee to load Issue Types --</option>
+            <option value="Unassigned" ${qcAssignee === "Unassigned" ? "selected" : ""}>Unassigned (Standard Issue Types)</option>
+            ${activeUsers
+              .map((u) => {
+                const cnt = (byAssigneeMap[u] || []).length;
+                return `<option value="${esc(u)}" ${qcAssignee === u ? "selected" : ""}>${esc(u)}${cnt ? ` (${cnt} custom)` : ""}</option>`;
+              })
+              .join("")}
+          </select>
+        </div>
+        ${
+          qcAssignee
+            ? `<div class="ei-field c-6">
+                <label class="ei-label">2. Issue Type <span class="req">*</span></label>
+                <select class="ei-select" id="qc-type" required>
+                  ${
+                    opts.custom.length
+                      ? `<optgroup label="${esc(qcAssignee)}'s Issue Types">
+                          ${opts.custom
+                            .map((it) => `<option value="${esc(it.name)}" ${it.name.toLowerCase() === qcIssueType.toLowerCase() ? "selected" : ""}>${esc(it.name)} (${it.checklist.length} items)</option>`)
+                            .join("")}
+                        </optgroup>`
+                      : ""
+                  }
+                  <optgroup label="Standard Issue Types">
+                    ${opts.standard
+                      .map((it) => `<option value="${esc(it.name)}" ${it.name.toLowerCase() === qcIssueType.toLowerCase() ? "selected" : ""}>${esc(it.name)}</option>`)
+                      .join("")}
+                  </optgroup>
+                </select>
+              </div>`
+            : `<div class="ei-field c-12">
+                <div class="ei-cascade-hint">${icon("arrow_right", 13)}<span>Select an <b>Assignee</b> above to reveal their Issue Types &amp; Checklist.</span></div>
+              </div>`
+        }
+      </div>
+      ${
+        qcAssignee && qcIssueType
+          ? `<div class="ei-cascade-checklist mt-12">
+              <div class="row-between mb-8">
+                <strong style="font-size:0.82rem;">3. Checklist for "${esc(qcIssueType)}" (${qcChecklist.filter((c) => c.included).length})</strong>
+                <span class="pill ${selObj?.source === "assignee" ? "tone-violet" : "tone-slate"}">${selObj?.source === "assignee" ? `${esc(qcAssignee)}'s Checklist` : "Default"}</span>
+              </div>
+              <div class="stack-sm mb-8">
+                ${
+                  qcChecklist.length
+                    ? qcChecklist
+                        .map(
+                          (c, idx) => `
+                          <div class="ei-chk-builder-row">
+                            <label class="ei-check grow">
+                              <input type="checkbox" ${c.included ? "checked" : ""} data-qc-chk-toggle="${idx}" />
+                              <span class="small" style="${c.included ? "" : "text-decoration:line-through; opacity:0.55;"}">${esc(c.title)}</span>
+                            </label>
+                            <button type="button" class="ei-icon-btn sm" data-qc-chk-del="${idx}">${icon("close", 11)}</button>
+                          </div>`
+                        )
+                        .join("")
+                    : `<div class="small muted">No checklist items yet.</div>`
+                }
+              </div>
+              <div class="row" style="gap:6px;">
+                <input type="text" class="ei-input grow" id="qc-add-chk-in" placeholder="Add checklist item..." style="height:32px; font-size:0.8rem;" />
+                <button type="button" class="ei-btn ei-btn-xs" id="qc-add-chk-btn">${icon("plus", 11)}<span>Add</span></button>
+              </div>
+            </div>`
+          : ""
+      }
+    `;
+
+    box.querySelector("#qc-ass")?.addEventListener("change", (ev) => {
+      qcAssignee = ev.target.value;
+      if (qcAssignee) {
+        const nextOpts = getAssigneeIssueTypeOptions(qcAssignee);
+        qcIssueType = (nextOpts.custom.length ? nextOpts.custom[0].name : "") || currentTpl?.issue_type || nextOpts.all[0]?.name || "Task";
+        loadQcChecklist();
+      } else {
+        qcIssueType = "";
+        qcChecklist = [];
+      }
+      renderQcCascade();
+    });
+
+    box.querySelector("#qc-type")?.addEventListener("change", (ev) => {
+      qcIssueType = ev.target.value;
+      loadQcChecklist();
+      renderQcCascade();
+    });
+
+    box.querySelectorAll("[data-qc-chk-toggle]").forEach((cb) =>
+      cb.addEventListener("change", () => {
+        const idx = Number(cb.getAttribute("data-qc-chk-toggle"));
+        if (qcChecklist[idx]) {
+          qcChecklist[idx].included = cb.checked;
+          renderQcCascade();
+        }
+      })
+    );
+    box.querySelectorAll("[data-qc-chk-del]").forEach((b) =>
+      b.addEventListener("click", () => {
+        qcChecklist.splice(Number(b.getAttribute("data-qc-chk-del")), 1);
+        renderQcCascade();
+      })
+    );
+    const addQcItem = () => {
+      const inp = box.querySelector("#qc-add-chk-in");
+      const v = inp?.value?.trim() || "";
+      if (!v) return;
+      qcChecklist.push({ title: v, included: true });
+      renderQcCascade();
+      box.querySelector("#qc-add-chk-in")?.focus();
+    };
+    box.querySelector("#qc-add-chk-btn")?.addEventListener("click", addQcItem);
+    box.querySelector("#qc-add-chk-in")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addQcItem();
+      }
+    });
+  }
+
+  renderQcCascade();
+
   card?.querySelector("#qc-pri")?.addEventListener("change", (ev) => {
     const sug = cfg.suggested_deadlines?.[ev.target.value];
     const dueEl = document.getElementById("qc-due");
@@ -1216,26 +1380,34 @@ export function openQuickCreateModal() {
     currentTpl = tpl;
     if (!tpl) return;
     document.getElementById("qc-summary").value = tpl.summary;
-    document.getElementById("qc-type").value = tpl.issue_type;
     document.getElementById("qc-pri").value = tpl.priority;
     document.getElementById("qc-pts").value = String(tpl.story_points);
     if (teams.includes(tpl.team)) document.getElementById("qc-team").value = tpl.team;
     document.getElementById("qc-req").value = tpl.requirements;
     const sug = cfg.suggested_deadlines?.[tpl.priority];
     if (sug) document.getElementById("qc-due").value = sug;
+    if (qcAssignee) {
+      qcIssueType = tpl.issue_type || qcIssueType;
+      loadQcChecklist();
+      renderQcCascade();
+    }
   });
 
   card?.querySelector("#qc-modal-form")?.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    if (!qcAssignee || !qcIssueType) {
+      toast("Please choose an Assignee and Issue Type first.", "error");
+      return;
+    }
     const pri = document.getElementById("qc-pri").value;
     const pts = Number(document.getElementById("qc-pts").value || 2);
     const payload = {
       mode: "quick_modal",
       summary: document.getElementById("qc-summary").value.trim(),
-      issue_type: document.getElementById("qc-type").value,
+      issue_type: qcIssueType,
       priority_str: pri,
       due_date: document.getElementById("qc-due").value,
-      assigned_to: document.getElementById("qc-ass").value,
+      assigned_to: qcAssignee,
       story_points: pts,
       estimated_hours: pts * 2,
       sprint: document.getElementById("qc-sprint").value,
@@ -1245,7 +1417,8 @@ export function openQuickCreateModal() {
       description: currentTpl?.description || "Created via Quick Add modal.",
       epic: currentTpl?.epic || cfg.epics[0],
       component: currentTpl?.component || "General",
-      subtasks: currentTpl?.subtasks || [],
+      subtasks: qcChecklist.filter((c) => c.included && c.title).map((c) => c.title),
+      apply_default_checklist: false,
       name: store.user?.name || "Workspace Member",
       email: store.user?.email || cfg.sender_email,
       source_note: "Created via Quick Add",

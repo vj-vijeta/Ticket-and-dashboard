@@ -651,6 +651,203 @@ export function renderMyWorkspaceView(viewport) {
             </div>`
       }
     `;
+  } else if (wsTab === "checklists") {
+    const admin = isAdminUser();
+    const activeUsers = users.filter((x) => x.status !== "Inactive").map((x) => x.name);
+    const cat = store.data?.issue_checklists || { global_defaults: {}, global_descriptions: {}, by_assignee: {} };
+    const builtInTypes = Object.keys(store.data?.config?.issue_types || {});
+
+    if (!store.ui.wsChecklistTarget || (!admin && store.ui.wsChecklistTarget !== u.name)) {
+      store.ui.wsChecklistTarget = u.name;
+    }
+    const targetAssignee = admin ? store.ui.wsChecklistTarget : u.name;
+    const isGlobalTarget = targetAssignee === "__DEFAULT__";
+    const targetLabel = isGlobalTarget ? "Workspace Defaults (Unassigned / Fallback)" : targetAssignee;
+
+    const configuredList = isGlobalTarget
+      ? Object.entries(cat.global_defaults || {}).map(([name, items]) => ({
+          id: (cat.rules || []).find((r) => r.assignee === "__DEFAULT__" && r.issue_type === name)?.id || "",
+          issue_type: name,
+          description: cat.global_descriptions?.[name] || "",
+          checklist: items || [],
+          is_custom: !builtInTypes.includes(name),
+        }))
+      : cat.by_assignee?.[targetAssignee] || [];
+
+    const draftItems = Array.isArray(store.ui.wsChecklistDraftItems) ? store.ui.wsChecklistDraftItems : [];
+
+    tabBody = `
+      <div class="stack">
+        ${
+          admin
+            ? `<div class="ei-card tight row-between" style="gap:12px;">
+                <div>
+                  <strong>Managing Issue Types &amp; Checklists For</strong>
+                  <div class="small muted">As Admin you can configure Issue Types &amp; Checklists for yourself, any assignee, or Workspace Defaults.</div>
+                </div>
+                <select class="ei-select" id="ws-chk-target-sel" style="width:280px;">
+                  <option value="${esc(u.name)}" ${targetAssignee === u.name ? "selected" : ""}>My Profile (${esc(u.name)})</option>
+                  <option value="__DEFAULT__" ${isGlobalTarget ? "selected" : ""}>Workspace Defaults (Standard Fallback)</option>
+                  ${activeUsers
+                    .filter((nm) => nm !== u.name)
+                    .map((nm) => `<option value="${esc(nm)}" ${targetAssignee === nm ? "selected" : ""}>${esc(nm)}</option>`)
+                    .join("")}
+                </select>
+              </div>`
+            : ""
+        }
+
+        <div class="grid-2" style="align-items:start;">
+          <!-- Left: Add / Edit Issue Type & Checklist -->
+          <div class="ei-card stack">
+            <div>
+              <h3>${icon("plus", 17)} ${store.ui.wsChecklistEditType ? `Edit "${esc(store.ui.wsChecklistEditType)}"` : "Add Issue Type & Checklist"}</h3>
+              <div class="ei-card-sub">
+                When someone selects <b>${esc(targetLabel)}</b> as Assignee on a new ticket, these Issue Types and their checklist appear automatically.
+              </div>
+            </div>
+
+            <div class="ei-field">
+              <label class="ei-label">Quick-Pick a Standard Issue Type (or type a brand-new one below)</label>
+              <div class="ei-chips">
+                ${builtInTypes
+                  .map(
+                    (bt) =>
+                      `<button type="button" class="ei-chip-btn ${store.ui.wsChecklistEditType === bt ? "active" : ""}" data-ws-pick-std="${esc(bt)}">${esc(bt)}</button>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+
+            <form id="ws-chk-save-form" class="stack">
+              <div class="ei-field">
+                <label class="ei-label">Issue Type Name <span class="req">*</span></label>
+                <input
+                  type="text"
+                  class="ei-input"
+                  id="ws-chk-type-in"
+                  value="${esc(store.ui.wsChecklistEditType || "")}"
+                  placeholder="e.g. Dashboard Metric Change, Webinar Setup, Bug, SQL Extraction..."
+                  required
+                />
+              </div>
+
+              <div class="ei-field">
+                <label class="ei-label">Short Guidance for Requesters (Optional)</label>
+                <input
+                  type="text"
+                  class="ei-input"
+                  id="ws-chk-desc-in"
+                  value="${esc(store.ui.wsChecklistEditDesc || "")}"
+                  placeholder="e.g. Attach SQL table name or Figma link before submitting"
+                />
+              </div>
+
+              <div class="ei-field">
+                <label class="ei-label">Required Checklist Items (${draftItems.length}) <span class="req">*</span></label>
+                <div class="stack-sm mb-8" id="ws-chk-draft-list">
+                  ${
+                    draftItems.length
+                      ? draftItems
+                          .map(
+                            (it, idx) => `
+                            <div class="ei-chk-builder-row">
+                              <span class="step-num" style="width:20px; height:20px; font-size:0.72rem;">${idx + 1}</span>
+                              <span class="grow small">${esc(it)}</span>
+                              <button type="button" class="ei-icon-btn sm" data-ws-draft-up="${idx}" title="Move Up" ${idx === 0 ? "disabled" : ""}>${icon("chevron_up", 12)}</button>
+                              <button type="button" class="ei-icon-btn sm" data-ws-draft-down="${idx}" title="Move Down" ${idx === draftItems.length - 1 ? "disabled" : ""}>${icon("chevron_down", 12)}</button>
+                              <button type="button" class="ei-icon-btn sm" data-ws-draft-del="${idx}" title="Remove">${icon("close", 12)}</button>
+                            </div>`
+                          )
+                          .join("")
+                      : `<div class="ei-soft small muted">Add checklist items below — each item becomes a subtask on every ticket of this type.</div>`
+                  }
+                </div>
+                <div class="row" style="gap:8px;">
+                  <input type="text" class="ei-input grow" id="ws-chk-new-item" placeholder="Type a checklist step and press Enter..." />
+                  <button type="button" class="ei-btn ei-btn-sm" id="ws-chk-add-item">${icon("plus", 13)}<span>Add Step</span></button>
+                </div>
+              </div>
+
+              <div class="row-between">
+                <button type="button" class="ei-btn ei-btn-sm" id="ws-chk-reset-btn">Clear / New</button>
+                <button type="submit" class="ei-btn ei-btn-primary">${icon("check_circle", 15)}<span>Save Issue Type &amp; Checklist</span></button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right: Configured Issue Types for this Assignee -->
+          <div class="stack">
+            <div class="ei-card stack">
+              <div class="row-between">
+                <div>
+                  <h3>${icon("clipboard_check", 17)} Configured for ${esc(targetLabel)} (${configuredList.length})</h3>
+                  <div class="ei-card-sub">Shown first whenever this assignee is selected on a new ticket</div>
+                </div>
+              </div>
+              ${
+                !configuredList.length
+                  ? `<div class="ei-empty" style="padding:26px;">
+                      <div>No custom Issue Types configured yet for <b>${esc(targetLabel)}</b>.</div>
+                      <div class="small muted mt-8">Add your own Issue Type on the left — or pick a standard type like <b>Story</b> or <b>Bug</b> to customize its checklist.</div>
+                    </div>`
+                  : `<div class="stack-sm">
+                      ${configuredList
+                        .map(
+                          (item) => `
+                          <div class="ei-soft stack-sm">
+                            <div class="row-between">
+                              <div class="row" style="gap:8px;">
+                                <strong>${esc(item.issue_type)}</strong>
+                                <span class="pill ${item.is_custom ? "tone-violet" : "tone-teal"}">${item.is_custom ? "Custom Type" : "Customized Standard"}</span>
+                                <span class="small muted">${item.checklist.length} step${item.checklist.length === 1 ? "" : "s"}</span>
+                              </div>
+                              <div class="row" style="gap:6px;">
+                                <button type="button" class="ei-btn ei-btn-xs" data-ws-edit-rule="${esc(item.issue_type)}">${icon("edit", 12)}<span>Edit</span></button>
+                                ${
+                                  item.id
+                                    ? `<button type="button" class="ei-btn ei-btn-xs ei-btn-danger" data-ws-del-rule="${esc(item.id)}" title="Delete">${icon("trash", 12)}</button>`
+                                    : ""
+                                }
+                              </div>
+                            </div>
+                            ${item.description ? `<div class="small muted">${esc(item.description)}</div>` : ""}
+                            <ol style="margin:2px 0 0 18px; padding:0; font-size:0.82rem; color:var(--ink-2); display:flex; flex-direction:column; gap:3px;">
+                              ${item.checklist.map((step) => `<li>${esc(step)}</li>`).join("")}
+                            </ol>
+                          </div>`
+                        )
+                        .join("")}
+                    </div>`
+              }
+            </div>
+
+            ${
+              !isGlobalTarget
+                ? `<details class="ei-details">
+                    <summary>${icon("layers", 15)}<span>Standard Workspace Defaults (Fallback Checklists)</span><span class="chev">${icon("chevron_down", 15)}</span></summary>
+                    <div class="body stack-sm mt-8">
+                      ${builtInTypes
+                        .map((bt) => {
+                          const defItems = cat.global_defaults?.[bt] || [];
+                          return `
+                            <div class="ei-soft row-between" style="gap:10px;">
+                              <div>
+                                <b>${esc(bt)}</b>
+                                <div class="small muted">${defItems.length ? esc(defItems.join(" · ")) : "No default steps"}</div>
+                              </div>
+                              <button type="button" class="ei-btn ei-btn-xs" data-ws-pick-std="${esc(bt)}">Customize</button>
+                            </div>`;
+                        })
+                        .join("")}
+                    </div>
+                  </details>`
+                : ""
+            }
+          </div>
+        </div>
+      </div>
+    `;
   } else {
     const colleagues = users.filter((x) => x.name !== u.name && x.status !== "Inactive").map((x) => x.name);
     tabBody = `
@@ -747,6 +944,7 @@ export function renderMyWorkspaceView(viewport) {
     <div class="ei-tabs mt-16">
       <button type="button" class="ei-tab ${wsTab === "assigned" ? "active" : ""}" data-ws-tab="assigned">${icon("kanban", 15)}<span>My Assigned Tasks</span><span class="count">${myActive.length}</span></button>
       <button type="button" class="ei-tab ${wsTab === "submitted" ? "active" : ""}" data-ws-tab="submitted">${icon("inbox", 15)}<span>My Requests</span><span class="count ${subProposals.length ? "alert" : ""}">${mySubmitted.length}</span></button>
+      <button type="button" class="ei-tab ${wsTab === "checklists" ? "active" : ""}" data-ws-tab="checklists">${icon("clipboard_check", 15)}<span>My Issue Types &amp; Checklists</span><span class="count">${(store.data?.issue_checklists?.by_assignee?.[u.name] || []).length}</span></button>
       <button type="button" class="ei-tab ${wsTab === "handover" ? "active" : ""}" data-ws-tab="handover">${icon("sliders", 15)}<span>Handover &amp; Profile</span></button>
     </div>
 
@@ -855,6 +1053,160 @@ export function renderMyWorkspaceView(viewport) {
       e.currentTarget.disabled = false;
     }
   });
+
+  // --- MY ISSUE TYPES & CHECKLISTS BUILDER EVENTS ---
+  if (wsTab === "checklists") {
+    const cat = store.data?.issue_checklists || { global_defaults: {}, global_descriptions: {}, by_assignee: {} };
+    const targetAssignee = isAdminUser() ? store.ui.wsChecklistTarget || u.name : u.name;
+
+    const syncTypeDescInputs = () => {
+      const tIn = document.getElementById("ws-chk-type-in");
+      const dIn = document.getElementById("ws-chk-desc-in");
+      if (tIn) store.ui.wsChecklistEditType = tIn.value;
+      if (dIn) store.ui.wsChecklistEditDesc = dIn.value;
+    };
+
+    document.getElementById("ws-chk-target-sel")?.addEventListener("change", (e) => {
+      store.ui.wsChecklistTarget = e.target.value;
+      store.ui.wsChecklistEditType = "";
+      store.ui.wsChecklistEditDesc = "";
+      store.ui.wsChecklistDraftItems = [];
+      renderMyWorkspaceView(viewport);
+    });
+
+    const loadIssueTypeIntoEditor = (typeName) => {
+      const existing =
+        targetAssignee === "__DEFAULT__"
+          ? {
+              issue_type: typeName,
+              description: cat.global_descriptions?.[typeName] || "",
+              checklist: [...(cat.global_defaults?.[typeName] || [])],
+            }
+          : (cat.by_assignee?.[targetAssignee] || []).find((x) => x.issue_type.toLowerCase() === typeName.toLowerCase()) || {
+              issue_type: typeName,
+              description: cat.global_descriptions?.[typeName] || "",
+              checklist: [...(cat.global_defaults?.[typeName] || [])],
+            };
+      store.ui.wsChecklistEditType = existing.issue_type;
+      store.ui.wsChecklistEditDesc = existing.description || "";
+      store.ui.wsChecklistDraftItems = [...(existing.checklist || [])];
+      renderMyWorkspaceView(viewport);
+    };
+
+    viewport.querySelectorAll("[data-ws-pick-std]").forEach((b) =>
+      b.addEventListener("click", () => loadIssueTypeIntoEditor(b.getAttribute("data-ws-pick-std")))
+    );
+    viewport.querySelectorAll("[data-ws-edit-rule]").forEach((b) =>
+      b.addEventListener("click", () => loadIssueTypeIntoEditor(b.getAttribute("data-ws-edit-rule")))
+    );
+
+    const addDraftStep = () => {
+      syncTypeDescInputs();
+      const inp = document.getElementById("ws-chk-new-item");
+      const raw = inp?.value || "";
+      const parts = raw
+        .split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+      if (!parts.length) return;
+      if (!Array.isArray(store.ui.wsChecklistDraftItems)) store.ui.wsChecklistDraftItems = [];
+      store.ui.wsChecklistDraftItems.push(...parts);
+      renderMyWorkspaceView(viewport);
+      document.getElementById("ws-chk-new-item")?.focus();
+    };
+    document.getElementById("ws-chk-add-item")?.addEventListener("click", addDraftStep);
+    document.getElementById("ws-chk-new-item")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addDraftStep();
+      }
+    });
+
+    viewport.querySelectorAll("[data-ws-draft-del]").forEach((b) =>
+      b.addEventListener("click", () => {
+        syncTypeDescInputs();
+        store.ui.wsChecklistDraftItems.splice(Number(b.getAttribute("data-ws-draft-del")), 1);
+        renderMyWorkspaceView(viewport);
+      })
+    );
+    viewport.querySelectorAll("[data-ws-draft-up]").forEach((b) =>
+      b.addEventListener("click", () => {
+        syncTypeDescInputs();
+        const i = Number(b.getAttribute("data-ws-draft-up"));
+        if (i > 0) {
+          const arr = store.ui.wsChecklistDraftItems;
+          [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+          renderMyWorkspaceView(viewport);
+        }
+      })
+    );
+    viewport.querySelectorAll("[data-ws-draft-down]").forEach((b) =>
+      b.addEventListener("click", () => {
+        syncTypeDescInputs();
+        const i = Number(b.getAttribute("data-ws-draft-down"));
+        const arr = store.ui.wsChecklistDraftItems;
+        if (i < arr.length - 1) {
+          [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
+          renderMyWorkspaceView(viewport);
+        }
+      })
+    );
+
+    document.getElementById("ws-chk-reset-btn")?.addEventListener("click", () => {
+      store.ui.wsChecklistEditType = "";
+      store.ui.wsChecklistEditDesc = "";
+      store.ui.wsChecklistDraftItems = [];
+      renderMyWorkspaceView(viewport);
+    });
+
+    document.getElementById("ws-chk-save-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const issue_type = document.getElementById("ws-chk-type-in")?.value?.trim() || "";
+      const description = document.getElementById("ws-chk-desc-in")?.value?.trim() || "";
+      const pendingStep = document.getElementById("ws-chk-new-item")?.value?.trim() || "";
+      const checklist = [...(store.ui.wsChecklistDraftItems || [])];
+      if (pendingStep) checklist.push(pendingStep);
+
+      if (!issue_type) {
+        toast("Please enter an Issue Type name.", "error");
+        return;
+      }
+      if (!checklist.length) {
+        toast("Please add at least one checklist item.", "error");
+        document.getElementById("ws-chk-new-item")?.focus();
+        return;
+      }
+
+      try {
+        const res = await api("/api/issue-checklists", {
+          method: "POST",
+          body: { assignee: targetAssignee, issue_type, description, checklist },
+        });
+        if (store.data && res.issue_checklists) store.data.issue_checklists = res.issue_checklists;
+        store.ui.wsChecklistEditType = "";
+        store.ui.wsChecklistEditDesc = "";
+        store.ui.wsChecklistDraftItems = [];
+        toast(`Saved "${issue_type}" (${checklist.length} checklist items)`);
+        renderMyWorkspaceView(viewport);
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    });
+
+    viewport.querySelectorAll("[data-ws-del-rule]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const rid = b.getAttribute("data-ws-del-rule");
+        try {
+          const res = await api(`/api/issue-checklists/${encodeURIComponent(rid)}`, { method: "DELETE" });
+          if (store.data && res.issue_checklists) store.data.issue_checklists = res.issue_checklists;
+          toast("Deleted Issue Type checklist");
+          renderMyWorkspaceView(viewport);
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      })
+    );
+  }
 
   bindTicketCardDelegation(viewport);
   viewport.querySelectorAll("[data-open-ticket]").forEach((el) =>

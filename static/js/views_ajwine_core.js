@@ -16,6 +16,9 @@ import {
   computeDeadlineInfo,
   esc,
   formatFriendlyDate,
+  getAllIssueTypeNames,
+  getAssigneeIssueTypeOptions,
+  getChecklistForAssigneeType,
   issueTypeIcon,
   issueTypeTone,
   pauseWorkTimer,
@@ -507,7 +510,7 @@ export function renderWorkBoardView(viewport) {
               </select>
               <select class="ei-select" id="kb-f-type" style="width:auto; min-width:115px;">
                 <option value="All Types">All Types</option>
-                ${Object.keys(cfg.issue_types).map((k) => `<option value="${esc(k)}" ${store.ui.boardType === k ? "selected" : ""}>${esc(k)}</option>`).join("")}
+                ${getAllIssueTypeNames().map((k) => `<option value="${esc(k)}" ${store.ui.boardType === k ? "selected" : ""}>${esc(k)}</option>`).join("")}
               </select>
               <select class="ei-select" id="kb-f-pri" style="width:auto; min-width:125px;">
                 <option value="All Priorities">All Priorities</option>
@@ -1032,23 +1035,59 @@ export function renderCreateTicketView(viewport) {
   const defPri = activeTpl?.priority || "Medium";
   const defDue = cfg.suggested_deadlines?.[defPri] || new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
   const defPts = activeTpl?.story_points || 2;
+  const byAssigneeMap = store.data?.issue_checklists?.by_assignee || {};
+
+  // Local cascading state (Assignee -> Issue Type -> Checklist)
+  let selectedAssignee = store.ui.intakeAssignee || "";
+  let selectedIssueType = store.ui.intakeIssueType || "";
+  let checklistItems = Array.isArray(store.ui.intakeChecklist) ? [...store.ui.intakeChecklist] : [];
+
+  function loadChecklistForSelection(assignee, issueType) {
+    const res = getChecklistForAssigneeType(assignee, issueType);
+    const merged = [];
+    const seen = new Set();
+    for (const item of res.items || []) {
+      const clean = String(item || "").trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        merged.push({ title: clean, included: true });
+      }
+    }
+    if (activeTpl?.subtasks?.length) {
+      for (const s of activeTpl.subtasks) {
+        const clean = String(typeof s === "string" ? s : s?.title || "").trim();
+        if (clean && !seen.has(clean.toLowerCase())) {
+          seen.add(clean.toLowerCase());
+          merged.push({ title: clean, included: true });
+        }
+      }
+    }
+    checklistItems = merged;
+    store.ui.intakeChecklist = checklistItems;
+  }
+
+  // If a template was picked and an assignee is already chosen, refresh checklist
+  if (selectedAssignee && !selectedIssueType) {
+    const opts = getAssigneeIssueTypeOptions(selectedAssignee);
+    selectedIssueType = activeTpl?.issue_type || opts.all[0]?.name || "Task";
+    store.ui.intakeIssueType = selectedIssueType;
+    loadChecklistForSelection(selectedAssignee, selectedIssueType);
+  }
 
   viewport.innerHTML = `
     ${renderPageHead({
       iconName: "plus",
       tone: "tone-orange",
       title: "Submit a New Ticket",
-      subtitle: "Pick an optional 1-click starter template, set your required target deadline, and review recipients before confirming.",
+      subtitle: "Choose an Assignee to load their Issue Types and required checklist, set your target deadline, and confirm.",
     })}
-
-    ${renderSectionHelp("create")}
 
     <!-- Step 1: 1-Click Starter Template Pills -->
     <div class="ei-card tight mb-16">
       <div class="row-between mb-8">
         <div>
-          <strong>1. Choose a Starter Template</strong>
-          <span class="small muted"> (optional — pre-fills best-practice fields &amp; checklist)</span>
+          <strong>Optional Starter Template</strong>
+          <span class="small muted"> — pre-fills common fields</span>
         </div>
         ${
           activeTpl
@@ -1070,19 +1109,19 @@ export function renderCreateTicketView(viewport) {
         activeTpl
           ? `<div class="ei-banner tone-teal mt-12" style="margin-bottom:0;">
               ${icon("check_circle", 16)}
-              <div class="small"><strong>${esc(activeTpl.label)}</strong> applied — pre-filled fields + <b>${(activeTpl.subtasks || []).length} starter checklist items</b>.</div>
+              <div class="small"><strong>${esc(activeTpl.label)}</strong> applied.</div>
             </div>`
           : ""
       }
     </div>
 
-    <!-- Step 2: Form Mode Switch -->
+    <!-- Form Mode Switch -->
     <div class="row-between mb-12">
       <div class="ei-seg">
         <button type="button" class="${mode === "quick" ? "active" : ""}" data-intake-mode="quick">${icon("bolt", 13)}<span>Quick Request (Recommended)</span></button>
         <button type="button" class="${mode === "agile" ? "active" : ""}" data-intake-mode="agile">${icon("sliders", 13)}<span>Detailed Sprint Task</span></button>
       </div>
-      <span class="small muted">${icon("clock", 13)} Target Deadline auto-adjusts to Priority SLA and can be customized. Assignee can accept or propose a new date.</span>
+      <span class="small muted">${icon("clock", 13)} Target Deadline auto-adjusts to Priority SLA; assignee can accept or propose a new date.</span>
     </div>
 
     <form id="intake-main-form" class="ei-card stack">
@@ -1096,25 +1135,17 @@ export function renderCreateTicketView(viewport) {
           <input type="email" class="ei-input" name="email" value="${esc(store.user?.email || "")}" placeholder="name@ei.study" required />
         </div>
 
-        <div class="ei-field ${mode === "agile" ? "c-8" : "c-12"}">
+        <div class="ei-field c-12">
           <label class="ei-label">Ticket Headline / Summary <span class="req">*</span></label>
           <input type="text" class="ei-input" name="summary" value="${esc(activeTpl?.summary || "")}" placeholder="e.g., Add regional city filter to Skill Book Dashboard" required />
         </div>
+      </div>
 
-        ${
-          mode === "agile"
-            ? `<div class="ei-field c-4">
-                <label class="ei-label">Issue Type <span class="req">*</span></label>
-                <select class="ei-select" name="issue_type">
-                  ${Object.keys(cfg.issue_types)
-                    .map((k) => `<option value="${esc(k)}" ${k === (activeTpl?.issue_type || "Story") ? "selected" : ""}>${esc(k)}</option>`)
-                    .join("")}
-                </select>
-              </div>`
-            : ""
-        }
+      <!-- Cascading Flow: 1. Assignee -> 2. Issue Type -> 3. Auto Checklist -->
+      <div id="intake-cascade-box" class="ei-cascade-box"></div>
 
-        <div class="ei-field c-3">
+      <div class="ei-form-grid">
+        <div class="ei-field c-4">
           <label class="ei-label">Category <span class="req">*</span></label>
           <select class="ei-select" name="type">
             ${cfg.support_types
@@ -1122,7 +1153,7 @@ export function renderCreateTicketView(viewport) {
               .join("")}
           </select>
         </div>
-        <div class="ei-field c-3">
+        <div class="ei-field c-4">
           <label class="ei-label">Priority <span class="req">*</span></label>
           <select class="ei-select" name="priority_str" id="intake-pri-sel">
             ${Object.keys(cfg.priorities)
@@ -1130,16 +1161,9 @@ export function renderCreateTicketView(viewport) {
               .join("")}
           </select>
         </div>
-        <div class="ei-field c-3">
+        <div class="ei-field c-4">
           <label class="ei-label">Target Deadline <span class="req">*</span></label>
           <input type="date" class="ei-input" name="due_date" id="intake-due-in" value="${esc(defDue)}" required />
-        </div>
-        <div class="ei-field c-3">
-          <label class="ei-label">Assignee</label>
-          <select class="ei-select" name="assigned_to">
-            <option value="Unassigned">Unassigned (Route to Team)</option>
-            ${activeUsers.map((u) => `<option value="${esc(u)}">${esc(u)}</option>`).join("")}
-          </select>
         </div>
 
         ${
@@ -1226,11 +1250,202 @@ export function renderCreateTicketView(viewport) {
       ${mode === "agile" ? renderStoryPointGuide(false) : ""}
 
       <div class="row-between">
-        <span class="small muted">You will preview all details and recipients before final submission.</span>
+        <span class="small muted">You will preview all details, checklist items, and email recipients before submitting.</span>
         <button type="submit" class="ei-btn ei-btn-primary">${icon("clipboard_check", 16)}<span>Review &amp; Confirm Ticket</span></button>
       </div>
     </form>
   `;
+
+  function renderCascadeSection() {
+    const box = document.getElementById("intake-cascade-box");
+    if (!box) return;
+
+    const opts = selectedAssignee ? getAssigneeIssueTypeOptions(selectedAssignee) : null;
+    const selectedTypeObj = opts ? opts.all.find((x) => x.name.toLowerCase() === selectedIssueType.toLowerCase()) || null : null;
+    const includedCount = checklistItems.filter((c) => c.included).length;
+
+    box.innerHTML = `
+      <div class="row-between mb-12">
+        <div class="row" style="gap:8px;">
+          <span class="pill tone-teal">${icon("clipboard_check", 13)}<span>Assignee → Issue Type → Checklist</span></span>
+          <span class="small muted">Issue types and checklists adapt automatically to the selected assignee</span>
+        </div>
+        ${
+          store.user
+            ? `<button type="button" class="ei-btn ei-btn-xs ei-btn-ghost" id="intake-manage-my-types">${icon("sliders", 12)}<span>Configure My Issue Types →</span></button>`
+            : ""
+        }
+      </div>
+
+      <div class="ei-form-grid">
+        <!-- Step 1: Select Assignee -->
+        <div class="ei-field ${selectedAssignee ? "c-6" : "c-12"}">
+          <label class="ei-label">1. Select Assignee <span class="req">*</span></label>
+          <select class="ei-select" name="assigned_to" id="intake-ass-sel" required>
+            <option value="" ${!selectedAssignee ? "selected" : ""}>-- Choose an Assignee to load their Issue Types --</option>
+            <option value="Unassigned" ${selectedAssignee === "Unassigned" ? "selected" : ""}>Unassigned (Route to Team · Standard Issue Types)</option>
+            ${activeUsers
+              .map((uName) => {
+                const cnt = (byAssigneeMap[uName] || []).length;
+                return `<option value="${esc(uName)}" ${selectedAssignee === uName ? "selected" : ""}>${esc(uName)}${cnt ? ` (${cnt} configured type${cnt > 1 ? "s" : ""})` : ""}</option>`;
+              })
+              .join("")}
+          </select>
+        </div>
+
+        <!-- Step 2: Issue Types appear after Assignee is selected -->
+        ${
+          selectedAssignee
+            ? `<div class="ei-field c-6">
+                <label class="ei-label">2. Issue Type for ${esc(selectedAssignee)} <span class="req">*</span></label>
+                <select class="ei-select" name="issue_type" id="intake-itype-sel" required>
+                  ${
+                    opts.custom.length
+                      ? `<optgroup label="${esc(selectedAssignee)}'s Configured Issue Types">
+                          ${opts.custom
+                            .map(
+                              (it) =>
+                                `<option value="${esc(it.name)}" ${it.name.toLowerCase() === selectedIssueType.toLowerCase() ? "selected" : ""}>${esc(it.name)} (${it.checklist.length} checklist items)</option>`
+                            )
+                            .join("")}
+                        </optgroup>`
+                      : ""
+                  }
+                  <optgroup label="Standard Issue Types">
+                    ${opts.standard
+                      .map(
+                        (it) =>
+                          `<option value="${esc(it.name)}" ${it.name.toLowerCase() === selectedIssueType.toLowerCase() ? "selected" : ""}>${esc(it.name)}${it.checklist.length ? ` (${it.checklist.length} default items)` : ""}</option>`
+                      )
+                      .join("")}
+                  </optgroup>
+                </select>
+                ${selectedTypeObj?.description ? `<div class="small muted mt-8">${esc(selectedTypeObj.description)}</div>` : ""}
+              </div>`
+            : `<div class="ei-field c-12">
+                <div class="ei-cascade-hint">
+                  ${icon("arrow_right", 14)}
+                  <span>Select an <b>Assignee</b> above — their Issue Types and required Checklist will appear here automatically.</span>
+                </div>
+              </div>`
+        }
+      </div>
+
+      <!-- Step 3: Checklist appears based on selected Issue Type -->
+      ${
+        selectedAssignee && selectedIssueType
+          ? `<div class="ei-cascade-checklist mt-12">
+              <div class="row-between mb-8">
+                <div class="row" style="gap:8px;">
+                  <strong style="font-size:0.86rem;">3. Checklist for "${esc(selectedIssueType)}"</strong>
+                  <span class="pill ${selectedTypeObj?.source === "assignee" ? "tone-violet" : "tone-slate"}">
+                    ${selectedTypeObj?.source === "assignee" ? `${esc(selectedAssignee)}'s Checklist` : "Standard Default"}
+                  </span>
+                </div>
+                <span class="small muted"><b>${includedCount}</b> of ${checklistItems.length} item(s) will be attached</span>
+              </div>
+
+              ${
+                checklistItems.length
+                  ? `<div class="stack-sm mb-8">
+                      ${checklistItems
+                        .map(
+                          (c, idx) => `
+                          <div class="ei-chk-builder-row">
+                            <label class="ei-check grow">
+                              <input type="checkbox" ${c.included ? "checked" : ""} data-intake-chk-toggle="${idx}" />
+                              <span style="${c.included ? "" : "text-decoration:line-through; opacity:0.55;"}">${esc(c.title)}</span>
+                            </label>
+                            <button type="button" class="ei-icon-btn sm" data-intake-chk-del="${idx}" title="Remove item">${icon("close", 12)}</button>
+                          </div>`
+                        )
+                        .join("")}
+                    </div>`
+                  : `<div class="small muted mb-8">No checklist items yet for this issue type. Add items below if needed.</div>`
+              }
+
+              <div class="row" style="gap:8px;">
+                <input type="text" class="ei-input grow" id="intake-add-chk-in" placeholder="Add an extra checklist item for this ticket..." style="height:34px; font-size:0.82rem;" />
+                <button type="button" class="ei-btn ei-btn-xs" id="intake-add-chk-btn">${icon("plus", 12)}<span>Add Item</span></button>
+              </div>
+            </div>`
+          : ""
+      }
+    `;
+
+    box.querySelector("#intake-manage-my-types")?.addEventListener("click", () => {
+      store.ui.wsTab = "checklists";
+      store.callbacks.navigate("ajwine", "workspace");
+    });
+
+    box.querySelector("#intake-ass-sel")?.addEventListener("change", (e) => {
+      selectedAssignee = e.target.value;
+      store.ui.intakeAssignee = selectedAssignee;
+      if (selectedAssignee) {
+        const nextOpts = getAssigneeIssueTypeOptions(selectedAssignee);
+        // Prefer assignee's first custom issue type if they defined any, otherwise template or Task
+        selectedIssueType =
+          (nextOpts.custom.length ? nextOpts.custom[0].name : "") ||
+          activeTpl?.issue_type ||
+          nextOpts.all[0]?.name ||
+          "Task";
+        store.ui.intakeIssueType = selectedIssueType;
+        loadChecklistForSelection(selectedAssignee, selectedIssueType);
+      } else {
+        selectedIssueType = "";
+        store.ui.intakeIssueType = "";
+        checklistItems = [];
+        store.ui.intakeChecklist = [];
+      }
+      renderCascadeSection();
+    });
+
+    box.querySelector("#intake-itype-sel")?.addEventListener("change", (e) => {
+      selectedIssueType = e.target.value;
+      store.ui.intakeIssueType = selectedIssueType;
+      loadChecklistForSelection(selectedAssignee, selectedIssueType);
+      renderCascadeSection();
+    });
+
+    box.querySelectorAll("[data-intake-chk-toggle]").forEach((cb) =>
+      cb.addEventListener("change", () => {
+        const idx = Number(cb.getAttribute("data-intake-chk-toggle"));
+        if (checklistItems[idx]) {
+          checklistItems[idx].included = cb.checked;
+          store.ui.intakeChecklist = checklistItems;
+          renderCascadeSection();
+        }
+      })
+    );
+
+    box.querySelectorAll("[data-intake-chk-del]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-intake-chk-del"));
+        checklistItems.splice(idx, 1);
+        store.ui.intakeChecklist = checklistItems;
+        renderCascadeSection();
+      })
+    );
+
+    const addExtraChecklistItem = () => {
+      const inp = box.querySelector("#intake-add-chk-in");
+      const val = inp?.value?.trim() || "";
+      if (!val) return;
+      checklistItems.push({ title: val, included: true });
+      store.ui.intakeChecklist = checklistItems;
+      renderCascadeSection();
+      box.querySelector("#intake-add-chk-in")?.focus();
+    };
+    box.querySelector("#intake-add-chk-btn")?.addEventListener("click", addExtraChecklistItem);
+    box.querySelector("#intake-add-chk-in")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addExtraChecklistItem();
+      }
+    });
+  }
+
+  renderCascadeSection();
 
   viewport.querySelectorAll("[data-tpl-pick]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -1266,11 +1481,21 @@ export function renderCreateTicketView(viewport) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const v = Object.fromEntries(fd.entries());
+    if (!selectedAssignee) {
+      toast("Please choose an Assignee first so their Issue Types and Checklist load.", "error");
+      document.getElementById("intake-ass-sel")?.focus();
+      return;
+    }
+    if (!selectedIssueType) {
+      toast("Please choose an Issue Type.", "error");
+      return;
+    }
     if (!v.due_date) {
       toast("Target Deadline is required for every ticket.", "error");
       return;
     }
 
+    const finalSubtasks = checklistItems.filter((c) => c.included && c.title).map((c) => c.title);
     const pri = v.priority_str || "Medium";
     const spPts = Number(v.story_points || activeTpl?.story_points || (pri === "Critical" ? 5 : pri === "High" ? 3 : 2));
     const payload = {
@@ -1279,13 +1504,13 @@ export function renderCreateTicketView(viewport) {
       email: v.email.trim(),
       summary: v.summary.trim(),
       type: v.type,
-      issue_type: v.issue_type || activeTpl?.issue_type || "",
+      issue_type: selectedIssueType,
       priority_str: pri,
       due_date: v.due_date,
-      assigned_to: v.assigned_to || "Unassigned",
+      assigned_to: selectedAssignee,
       team: v.team || activeTpl?.team || "",
       component: v.component || activeTpl?.component || "",
-      sprint: v.sprint || (v.assigned_to && v.assigned_to !== "Unassigned" ? cfg.sprints[0] : "Backlog"),
+      sprint: v.sprint || (selectedAssignee !== "Unassigned" ? cfg.sprints[0] : "Backlog"),
       epic: v.epic || activeTpl?.epic || cfg.epics[0],
       story_points: spPts,
       estimated_hours: Number(v.estimated_hours || spPts * 2),
@@ -1294,7 +1519,8 @@ export function renderCreateTicketView(viewport) {
       url: (v.url || "").trim(),
       requirements: v.requirements.trim(),
       description: v.description.trim(),
-      subtasks: activeTpl?.subtasks || [],
+      subtasks: finalSubtasks,
+      apply_default_checklist: false,
       source_note: activeTpl ? `Submitted via Template: ${activeTpl.label}` : `Submitted via ${mode === "agile" ? "Detailed Sprint Task" : "Quick Request"}`,
     };
 
@@ -1308,6 +1534,9 @@ export function renderCreateTicketView(viewport) {
     openConfirmSubmissionModal(payload, notifications, () => {
       store.prefillTool = null;
       store.ui.intakeTemplateId = "";
+      store.ui.intakeAssignee = "";
+      store.ui.intakeIssueType = "";
+      store.ui.intakeChecklist = [];
     });
   });
 }
