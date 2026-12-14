@@ -77,7 +77,7 @@ class NoStaleCacheMiddleware(BaseHTTPMiddleware):
             path.startswith("/static/")
             or path.startswith("/ajwine/static/")
             or path.startswith("/Ajwine/static/")
-            or path in ("/", "/Ajwine", "/ajwine", "/app&guide", "/apps")
+            or path in ("/", "/Ajwine", "/ajwine", "/Ajwine/app&guide", "/ajwine/app&guide", "/app&guide", "/apps")
         ):
             response.headers["Cache-Control"] = "no-cache, must-revalidate"
         return response
@@ -141,7 +141,11 @@ routes = (
         Mount("/Ajwine/assets", StaticFiles(directory=ASSETS_DIR), name="ajwine_cap_assets"),
         Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),
         Mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets"),
-        # App 2: Ei Apps & Guides
+        # App 2: Ei Apps & Guides (must come before /Ajwine/{rest:path} catch-all)
+        Route("/Ajwine/app&guide", serve_apps_guide, methods=["GET"]),
+        Route("/ajwine/app&guide", serve_apps_guide, methods=["GET"]),
+        Route("/Ajwine/apps", serve_apps_guide, methods=["GET"]),
+        Route("/ajwine/apps", serve_apps_guide, methods=["GET"]),
         Route("/app&guide", serve_apps_guide, methods=["GET"]),
         Route("/apps", serve_apps_guide, methods=["GET"]),
         Route("/apps/{rest:path}", serve_apps_guide, methods=["GET"]),

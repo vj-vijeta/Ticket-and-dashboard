@@ -135,7 +135,7 @@ function navigate(product, targetPage) {
   // Keep Ei Ajwine and Ei Apps & Guides strictly separate apps
   if (targetProd !== store.product) {
     if (targetProd === "apps") {
-      window.open("/app&guide", "_blank", "noopener");
+      window.open("/Ajwine/app&guide", "_blank", "noopener");
     } else {
       const qs = targetPage && targetPage !== "overview" ? `/Ajwine?tab=${encodeURIComponent(targetPage)}` : "/Ajwine";
       window.open(qs, "_blank", "noopener");
@@ -173,7 +173,7 @@ function renderSidebar() {
   const bKicker = document.getElementById("brand-kicker");
   const bName = document.getElementById("brand-name");
   if (store.product === "apps") {
-    if (bLink) bLink.setAttribute("href", "/app&guide");
+    if (bLink) bLink.setAttribute("href", "/Ajwine/app&guide");
     if (bKicker) bKicker.textContent = "Platform Directory";
     if (bName) bName.textContent = "Ei Apps & Guides";
   } else {
@@ -286,7 +286,7 @@ function renderSidebar() {
               </div>`
             : `<button type="button" class="ei-btn ei-btn-sm ei-btn-block" id="sb-signin-btn">${icon("login", 14)}<span>Sign In</span></button>`
         }
-        <a class="ei-ext-app-link" href="/app&guide" target="_blank" rel="noopener">
+        <a class="ei-ext-app-link" href="/Ajwine/app&guide" target="_blank" rel="noopener">
           <span>${icon("grid", 14)} Ei Apps &amp; Guides</span>
           ${icon("external_link", 13)}
         </a>

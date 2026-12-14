@@ -1484,7 +1484,7 @@ export function openGuidedTourModal(stepIdx = 0) {
       if (store.product === "apps") {
         store.callbacks.navigate("apps", step.target_page || "explore");
       } else {
-        window.open("/app&guide", "_blank", "noopener");
+        window.open("/Ajwine/app&guide", "_blank", "noopener");
       }
     } else {
       if (store.product === "ajwine") {
