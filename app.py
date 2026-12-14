@@ -73,7 +73,12 @@ class NoStaleCacheMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         response = await call_next(request)
         path = request.url.path
-        if path.startswith("/static/") or path in ("/", "/Ajwine", "/ajwine", "/app&guide", "/apps"):
+        if (
+            path.startswith("/static/")
+            or path.startswith("/ajwine/static/")
+            or path.startswith("/Ajwine/static/")
+            or path in ("/", "/Ajwine", "/ajwine", "/app&guide", "/apps")
+        ):
             response.headers["Cache-Control"] = "no-cache, must-revalidate"
         return response
 
@@ -114,21 +119,41 @@ async def serve_stcore_gone(request):
 os.makedirs(STATIC_DIR, exist_ok=True)
 os.makedirs(TEMPLATES_DIR, exist_ok=True)
 
-routes = list(API_ROUTES) + [
-    Route("/favicon.ico", serve_favicon, methods=["GET"]),
-    Route("/_stcore/{rest:path}", serve_stcore_gone, methods=["GET"]),
-    Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),
-    Mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets"),
-    Route("/app&guide", serve_apps_guide, methods=["GET"]),
-    Route("/apps", serve_apps_guide, methods=["GET"]),
-    Route("/apps/{rest:path}", serve_apps_guide, methods=["GET"]),
-    Route("/Ajwine", serve_ajwine, methods=["GET"]),
-    Route("/Ajwine/{rest:path}", serve_ajwine, methods=["GET"]),
-    Route("/ajwine", serve_ajwine, methods=["GET"]),
-    Route("/ajwine/{rest:path}", serve_ajwine, methods=["GET"]),
-    Route("/", redirect_root_to_ajwine, methods=["GET"]),
-    Route("/{full_path:path}", redirect_root_to_ajwine, methods=["GET"]),
-]
+def _prefixed_api_routes(prefix: str):
+    return [
+        Route(f"{prefix}{r.path}", r.endpoint, methods=list(r.methods or ["GET"]))
+        for r in API_ROUTES
+    ]
+
+
+routes = (
+    _prefixed_api_routes("/ajwine")
+    + _prefixed_api_routes("/Ajwine")
+    + list(API_ROUTES)
+    + [
+        Route("/favicon.ico", serve_favicon, methods=["GET"]),
+        Route("/ajwine/favicon.ico", serve_favicon, methods=["GET"]),
+        Route("/_stcore/{rest:path}", serve_stcore_gone, methods=["GET"]),
+        # Prefixed static & asset mounts (must come before /ajwine/{rest:path} catch-all)
+        Mount("/ajwine/static", StaticFiles(directory=STATIC_DIR), name="ajwine_static"),
+        Mount("/ajwine/assets", StaticFiles(directory=ASSETS_DIR), name="ajwine_assets"),
+        Mount("/Ajwine/static", StaticFiles(directory=STATIC_DIR), name="ajwine_cap_static"),
+        Mount("/Ajwine/assets", StaticFiles(directory=ASSETS_DIR), name="ajwine_cap_assets"),
+        Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),
+        Mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets"),
+        # App 2: Ei Apps & Guides
+        Route("/app&guide", serve_apps_guide, methods=["GET"]),
+        Route("/apps", serve_apps_guide, methods=["GET"]),
+        Route("/apps/{rest:path}", serve_apps_guide, methods=["GET"]),
+        # App 1: Ei Ajwine
+        Route("/Ajwine", serve_ajwine, methods=["GET"]),
+        Route("/Ajwine/{rest:path}", serve_ajwine, methods=["GET"]),
+        Route("/ajwine", serve_ajwine, methods=["GET"]),
+        Route("/ajwine/{rest:path}", serve_ajwine, methods=["GET"]),
+        Route("/", redirect_root_to_ajwine, methods=["GET"]),
+        Route("/{full_path:path}", redirect_root_to_ajwine, methods=["GET"]),
+    ]
+)
 
 app = Starlette(
     debug=False,

@@ -125,14 +125,17 @@ export function isAdminUser(user = store.user) {
 }
 
 // ============================================================
-// API CLIENT
+// API CLIENT (PREFIX-AWARE FOR /ajwine)
 // ============================================================
+export const BASE = (document.documentElement.getAttribute("data-base") || "/ajwine").replace(/\/$/, "");
+
 export async function api(path, { method = "GET", body = null } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (store.user?.id) headers["X-Actor-Id"] = store.user.id;
   const opts = { method, headers };
   if (body !== null) opts.body = JSON.stringify(body);
-  const res = await fetch(path, opts);
+  const url = path.startsWith("/api/") ? `${BASE}${path}` : path;
+  const res = await fetch(url, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) {
     throw new Error(data.error || data.message || `Request failed (${res.status})`);

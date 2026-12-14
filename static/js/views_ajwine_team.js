@@ -4,6 +4,7 @@
 import { openGuidedTourModal, openLoginModal, openTicketDrawer } from "./drawer.js";
 import { icon } from "./icons.js";
 import {
+  BASE,
   api,
   computeDeadlineInfo,
   copyText,
@@ -1559,7 +1560,7 @@ export function renderAdminView(viewport) {
   document.getElementById("adm-backup-btn")?.addEventListener("click", async () => {
     const headers = {};
     if (store.user?.id) headers["X-Actor-Id"] = store.user.id;
-    const res = await fetch("/api/admin/backup", { headers });
+    const res = await fetch(`${BASE}/api/admin/backup`, { headers });
     if (!res.ok) {
       toast("Could not download backup", "error");
       return;
