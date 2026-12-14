@@ -286,6 +286,14 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 10:59",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "Backlog",
+                "to_status": "Backlog",
+                "assigned_to": "Unassigned",
+                "by": "Vijeta",
+                "timestamp": "2026-12-14 14:17",
+                "note": "Accepted deadline 2026-12-14"
             }
         ],
         "timestamp": "2026-12-07 10:59",
@@ -385,10 +393,19 @@
         "deadline_proposal_reason": "",
         "deadline_proposed_by": "",
         "deadline_proposed_at": "",
-        "deadline_history": [],
-        "deadline_status": "Pending Acceptance",
-        "deadline_accepted_by": "",
-        "deadline_accepted_at": "",
+        "deadline_history": [
+            {
+                "action": "Deadline Accepted",
+                "from_date": "2026-12-14",
+                "to_date": "2026-12-14",
+                "by": "Vijeta",
+                "reason": "Committed to target deadline",
+                "timestamp": "2026-12-14 14:17"
+            }
+        ],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "Vijeta",
+        "deadline_accepted_at": "2026-12-14 14:17",
         "last_backlog_notified_at": "2026-12-14 09:03"
     },
     {
