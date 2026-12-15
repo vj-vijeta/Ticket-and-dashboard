@@ -131,5 +131,12 @@
         "url": "https://lead-management-system.ei-lab.study/visits/",
         "description": "Ei Partner Schools \u2014 2026\u201327 Telecaller Reference Directory",
         "usage": "requeat acess to admin"
+    },
+    {
+        "title": "Business Intelligence (Sales)",
+        "type": "Application",
+        "url": "https://lead-management-system.ei-lab.study/visits/",
+        "description": "collection of usefull dashbords for sales and Acad",
+        "usage": "request acess to admin"
     }
 ]
