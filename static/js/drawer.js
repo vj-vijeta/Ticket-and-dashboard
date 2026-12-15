@@ -32,6 +32,7 @@ import {
   syncStoreTickets,
   toast,
 } from "./utils.js";
+import { renderVideoRequestSummaryHtml } from "./video_request_form.js";
 
 // ============================================================
 // REUSABLE INLINE DEADLINE NEGOTIATION PANEL
@@ -398,6 +399,8 @@ export function renderTicketDrawer() {
               <button type="button" class="ei-btn ei-btn-primary ei-btn-sm" id="drw-q-save">${icon("check", 14)}<span>Save Status</span></button>
             </div>
           </div>
+
+          ${renderVideoRequestSummaryHtml(t.custom_form)}
 
           <div class="grid-main-side">
             <div class="stack">

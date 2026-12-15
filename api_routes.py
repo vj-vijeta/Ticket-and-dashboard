@@ -451,6 +451,7 @@ async def api_create_ticket(request):
             "status": init_status,
             "resolution": "",
             "subtasks": subtasks,
+            "custom_form": body.get("custom_form") if isinstance(body.get("custom_form"), dict) else {},
             "comments": [
                 {
                     "author": req_name,
@@ -592,6 +593,8 @@ async def api_update_ticket(request):
         t["requirements"] = str(body["requirements"]).strip()
     if "description" in body:
         t["description"] = str(body["description"]).strip()
+    if "custom_form" in body and isinstance(body["custom_form"], dict):
+        t["custom_form"] = body["custom_form"]
     if "labels" in body:
         raw_lb = body["labels"]
         if isinstance(raw_lb, str):

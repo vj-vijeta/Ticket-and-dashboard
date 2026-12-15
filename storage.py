@@ -307,6 +307,8 @@ def normalize_ticket(t):
 
     if "resolution" not in t:
         t["resolution"] = "Done / Completed" if t["status"] == "Done" else ""
+    if not isinstance(t.get("custom_form"), dict):
+        t["custom_form"] = {}
 
     return t
 
@@ -1554,6 +1556,7 @@ def load_issue_checklist_rules():
                     "assignee": assignee,
                     "issue_type": issue_type,
                     "description": str(r.get("description") or "").strip(),
+                    "form_template": str(r.get("form_template") or "").strip(),
                     "checklist": _clean_checklist_items(r.get("checklist", [])),
                     "updated_by": str(r.get("updated_by") or assignee).strip(),
                     "updated_at": str(r.get("updated_at") or "").strip(),
@@ -1591,6 +1594,7 @@ def get_issue_checklist_catalog(rules=None):
                     "assignee": ass,
                     "issue_type": it,
                     "description": r["description"],
+                    "form_template": r.get("form_template", ""),
                     "checklist": list(r["checklist"]),
                     "is_custom": it not in AJWINE_ISSUE_TYPES,
                     "updated_by": r["updated_by"],

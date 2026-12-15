@@ -41,6 +41,11 @@ import {
   syncStoreTickets,
   toast,
 } from "./utils.js";
+import {
+  collectAndValidateVideoRequestForm,
+  isViditVideoRequest,
+  renderVideoRequestFormHtml,
+} from "./video_request_form.js";
 
 // Shared card delegation helper (card click -> open drawer, stage advance, timer toggle, quick accept deadline)
 export function bindTicketCardDelegation(container) {
@@ -1144,6 +1149,9 @@ export function renderCreateTicketView(viewport) {
       <!-- Cascading Flow: 1. Assignee -> 2. Issue Type -> 3. Auto Checklist -->
       <div id="intake-cascade-box" class="ei-cascade-box"></div>
 
+      <!-- Structured Video Creation Request Form (appears automatically for Vidit Sahai -> Video Creation Request) -->
+      <div id="intake-video-form-slot"></div>
+
       <div class="ei-form-grid">
         <div class="ei-field c-4">
           <label class="ei-label">Category <span class="req">*</span></label>
@@ -1216,13 +1224,13 @@ export function renderCreateTicketView(viewport) {
         }
 
         <div class="ei-field c-12">
-          <label class="ei-label">Deliverables &amp; Acceptance Criteria <span class="req">*</span></label>
-          <textarea class="ei-textarea" name="requirements" placeholder="List required KPIs, columns, dimensions, or steps to reproduce..." required>${esc(activeTpl?.requirements || "")}</textarea>
+          <label class="ei-label">Deliverables &amp; Acceptance Criteria <span class="req" id="intake-req-star">*</span></label>
+          <textarea class="ei-textarea" id="intake-req-ta" name="requirements" placeholder="List required KPIs, columns, dimensions, or steps to reproduce..." required>${esc(activeTpl?.requirements || "")}</textarea>
         </div>
 
         <div class="ei-field c-12">
-          <label class="ei-label">Business Context &amp; Stakeholders <span class="req">*</span></label>
-          <textarea class="ei-textarea" name="description" style="min-height:70px;" placeholder="Why is this needed and who will use it?" required>${esc(activeTpl?.description || "")}</textarea>
+          <label class="ei-label">Business Context &amp; Stakeholders <span class="req" id="intake-desc-star">*</span></label>
+          <textarea class="ei-textarea" id="intake-desc-ta" name="description" style="min-height:70px;" placeholder="Why is this needed and who will use it?" required>${esc(activeTpl?.description || "")}</textarea>
         </div>
       </div>
 
@@ -1443,6 +1451,41 @@ export function renderCreateTicketView(viewport) {
         addExtraChecklistItem();
       }
     });
+
+    // Toggle Vidit Sahai's 21-point Video Creation Request form automatically
+    const vrSlot = document.getElementById("intake-video-form-slot");
+    const reqTa = document.getElementById("intake-req-ta");
+    const descTa = document.getElementById("intake-desc-ta");
+    const reqStar = document.getElementById("intake-req-star");
+    const descStar = document.getElementById("intake-desc-star");
+    const showVideoForm = isViditVideoRequest(selectedAssignee, selectedIssueType);
+
+    if (vrSlot) {
+      if (showVideoForm) {
+        if (!vrSlot.querySelector("#vr-form-root")) {
+          const curDue = document.getElementById("intake-due-in")?.value || defDue;
+          vrSlot.innerHTML = renderVideoRequestFormHtml(curDue);
+          const vrDue = vrSlot.querySelector("#vr-deadline-date");
+          const mainDue = document.getElementById("intake-due-in");
+          vrDue?.addEventListener("change", () => {
+            if (mainDue && vrDue.value) mainDue.value = vrDue.value;
+          });
+          mainDue?.addEventListener("change", () => {
+            if (vrDue && mainDue.value) vrDue.value = mainDue.value;
+          });
+        }
+        if (reqTa) reqTa.required = false;
+        if (descTa) descTa.required = false;
+        if (reqStar) reqStar.style.display = "none";
+        if (descStar) descStar.style.display = "none";
+      } else {
+        vrSlot.innerHTML = "";
+        if (reqTa) reqTa.required = true;
+        if (descTa) descTa.required = true;
+        if (reqStar) reqStar.style.display = "";
+        if (descStar) descStar.style.display = "";
+      }
+    }
   }
 
   renderCascadeSection();
@@ -1495,6 +1538,23 @@ export function renderCreateTicketView(viewport) {
       return;
     }
 
+    let customForm = {};
+    let reqText = (v.requirements || "").trim();
+    let descText = (v.description || "").trim();
+    let finalDueDate = v.due_date;
+
+    if (isViditVideoRequest(selectedAssignee, selectedIssueType)) {
+      const vrRes = collectAndValidateVideoRequestForm(document.getElementById("intake-video-form-slot"));
+      if (!vrRes.ok) {
+        toast(vrRes.error, "error");
+        return;
+      }
+      customForm = vrRes.data;
+      finalDueDate = vrRes.data.deadline || finalDueDate;
+      reqText = reqText ? `${vrRes.formattedText}\n\nAdditional Deliverables:\n${reqText}` : vrRes.formattedText;
+      descText = descText || `Video Creation Request (${vrRes.data.category}) — Audience: ${vrRes.data.audience.join(", ") || vrRes.data.purpose}`;
+    }
+
     const finalSubtasks = checklistItems.filter((c) => c.included && c.title).map((c) => c.title);
     const pri = v.priority_str || "Medium";
     const spPts = Number(v.story_points || activeTpl?.story_points || (pri === "Critical" ? 5 : pri === "High" ? 3 : 2));
@@ -1503,10 +1563,10 @@ export function renderCreateTicketView(viewport) {
       name: v.name.trim(),
       email: v.email.trim(),
       summary: v.summary.trim(),
-      type: v.type,
+      type: isViditVideoRequest(selectedAssignee, selectedIssueType) ? "Content Request (Plan · Script · Format)" : v.type,
       issue_type: selectedIssueType,
       priority_str: pri,
-      due_date: v.due_date,
+      due_date: finalDueDate,
       assigned_to: selectedAssignee,
       team: v.team || activeTpl?.team || "",
       component: v.component || activeTpl?.component || "",
@@ -1517,9 +1577,10 @@ export function renderCreateTicketView(viewport) {
       blocked_by: (v.blocked_by || "").trim(),
       labels: v.labels || (activeTpl ? ["support-request"] : []),
       url: (v.url || "").trim(),
-      requirements: v.requirements.trim(),
-      description: v.description.trim(),
+      requirements: reqText,
+      description: descText,
       subtasks: finalSubtasks,
+      custom_form: customForm,
       apply_default_checklist: false,
       source_note: activeTpl ? `Submitted via Template: ${activeTpl.label}` : `Submitted via ${mode === "agile" ? "Detailed Sprint Task" : "Quick Request"}`,
     };

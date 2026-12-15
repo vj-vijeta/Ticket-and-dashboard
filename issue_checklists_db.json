@@ -1,1 +1,19 @@
-[]
+[
+    {
+        "id": "ICT-1001",
+        "assignee": "Vidit Sahai",
+        "issue_type": "Video Creation Request",
+        "description": "Content Request (Plan · Script · Format). Tick all boxes that apply. * = required. Anything left blank is Vidit's call. Attach script, references & footage to the ticket.",
+        "form_template": "vidit_video_request",
+        "checklist": [
+            "Phase 01 · Brief: Confirm purpose, audience, video topic, type & distribution channel",
+            "Phase 01 · Format: Lock video length & aspect ratio",
+            "Phase 01 · Script & Reference: Script drafted, facts verified & locked by approver",
+            "Phase 02 · Production: Complete shoot (if needed), audio/VO & language recording",
+            "Phase 03 · Post-Production: Complete edit scope & extras (subtitles, music, end card, thumbnail)",
+            "Phase 03 · Final Approval & Delivery: Final approver sign-off & delivered on deadline"
+        ],
+        "updated_by": "Vidit Sahai",
+        "updated_at": "2026-12-15 18:45"
+    }
+]
