@@ -3,17 +3,32 @@
         "id": "ICT-1001",
         "assignee": "Vidit Sahai",
         "issue_type": "Video Creation Request",
-        "description": "Content Request (Plan · Script · Format). Tick all boxes that apply. * = required. Anything left blank is Vidit's call. Attach script, references & footage to the ticket.",
+        "description": "Content Request (Plan · Script · Format). Phase = Category, Sub-categories = Checklist. Tick all boxes that apply. * = required. Anything left blank is Vidit's call.",
         "form_template": "vidit_video_request",
         "checklist": [
-            "Phase 01 · Brief: Confirm purpose, audience, video topic, type & distribution channel",
-            "Phase 01 · Format: Lock video length & aspect ratio",
-            "Phase 01 · Script & Reference: Script drafted, facts verified & locked by approver",
-            "Phase 02 · Production: Complete shoot (if needed), audio/VO & language recording",
-            "Phase 03 · Post-Production: Complete edit scope & extras (subtitles, music, end card, thumbnail)",
-            "Phase 03 · Final Approval & Delivery: Final approver sign-off & delivered on deadline"
+            "[PHASE 01 · PRE-PRODUCTION] 01. Purpose & audience *",
+            "[PHASE 01 · PRE-PRODUCTION] 02. Video is about *",
+            "[PHASE 01 · PRE-PRODUCTION] 03. Video type",
+            "[PHASE 01 · PRE-PRODUCTION] 04. Distribution channel",
+            "[PHASE 01 · PRE-PRODUCTION] 05. Length",
+            "[PHASE 01 · PRE-PRODUCTION] 06. Aspect ratio",
+            "[PHASE 01 · PRE-PRODUCTION] 07. Script status *",
+            "[PHASE 01 · PRE-PRODUCTION] 08. Must-say points",
+            "[PHASE 01 · PRE-PRODUCTION] 09. Hook / opening line",
+            "[PHASE 01 · PRE-PRODUCTION] 10. Call to action",
+            "[PHASE 01 · PRE-PRODUCTION] 11. Facts & claims verified *",
+            "[PHASE 01 · PRE-PRODUCTION] 12. Tone",
+            "[PHASE 01 · PRE-PRODUCTION] 13. On-screen text / captions copy",
+            "[PHASE 01 · PRE-PRODUCTION] 14. Reference video / link",
+            "[PHASE 02 · PRODUCTION] 15. Shoot needed?",
+            "[PHASE 02 · PRODUCTION] 16. Audio",
+            "[PHASE 02 · PRODUCTION] 17. Language & Keywords / Notes",
+            "[PHASE 03 · POST-PRODUCTION] 18. Edit scope",
+            "[PHASE 03 · POST-PRODUCTION] 19. Extras",
+            "[PHASE 03 · POST-PRODUCTION] 20. Final approver *",
+            "[PHASE 03 · POST-PRODUCTION] 21. Deadline *"
         ],
         "updated_by": "Vidit Sahai",
-        "updated_at": "2026-12-15 18:45"
+        "updated_at": "2026-12-15 18:55"
     }
 ]

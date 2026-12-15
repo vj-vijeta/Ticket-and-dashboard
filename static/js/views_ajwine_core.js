@@ -42,6 +42,8 @@ import {
   toast,
 } from "./utils.js";
 import {
+  VIDEO_PHASE_CATEGORIES,
+  bindVideoRequestFormEvents,
   collectAndValidateVideoRequestForm,
   isViditVideoRequest,
   renderVideoRequestFormHtml,
@@ -1154,8 +1156,8 @@ export function renderCreateTicketView(viewport) {
 
       <div class="ei-form-grid">
         <div class="ei-field c-4">
-          <label class="ei-label">Category <span class="req">*</span></label>
-          <select class="ei-select" name="type">
+          <label class="ei-label" id="intake-cat-lbl">Category <span class="req">*</span></label>
+          <select class="ei-select" name="type" id="intake-cat-sel">
             ${cfg.support_types
               .map((s) => `<option value="${esc(s)}" ${s === (activeTpl?.support_type || cfg.support_types[0]) ? "selected" : ""}>${esc(s)}</option>`)
               .join("")}
@@ -1339,9 +1341,9 @@ export function renderCreateTicketView(viewport) {
         }
       </div>
 
-      <!-- Step 3: Checklist appears based on selected Issue Type -->
+      <!-- Step 3: Checklist appears based on selected Issue Type (replaced by Phase/Sub-Category Checklist for Video Creation Request) -->
       ${
-        selectedAssignee && selectedIssueType
+        selectedAssignee && selectedIssueType && !isViditVideoRequest(selectedAssignee, selectedIssueType)
           ? `<div class="ei-cascade-checklist mt-12">
               <div class="row-between mb-8">
                 <div class="row" style="gap:8px;">
@@ -1452,19 +1454,42 @@ export function renderCreateTicketView(viewport) {
       }
     });
 
-    // Toggle Vidit Sahai's 21-point Video Creation Request form automatically
+    // Toggle Vidit Sahai's Phase-as-Category / Sub-Category-as-Checklist Video Creation Request form
     const vrSlot = document.getElementById("intake-video-form-slot");
     const reqTa = document.getElementById("intake-req-ta");
     const descTa = document.getElementById("intake-desc-ta");
     const reqStar = document.getElementById("intake-req-star");
     const descStar = document.getElementById("intake-desc-star");
+    const catSel = document.getElementById("intake-cat-sel");
+    const catLbl = document.getElementById("intake-cat-lbl");
     const showVideoForm = isViditVideoRequest(selectedAssignee, selectedIssueType);
 
     if (vrSlot) {
       if (showVideoForm) {
         if (!vrSlot.querySelector("#vr-form-root")) {
           const curDue = document.getElementById("intake-due-in")?.value || defDue;
-          vrSlot.innerHTML = renderVideoRequestFormHtml(curDue);
+          vrSlot.innerHTML = renderVideoRequestFormHtml(curDue, "ALL");
+
+          // Populate Category dropdown with Phases (Phase = Category)
+          if (catLbl) catLbl.innerHTML = `Phase (Category) <span class="req">*</span>`;
+          if (catSel) {
+            catSel.innerHTML = VIDEO_PHASE_CATEGORIES.map(
+              (ph) => `<option value="${esc(ph.key)}">${esc(ph.label)}</option>`
+            ).join("");
+            catSel.value = "ALL";
+          }
+
+          const vrApi = bindVideoRequestFormEvents(vrSlot, {
+            onPhaseChange: (phaseKey) => {
+              if (catSel) catSel.value = phaseKey;
+            },
+          });
+          if (catSel) {
+            catSel.onchange = () => {
+              vrApi?.applyPhase(catSel.value || "ALL");
+            };
+          }
+
           const vrDue = vrSlot.querySelector("#vr-deadline-date");
           const mainDue = document.getElementById("intake-due-in");
           vrDue?.addEventListener("change", () => {
@@ -1479,7 +1504,16 @@ export function renderCreateTicketView(viewport) {
         if (reqStar) reqStar.style.display = "none";
         if (descStar) descStar.style.display = "none";
       } else {
-        vrSlot.innerHTML = "";
+        if (vrSlot.innerHTML) {
+          vrSlot.innerHTML = "";
+          if (catLbl) catLbl.innerHTML = `Category <span class="req">*</span>`;
+          if (catSel) {
+            catSel.onchange = null;
+            catSel.innerHTML = cfg.support_types
+              .map((s) => `<option value="${esc(s)}" ${s === (activeTpl?.support_type || cfg.support_types[0]) ? "selected" : ""}>${esc(s)}</option>`)
+              .join("");
+          }
+        }
         if (reqTa) reqTa.required = true;
         if (descTa) descTa.required = true;
         if (reqStar) reqStar.style.display = "";
@@ -1542,6 +1576,8 @@ export function renderCreateTicketView(viewport) {
     let reqText = (v.requirements || "").trim();
     let descText = (v.description || "").trim();
     let finalDueDate = v.due_date;
+    let finalSubtasks = checklistItems.filter((c) => c.included && c.title).map((c) => c.title);
+    let finalCategory = v.type;
 
     if (isViditVideoRequest(selectedAssignee, selectedIssueType)) {
       const vrRes = collectAndValidateVideoRequestForm(document.getElementById("intake-video-form-slot"));
@@ -1551,11 +1587,12 @@ export function renderCreateTicketView(viewport) {
       }
       customForm = vrRes.data;
       finalDueDate = vrRes.data.deadline || finalDueDate;
+      finalCategory = vrRes.data.phase_category || "Content Request (Plan · Script · Format)";
+      finalSubtasks = vrRes.checklistItems || [];
       reqText = reqText ? `${vrRes.formattedText}\n\nAdditional Deliverables:\n${reqText}` : vrRes.formattedText;
-      descText = descText || `Video Creation Request (${vrRes.data.category}) — Audience: ${vrRes.data.audience.join(", ") || vrRes.data.purpose}`;
+      descText = descText || `Video Creation Request · ${finalCategory}`;
     }
 
-    const finalSubtasks = checklistItems.filter((c) => c.included && c.title).map((c) => c.title);
     const pri = v.priority_str || "Medium";
     const spPts = Number(v.story_points || activeTpl?.story_points || (pri === "Critical" ? 5 : pri === "High" ? 3 : 2));
     const payload = {
@@ -1563,7 +1600,7 @@ export function renderCreateTicketView(viewport) {
       name: v.name.trim(),
       email: v.email.trim(),
       summary: v.summary.trim(),
-      type: isViditVideoRequest(selectedAssignee, selectedIssueType) ? "Content Request (Plan · Script · Format)" : v.type,
+      type: finalCategory,
       issue_type: selectedIssueType,
       priority_str: pri,
       due_date: finalDueDate,

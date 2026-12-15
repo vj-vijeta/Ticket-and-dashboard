@@ -474,16 +474,41 @@ export function renderTicketDrawer() {
               <div class="stack-sm">
                 ${
                   subs.length
-                    ? subs
-                        .map(
-                          (s, idx) => `
-                        <div class="ei-subtask ${s.done ? "done" : ""}">
-                          <input type="checkbox" ${s.done ? "checked" : ""} data-sub-toggle="${idx}" style="width:16px;height:16px;accent-color:var(--brand);cursor:pointer;" />
-                          <span class="t">${esc(s.title)}</span>
-                          <button type="button" class="ei-icon-btn sm" data-sub-del="${idx}" title="Remove item">${icon("close", 13)}</button>
-                        </div>`
-                        )
-                        .join("")
+                    ? (() => {
+                        const grouped = new Map();
+                        subs.forEach((s, idx) => {
+                          const rawTitle = String(s.title || "");
+                          const m = rawTitle.match(/^\[([^\]]+)\]\s*(.*)$/);
+                          const cat = m ? m[1] : "";
+                          const label = m ? m[2] : rawTitle;
+                          if (!grouped.has(cat)) grouped.set(cat, []);
+                          grouped.get(cat).push({ s, idx, label });
+                        });
+                        const hasNamedGroups = [...grouped.keys()].some((k) => k !== "");
+                        return [...grouped.entries()]
+                          .map(([cat, rows]) => {
+                            const doneInGroup = rows.filter((r) => r.s.done).length;
+                            const headHtml =
+                              hasNamedGroups && cat
+                                ? `<div class="ei-subtask-group-head">
+                                    <span>${esc(cat)}</span>
+                                    <span class="mono small">${doneInGroup}/${rows.length}</span>
+                                  </div>`
+                                : "";
+                            const rowsHtml = rows
+                              .map(
+                                ({ s, idx, label }) => `
+                                <div class="ei-subtask ${s.done ? "done" : ""}">
+                                  <input type="checkbox" ${s.done ? "checked" : ""} data-sub-toggle="${idx}" style="width:16px;height:16px;accent-color:var(--brand);cursor:pointer;" />
+                                  <span class="t">${esc(label)}</span>
+                                  <button type="button" class="ei-icon-btn sm" data-sub-del="${idx}" title="Remove item">${icon("close", 13)}</button>
+                                </div>`
+                              )
+                              .join("");
+                            return `${headHtml}${rowsHtml}`;
+                          })
+                          .join("");
+                      })()
                     : `<div class="ei-empty">No checklist items yet. Add steps below.</div>`
                 }
               </div>

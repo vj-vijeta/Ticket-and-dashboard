@@ -598,6 +598,22 @@ pre.ei-pre { background: var(--card-2); border: 1px solid var(--border); border-
 .vr-q { font-size: 0.84rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
 .vr-checks { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .vr-chk { font-size: 0.81rem; }
+.vr-item.vr-excluded { opacity: 0.45; border-style: dashed; }
+.vr-preview-line { padding: 4px 8px; border-radius: 6px; background: var(--surface-2, var(--soft)); color: var(--ink-2); font-size: 0.78rem; }
+.ei-subtask-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--surface-2, var(--soft));
+  border: 1px solid var(--border);
+  font-size: 0.73rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
 @media (max-width: 820px) {
   .vr-item.c-6 { grid-column: span 12; }
 }
