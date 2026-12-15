@@ -286,6 +286,14 @@
                 "by": "Akshata Deshpande",
                 "timestamp": "2026-12-07 10:59",
                 "note": "Submitted via Template: Dashboard Update"
+            },
+            {
+                "from_status": "Backlog",
+                "to_status": "Backlog",
+                "assigned_to": "Unassigned",
+                "by": "Vijeta",
+                "timestamp": "2026-12-14 14:17",
+                "note": "Accepted deadline 2026-12-14"
             }
         ],
         "timestamp": "2026-12-07 10:59",
@@ -379,17 +387,44 @@
                 "status": "sent",
                 "detail": "Sent from vijeta@ei.study.",
                 "timestamp": "2026-12-14 09:03"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Workspace Admin (3 ticket(s))",
+                "email": "vijeta@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-15 09:12"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Akshata Deshpande (1 ticket(s))",
+                "email": "akshata.deshpande@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-15 09:12"
             }
         ],
         "proposed_due_date": "",
         "deadline_proposal_reason": "",
         "deadline_proposed_by": "",
         "deadline_proposed_at": "",
-        "deadline_history": [],
-        "deadline_status": "Pending Acceptance",
-        "deadline_accepted_by": "",
-        "deadline_accepted_at": "",
-        "last_backlog_notified_at": "2026-12-14 09:03"
+        "deadline_history": [
+            {
+                "action": "Deadline Accepted",
+                "from_date": "2026-12-14",
+                "to_date": "2026-12-14",
+                "by": "Vijeta",
+                "reason": "Committed to target deadline",
+                "timestamp": "2026-12-14 14:17"
+            }
+        ],
+        "deadline_status": "Accepted",
+        "deadline_accepted_by": "Vijeta",
+        "deadline_accepted_at": "2026-12-14 14:17",
+        "last_backlog_notified_at": "2026-12-15 09:12"
     },
     {
         "id": "EI-3869",
@@ -1366,6 +1401,24 @@
                 "status": "sent",
                 "detail": "Sent from vijeta@ei.study.",
                 "timestamp": "2026-12-14 09:03"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Workspace Admin (3 ticket(s))",
+                "email": "vijeta@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-15 09:12"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Arun Kumar (1 ticket(s))",
+                "email": "arun.kumar@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-15 09:12"
             }
         ],
         "proposed_due_date": "",
@@ -1376,7 +1429,7 @@
         "deadline_status": "Pending Acceptance",
         "deadline_accepted_by": "",
         "deadline_accepted_at": "",
-        "last_backlog_notified_at": "2026-12-14 09:03"
+        "last_backlog_notified_at": "2026-12-15 09:12"
     },
     {
         "id": "EI-1007",
@@ -1837,6 +1890,24 @@
                 "status": "sent",
                 "detail": "Sent from vijeta@ei.study.",
                 "timestamp": "2026-12-14 09:03"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Workspace Admin (3 ticket(s))",
+                "email": "vijeta@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-15 09:12"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Apurv (1 ticket(s))",
+                "email": "apurva.khajuria@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-15 09:12"
             }
         ],
         "proposed_due_date": "",
@@ -1847,7 +1918,7 @@
         "deadline_status": "Pending Acceptance",
         "deadline_accepted_by": "",
         "deadline_accepted_at": "",
-        "last_backlog_notified_at": "2026-12-14 09:03"
+        "last_backlog_notified_at": "2026-12-15 09:12"
     },
     {
         "summary": "Demo",
