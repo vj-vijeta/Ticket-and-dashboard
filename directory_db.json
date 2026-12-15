@@ -124,5 +124,12 @@
         "url": "https://lead-management-system.ei-lab.study/visits/",
         "description": "Sales Victory \u2014 School Lead Intelligence & Mandatory Disclosures",
         "usage": "requeat acess to admin"
+    },
+    {
+        "title": "Ei Partner Schools",
+        "type": "Internal Dashboard",
+        "url": "https://lead-management-system.ei-lab.study/visits/",
+        "description": "Ei Partner Schools \u2014 2026\u201327 Telecaller Reference Directory",
+        "usage": "requeat acess to admin"
     }
 ]
