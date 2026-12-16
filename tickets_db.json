@@ -37,7 +37,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-5371",
@@ -84,7 +85,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-8063",
@@ -155,7 +157,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-8048",
@@ -226,7 +229,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-4895",
@@ -405,6 +409,24 @@
                 "status": "sent",
                 "detail": "Sent from vijeta@ei.study.",
                 "timestamp": "2026-12-15 09:12"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Workspace Admin (3 ticket(s))",
+                "email": "vijeta@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-16 09:09"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Akshata Deshpande (1 ticket(s))",
+                "email": "akshata.deshpande@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-16 09:09"
             }
         ],
         "proposed_due_date": "",
@@ -424,7 +446,8 @@
         "deadline_status": "Accepted",
         "deadline_accepted_by": "Vijeta",
         "deadline_accepted_at": "2026-12-14 14:17",
-        "last_backlog_notified_at": "2026-12-15 09:12"
+        "last_backlog_notified_at": "2026-12-16 09:09",
+        "custom_form": {}
     },
     {
         "id": "EI-3869",
@@ -519,7 +542,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1298",
@@ -614,7 +638,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-7758",
@@ -709,7 +734,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-9102",
@@ -804,7 +830,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1001",
@@ -918,7 +945,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1002",
@@ -1019,7 +1047,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1003",
@@ -1114,7 +1143,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1004",
@@ -1176,7 +1206,8 @@
         "deadline_history": [],
         "deadline_status": "Pending Acceptance",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1005",
@@ -1253,7 +1284,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1006",
@@ -1419,6 +1451,24 @@
                 "status": "sent",
                 "detail": "Sent from vijeta@ei.study.",
                 "timestamp": "2026-12-15 09:12"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Workspace Admin (3 ticket(s))",
+                "email": "vijeta@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-16 09:09"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Arun Kumar (1 ticket(s))",
+                "email": "arun.kumar@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-16 09:09"
             }
         ],
         "proposed_due_date": "",
@@ -1429,7 +1479,8 @@
         "deadline_status": "Pending Acceptance",
         "deadline_accepted_by": "",
         "deadline_accepted_at": "",
-        "last_backlog_notified_at": "2026-12-15 09:12"
+        "last_backlog_notified_at": "2026-12-16 09:09",
+        "custom_form": {}
     },
     {
         "id": "EI-1007",
@@ -1512,7 +1563,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "id": "EI-1008",
@@ -1598,7 +1650,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "summary": "TEST - 1 - Request raised",
@@ -1713,7 +1766,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "summary": "Design branded campaign banners & social media creatives",
@@ -1908,6 +1962,24 @@
                 "status": "sent",
                 "detail": "Sent from vijeta@ei.study.",
                 "timestamp": "2026-12-15 09:12"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Workspace Admin (3 ticket(s))",
+                "email": "vijeta@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-16 09:09"
+            },
+            {
+                "event": "Backlog Mail Alert",
+                "recipient": "Apurv (1 ticket(s))",
+                "email": "apurva.khajuria@ei.study",
+                "from_email": "vijeta@ei.study",
+                "status": "sent",
+                "detail": "Sent from vijeta@ei.study.",
+                "timestamp": "2026-12-16 09:09"
             }
         ],
         "proposed_due_date": "",
@@ -1918,7 +1990,8 @@
         "deadline_status": "Pending Acceptance",
         "deadline_accepted_by": "",
         "deadline_accepted_at": "",
-        "last_backlog_notified_at": "2026-12-15 09:12"
+        "last_backlog_notified_at": "2026-12-16 09:09",
+        "custom_form": {}
     },
     {
         "summary": "Demo",
@@ -2033,7 +2106,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "summary": "create a dashboard",
@@ -2145,7 +2219,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "summary": "Build interactive KPI & regional performance dashboard",
@@ -2269,7 +2344,8 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     },
     {
         "summary": "Build interactive KPI & regional performance dashboard",
@@ -2377,6 +2453,7 @@
         "deadline_history": [],
         "deadline_status": "Accepted",
         "deadline_accepted_by": "",
-        "deadline_accepted_at": ""
+        "deadline_accepted_at": "",
+        "custom_form": {}
     }
 ]
