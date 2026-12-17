@@ -63,5 +63,11 @@
         "teams": [
             "Recruitment"
         ]
+    },
+    {
+        "department": "ASSET Talent Search",
+        "teams": [
+            "ATS"
+        ]
     }
 ]
