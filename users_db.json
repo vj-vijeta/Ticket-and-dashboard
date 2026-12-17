@@ -119,5 +119,16 @@
         "portal_password": "Harleen@12",
         "email_password": "EpNuKi6A#kkC",
         "status": "Active"
+    },
+    {
+        "id": "USR-5846",
+        "name": "Prakhar Ghildyal",
+        "email": "prakhar.ghildyal@ei.study",
+        "department": "ASSET Talent Search",
+        "team": "ATS",
+        "role": "Manager",
+        "portal_password": "Prakhar@031987",
+        "email_password": "ZGkusXbecVkB",
+        "status": "Active"
     }
 ]
