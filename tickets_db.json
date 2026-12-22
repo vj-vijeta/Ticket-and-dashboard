@@ -787,69 +787,6 @@
         "custom_form": {}
     },
     {
-        "id": "EI-1004",
-        "summary": "Design Misconception-Mastery Webinar Series Posters & Social Kit",
-        "issue_type": "Campaign",
-        "name": "Priya Sharma",
-        "email": "priya.sharma@ei.study",
-        "type": "Poster & Creative Graphic Design",
-        "priority": 3,
-        "priority_str": "Medium",
-        "url": "https://academy.ei-lab.study/",
-        "requirements": "Create 4 branded creatives (Math, Science, Social Studies, SkillBook V2) in 1080x1080 and 1920x1080 formats with QR registration link.",
-        "description": "Support December educator webinar calendar visibility across LinkedIn, Instagram, and school WhatsApp groups.",
-        "assigned_to": "Unassigned",
-        "story_points": 2,
-        "estimated_hours": 4.0,
-        "logged_hours": 0.0,
-        "work_logs": [],
-        "blocked_by": "",
-        "sprint": "Sprint 1 - Q4 Launch",
-        "epic": "Marketing & Campaign Automation",
-        "team": "Campaigns & Content Strategy Team",
-        "component": "Webinar Calendar Hub",
-        "labels": [
-            "creative",
-            "webinar",
-            "branding"
-        ],
-        "due_date": "2026-12-10",
-        "status": "To Do",
-        "resolution": "",
-        "subtasks": [
-            {
-                "title": "Confirm presenter headshots & session timings",
-                "done": true
-            },
-            {
-                "title": "Export final PNG/PDF assets",
-                "done": false
-            }
-        ],
-        "comments": [],
-        "assigned_history": [
-            {
-                "from_status": "Created",
-                "to_status": "To Do",
-                "assigned_to": "Rohan Verma",
-                "by": "Priya Sharma",
-                "timestamp": "2026-11-15 16:45",
-                "note": "Submitted via Poster & Creative template"
-            }
-        ],
-        "timestamp": "2026-11-15 16:45",
-        "delivery_log": [],
-        "proposed_due_date": "",
-        "deadline_proposal_reason": "",
-        "deadline_proposed_by": "",
-        "deadline_proposed_at": "",
-        "deadline_history": [],
-        "deadline_status": "Pending Acceptance",
-        "deadline_accepted_by": "",
-        "deadline_accepted_at": "",
-        "custom_form": {}
-    },
-    {
         "id": "EI-1005",
         "summary": "Extract Master PAN Audit CSV for 45 New Partner Schools in South Zone",
         "issue_type": "Task",
