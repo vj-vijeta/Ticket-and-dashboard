@@ -130,5 +130,16 @@
         "portal_password": "Prakhar@031987",
         "email_password": "ZGkusXbecVkB",
         "status": "Active"
+    },
+    {
+        "id": "USR-5443",
+        "name": "Deebanraj",
+        "email": "deebanraj.r@ei.study",
+        "department": "Digital sales",
+        "team": "Content",
+        "role": "Member",
+        "portal_password": "deebanraj",
+        "email_password": "kfgwBxCa4SKH",
+        "status": "Active"
     }
 ]
