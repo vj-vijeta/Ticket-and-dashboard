@@ -141,5 +141,16 @@
         "portal_password": "deebanraj",
         "email_password": "kfgwBxCa4SKH",
         "status": "Active"
+    },
+    {
+        "id": "USR-4676",
+        "name": "Stuti Mehta",
+        "email": "stuti.mehta@ei.study",
+        "department": "Digital sales",
+        "team": "revenue and sales",
+        "role": "Member",
+        "portal_password": "sl4633",
+        "email_password": "pWzQjmtxsdEu",
+        "status": "Active"
     }
 ]
